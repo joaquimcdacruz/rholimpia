@@ -1,0 +1,8 @@
+{
+  "name": "Remix RH Iquegami",
+  "description": "Portal de vagas de emprego, cadastro de currículos e gestão de recrutamento para Olímpia e região.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

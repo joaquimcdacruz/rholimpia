@@ -1,0 +1,3728 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Bell,
+  Briefcase,
+  Building2,
+  CheckCheck,
+  CheckCircle2,
+  Columns3,
+  Download,
+  FileText,
+  Globe,
+  LayoutGrid,
+  List,
+  LogIn,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Pause,
+  Play,
+  PlusCircle,
+  Printer,
+  RotateCcw,
+  Search,
+  Send,
+  ShieldCheck,
+  Star,
+  Trash2,
+  UserPlus,
+  Users,
+  X,
+} from 'lucide-react';
+import { IQUEGAMI_BRAND, IQUEGAMI_STORES, PORTAL_BRAND, getCompanyLogo } from '../data/iquegamiStores';
+import type { AdminUserRecord } from '../services/firestoreData';
+import { fetchNotificationChannelStatus } from '../services/notificationsClient';
+import type {
+  Application,
+  ApplicationStatus,
+  CompanySummary,
+  ContractType,
+  EmployerAccount,
+  EmployerResumeControl,
+  EmployerResumeStage,
+  EmployerStats,
+  Job,
+  JobCategory,
+  JobPlanTier,
+  JobStatus,
+  NotificationChannelStatusInfo,
+  NotificationRecord,
+  ResumeRecord,
+  WorkModality,
+} from '../types';
+import {
+  CATEGORY_OPTIONS,
+  CITY_OPTIONS,
+  CONTRACT_OPTIONS,
+  EMPLOYER_STAGE_OPTIONS,
+  MODALITY_OPTIONS,
+  computeResumeCompleteness,
+  exportResumesToCsv,
+  formatDateTimePtBr,
+  formatShortDate,
+  formatWhatsAppHref,
+  getApplicationStatusMeta,
+  getChannelStatusMeta,
+  getEmployerStageMeta,
+  getJobStatusMeta,
+  getResumeCompletenessMeta,
+} from '../utils/formatters';
+
+export type EmployerSubTab =
+  | 'curriculos'
+  | 'manage'
+  | 'post'
+  | 'notificacoes'
+  | 'perfil'
+  | 'diretorio';
+
+interface EmployerAreaViewProps {
+  initialMode: 'manage' | 'post' | 'curriculos' | 'notificacoes';
+  activeEmployer: EmployerAccount | null;
+  employers: EmployerAccount[];
+  companiesDirectory: CompanySummary[];
+  jobs: Job[];
+  applications: Application[];
+  resumes: ResumeRecord[];
+  resumeControls: EmployerResumeControl[];
+  stats: EmployerStats | null;
+  notifications?: NotificationRecord[];
+  onMarkNotificationRead?: (id: string) => Promise<void>;
+  onMarkAllNotificationsRead?: () => Promise<void>;
+  onDeleteNotification?: (id: string) => Promise<void>;
+  onSendTestNotification?: (payload: {
+    targetRole: 'candidate' | 'rh';
+    recipientName: string;
+    recipientEmail: string;
+    recipientPhone: string;
+    title: string;
+    message: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  onSelectEmployer: (employer: EmployerAccount) => void;
+  onAuthEmployer: (payload: {
+    companyName: string;
+    cnpj?: string;
+    sector?: string;
+    city?: string;
+    contactName?: string;
+    contactEmail: string;
+    contactPhone?: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  onUpdateEmployer: (
+    id: string,
+    patch: Partial<Omit<EmployerAccount, 'id' | 'updatedAt'>>
+  ) => Promise<{ ok: boolean; error?: string }>;
+  onCreateJob: (payload: {
+    title: string;
+    company: string;
+    companySector: string;
+    city: string;
+    neighborhood: string;
+    category: JobCategory;
+    contractType: ContractType;
+    modality: WorkModality;
+    schedule: string;
+    salaryMin: number | null;
+    salaryMax: number | null;
+    salaryDisplay: string;
+    benefits: string[];
+    description: string;
+    requirements: string[];
+    responsibilities: string[];
+    planTier: JobPlanTier;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  onUpdateJobStatus: (jobId: string, status: JobStatus) => Promise<void>;
+  onDeleteJob: (jobId: string) => Promise<void>;
+  onUpdateApplication: (
+    appId: string,
+    status: ApplicationStatus,
+    recruiterNote: string
+  ) => Promise<void>;
+  onSaveResumeControl: (
+    resumeId: string,
+    patch: {
+      employerId: string;
+      stage?: EmployerResumeStage;
+      note?: string;
+      favorite?: boolean;
+      linkedJobId?: string;
+    }
+  ) => Promise<{ ok: boolean; error?: string }>;
+  onInviteResumeToJob: (payload: {
+    employerId: string;
+    resumeId: string;
+    jobId: string;
+    note?: string;
+  }) => Promise<{ ok: boolean; alreadyApplied?: boolean; error?: string }>;
+  onViewPublicBoard: () => void;
+  onFilterByCompanyPublic: (companyName: string) => void;
+  onFilterByCityPublic?: (city: string) => void;
+  adminUsers?: AdminUserRecord[];
+  onGrantAdmin?: (payload: {
+    uid: string;
+    email: string;
+    name: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  onRevokeAdmin?: (uid: string) => Promise<void>;
+  onSendManualWhatsappNotification?: (payload: {
+    candidateId: string;
+    candidateName: string;
+    candidatePhone: string;
+    title: string;
+    message: string;
+    relatedJobId?: string;
+    relatedApplicationId?: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
+}
+
+const APPLICATION_STATUS_OPTIONS: ApplicationStatus[] = [
+  'Recebido',
+  'Em análise',
+  'Entrevista',
+  'Selecionado',
+  'Não selecionado',
+];
+
+export function EmployerAreaView({
+  initialMode,
+  activeEmployer,
+  employers,
+  companiesDirectory,
+  jobs,
+  applications,
+  resumes,
+  resumeControls,
+  stats,
+  notifications = [],
+  onMarkNotificationRead,
+  onMarkAllNotificationsRead,
+  onDeleteNotification,
+  onSendTestNotification,
+  onSelectEmployer,
+  onAuthEmployer,
+  onUpdateEmployer,
+  onCreateJob,
+  onUpdateJobStatus,
+  onDeleteJob,
+  onUpdateApplication,
+  onSaveResumeControl,
+  onInviteResumeToJob,
+  onViewPublicBoard,
+  onFilterByCompanyPublic,
+  onFilterByCityPublic,
+  adminUsers = [],
+  onGrantAdmin,
+  onRevokeAdmin,
+  onSendManualWhatsappNotification,
+}: EmployerAreaViewProps) {
+  const [subTab, setSubTab] = useState<EmployerSubTab>(initialMode);
+  const [showAuthBox, setShowAuthBox] = useState(false);
+  const [newAdminUid, setNewAdminUid] = useState('');
+  const [newAdminEmail, setNewAdminEmail] = useState('');
+  const [newAdminName, setNewAdminName] = useState('');
+  const [savingAdmin, setSavingAdmin] = useState(false);
+  const [adminMsg, setAdminMsg] = useState<string | null>(null);
+  const [scopeFilter, setScopeFilter] = useState<'company' | 'all'>('all');
+  const [selectedJobIdForAts, setSelectedJobIdForAts] = useState<string>('all');
+  const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
+  const [savingAppId, setSavingAppId] = useState<string | null>(null);
+
+  // WhatsApp manual notification modal states
+  const [whatsappModalOpen, setWhatsappModalOpen] = useState(false);
+  const [whatsappTarget, setWhatsappTarget] = useState<{
+    candidateId: string;
+    candidateName: string;
+    candidatePhone: string;
+    jobTitle?: string;
+    jobId?: string;
+    applicationId?: string;
+  } | null>(null);
+  const [whatsappTemplateType, setWhatsappTemplateType] = useState<
+    'entrevista' | 'triagem' | 'teste' | 'proposta' | 'personalizado'
+  >('entrevista');
+  const [whatsappCustomMessage, setWhatsappCustomMessage] = useState('');
+  const [sendingWhatsapp, setSendingWhatsapp] = useState(false);
+  const [whatsappFeedback, setWhatsappFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const getWhatsappTemplateText = (type: string, name: string, jobTitle: string) => {
+    const candidateShortName = name.split(' ')[0] || name;
+    const vacancy = jobTitle || 'vaga em aberto';
+    switch (type) {
+      case 'entrevista':
+        return `Olá ${candidateShortName}, aqui é do RH do Iquegami Supermercados. Convidamos você para uma entrevista referente à vaga de ${vacancy}. Por favor, confirme sua disponibilidade e melhor horário.`;
+      case 'triagem':
+        return `Olá ${candidateShortName}, seu currículo foi pré-selecionado na triagem do Iquegami Supermercados para a vaga de ${vacancy}. Entraremos em contato com os próximos passos do processo!`;
+      case 'teste':
+        return `Olá ${candidateShortName}, convidamos você para realizar um teste prático referente à sua candidatura para ${vacancy} no Iquegami Supermercados.`;
+      case 'proposta':
+        return `Olá ${candidateShortName}, temos uma excelente notícia! Aprovamos seu processo no Iquegami Supermercados para a vaga de ${vacancy}. Seguem orientações para contratação.`;
+      default:
+        return whatsappCustomMessage;
+    }
+  };
+
+  const openWhatsappModal = (cand: {
+    candidateId: string;
+    candidateName: string;
+    candidatePhone: string;
+    jobTitle?: string;
+    jobId?: string;
+    applicationId?: string;
+  }) => {
+    setWhatsappTarget(cand);
+    setWhatsappTemplateType('entrevista');
+    setWhatsappCustomMessage('');
+    setWhatsappFeedback(null);
+    setWhatsappModalOpen(true);
+  };
+
+  const handleDispatchWhatsapp = async () => {
+    if (!whatsappTarget || !onSendManualWhatsappNotification) return;
+    if (!whatsappTarget.candidatePhone) {
+      setWhatsappFeedback({ type: 'error', text: 'Candidato não possui telefone de contato informado.' });
+      return;
+    }
+    setSendingWhatsapp(true);
+    setWhatsappFeedback(null);
+    const message = getWhatsappTemplateText(
+      whatsappTemplateType,
+      whatsappTarget.candidateName,
+      whatsappTarget.jobTitle || ''
+    );
+    const title = `WhatsApp do RH - Iquegami (${whatsappTemplateType.toUpperCase()})`;
+    const res = await onSendManualWhatsappNotification({
+      candidateId: whatsappTarget.candidateId,
+      candidateName: whatsappTarget.candidateName,
+      candidatePhone: whatsappTarget.candidatePhone,
+      title,
+      message,
+      relatedJobId: whatsappTarget.jobId,
+      relatedApplicationId: whatsappTarget.applicationId,
+    });
+    setSendingWhatsapp(false);
+    if (res.ok) {
+      setWhatsappFeedback({ type: 'success', text: 'Mensagem WhatsApp disparada com sucesso para o candidato!' });
+      setTimeout(() => {
+        setWhatsappModalOpen(false);
+      }, 1800);
+    } else {
+      setWhatsappFeedback({ type: 'error', text: res.error || 'Erro ao disparar WhatsApp.' });
+    }
+  };
+
+
+  // Company Resume Control states
+  const [resumeViewMode, setResumeViewMode] = useState<'kanban' | 'list'>('kanban');
+  const [resSearch, setResSearch] = useState('');
+  const [resCity, setResCity] = useState('Todas');
+  const [resStageFilter, setResStageFilter] = useState<'Todos' | EmployerResumeStage>('Todos');
+  const [resCnhFilter, setResCnhFilter] = useState<'Todas' | 'Com CNH'>('Todas');
+  const [resOnlyFavorites, setResOnlyFavorites] = useState(false);
+  const [selectedResumeId, setSelectedResumeId] = useState<string>('');
+  const [dossierModalOpen, setDossierModalOpen] = useState(false);
+  const [draggingResumeId, setDraggingResumeId] = useState<string | null>(null);
+  const [dragOverStage, setDragOverStage] = useState<EmployerResumeStage | null>(null);
+  const [resumeNoteDraft, setResumeNoteDraft] = useState('');
+  const [inviteJobId, setInviteJobId] = useState('');
+  const [savingResumeCtrl, setSavingResumeCtrl] = useState(false);
+  const [resumeCtrlFeedback, setResumeCtrlFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  // Managed Jobs display & filter states
+  const [jobsViewMode, setJobsViewMode] = useState<'cards' | 'table'>('cards');
+  const [manageJobSearch, setManageJobSearch] = useState('');
+  const [manageJobStatus, setManageJobStatus] = useState<'Todas' | JobStatus>('Todas');
+
+  // Company Switch / Register Form
+  const [authCompanyName, setAuthCompanyName] = useState('');
+  const [authCnpj, setAuthCnpj] = useState('');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authCity, setAuthCity] = useState('Olímpia');
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authFeedback, setAuthFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  // Company Profile Editor
+  const [profName, setProfName] = useState('');
+  const [profCnpj, setProfCnpj] = useState('');
+  const [profSector, setProfSector] = useState('');
+  const [profCity, setProfCity] = useState('Olímpia');
+  const [profNeighborhood, setProfNeighborhood] = useState('');
+  const [profContactName, setProfContactName] = useState('');
+  const [profContactEmail, setProfContactEmail] = useState('');
+  const [profContactPhone, setProfContactPhone] = useState('');
+  const [profDesc, setProfDesc] = useState('');
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileMsg, setProfileMsg] = useState<string | null>(null);
+
+  // New Job Form State
+  const [selectedStoreNumber, setSelectedStoreNumber] = useState<string>('');
+  const [storeDirectorySearch, setStoreDirectorySearch] = useState('');
+  const [title, setTitle] = useState('');
+  const [company, setCompany] = useState<string>(IQUEGAMI_BRAND.name);
+  const [companySector, setCompanySector] = useState('Supermercados e Varejo Alimentício');
+  const [city, setCity] = useState('Olímpia');
+  const [neighborhood, setNeighborhood] = useState('Centro');
+  const [category, setCategory] = useState<JobCategory>('Frente de Caixa');
+  const [contractType, setContractType] = useState<ContractType>('CLT');
+  const [modality, setModality] = useState<WorkModality>('Presencial');
+  const [schedule, setSchedule] = useState('Escala 6x1 · Horário a combinar');
+  const [salaryDisplay, setSalaryDisplay] = useState('');
+  const [benefitsText, setBenefitsText] = useState(
+    'Vale-alimentação, Vale-transporte, Convênio médico e odontológico, Seguro de vida'
+  );
+  const [description, setDescription] = useState('');
+  const [requirementsText, setRequirementsText] = useState('');
+  const [responsibilitiesText, setResponsibilitiesText] = useState('');
+  const [planTier, setPlanTier] = useState<JobPlanTier>('Gratuito');
+  const [posting, setPosting] = useState(false);
+  const [postFeedback, setPostFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
+
+  // Notifications & Test Dispatch State
+  const [channelStatus, setChannelStatus] = useState<NotificationChannelStatusInfo | null>(null);
+  const [notifScopeFilter, setNotifScopeFilter] = useState<'all' | 'rh' | 'candidate'>('all');
+  const [testTargetRole, setTestTargetRole] = useState<'rh' | 'candidate'>('rh');
+  const [testName, setTestName] = useState('Equipe RH Iquegami');
+  const [testEmail, setTestEmail] = useState('');
+  const [testPhone, setTestPhone] = useState('');
+  const [testTitle, setTestTitle] = useState('Teste de notificação em tempo real');
+  const [testMessage, setTestMessage] = useState(
+    'Confirmação automática de envio em tempo real por WhatsApp e E-mail no Portal Iquegami.'
+  );
+  const [sendingTest, setSendingTest] = useState(false);
+  const [testFeedback, setTestFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  useEffect(() => {
+    setSubTab(initialMode);
+  }, [initialMode]);
+
+  useEffect(() => {
+    if (subTab === 'notificacoes') {
+      void fetchNotificationChannelStatus().then((status) => {
+        if (status) setChannelStatus(status);
+      });
+    }
+  }, [subTab]);
+
+  useEffect(() => {
+    if (activeEmployer) {
+      setProfName(activeEmployer.companyName);
+      setProfCnpj(activeEmployer.cnpj);
+      setProfSector(activeEmployer.sector);
+      setProfCity(activeEmployer.city);
+      setProfNeighborhood(activeEmployer.neighborhood);
+      setProfContactName(activeEmployer.contactName);
+      setProfContactEmail(activeEmployer.contactEmail);
+      setProfContactPhone(activeEmployer.contactPhone);
+      setProfDesc(activeEmployer.description);
+
+      setCompany(activeEmployer.companyName || IQUEGAMI_BRAND.name);
+      setCompanySector(activeEmployer.sector || 'Supermercados e Varejo Alimentício');
+      setCity(activeEmployer.city || 'Olímpia');
+      setNeighborhood(activeEmployer.neighborhood || 'Centro');
+    }
+  }, [activeEmployer]);
+
+  useEffect(() => {
+    const map: Record<string, string> = {};
+    for (const app of applications) {
+      map[app.id] = app.recruiterNote;
+    }
+    setNoteDrafts(map);
+  }, [applications]);
+
+  // Public resumes available to companies
+  const publicResumes = useMemo(
+    () => resumes.filter((r) => r.visibility === 'Público'),
+    [resumes]
+  );
+
+  // Map resumeId -> control for activeEmployer
+  const controlsByResumeId = useMemo(() => {
+    const map = new Map<string, EmployerResumeControl>();
+    if (!activeEmployer) return map;
+    for (const c of resumeControls) {
+      if (c.employerId === activeEmployer.id) {
+        map.set(c.resumeId, c);
+      }
+    }
+    return map;
+  }, [resumeControls, activeEmployer]);
+
+  const filteredEmployerResumes = useMemo(() => {
+    return publicResumes.filter((r) => {
+      const ctrl = controlsByResumeId.get(r.id);
+      const stage: EmployerResumeStage = ctrl?.stage ?? 'Novo';
+      if (resCity !== 'Todas' && r.city !== resCity) return false;
+      if (resStageFilter !== 'Todos' && stage !== resStageFilter) return false;
+      if (resCnhFilter === 'Com CNH' && r.hasDriversLicense === 'Não possui') return false;
+      if (resOnlyFavorites && !ctrl?.favorite) return false;
+      if (resSearch.trim()) {
+        const q = resSearch.trim().toLowerCase();
+        const match =
+          r.fullName.toLowerCase().includes(q) ||
+          r.desiredRole.toLowerCase().includes(q) ||
+          r.label.toLowerCase().includes(q) ||
+          r.neighborhood.toLowerCase().includes(q) ||
+          r.summary.toLowerCase().includes(q) ||
+          r.skills.some((s) => s.toLowerCase().includes(q));
+        if (!match) return false;
+      }
+      return true;
+    });
+  }, [
+    publicResumes,
+    controlsByResumeId,
+    resCity,
+    resStageFilter,
+    resCnhFilter,
+    resOnlyFavorites,
+    resSearch,
+  ]);
+
+  useEffect(() => {
+    if (
+      filteredEmployerResumes.length > 0 &&
+      !filteredEmployerResumes.some((r) => r.id === selectedResumeId)
+    ) {
+      setSelectedResumeId(filteredEmployerResumes[0].id);
+    } else if (filteredEmployerResumes.length === 0 && selectedResumeId) {
+      setSelectedResumeId('');
+    }
+  }, [filteredEmployerResumes, selectedResumeId]);
+
+  const activeResume =
+    filteredEmployerResumes.find((r) => r.id === selectedResumeId) ??
+    filteredEmployerResumes[0] ??
+    null;
+
+  const activeResumeControl = activeResume
+    ? controlsByResumeId.get(activeResume.id) ?? null
+    : null;
+
+  useEffect(() => {
+    setResumeNoteDraft(activeResumeControl?.note ?? '');
+    setInviteJobId(activeResumeControl?.linkedJobId ?? '');
+    setResumeCtrlFeedback(null);
+  }, [activeResume?.id, activeResumeControl?.note, activeResumeControl?.linkedJobId]);
+
+  const visibleJobs = useMemo(() => {
+    if (scopeFilter === 'company' && activeEmployer) {
+      return jobs.filter(
+        (j) => j.company.toLowerCase() === activeEmployer.companyName.toLowerCase()
+      );
+    }
+    return jobs;
+  }, [jobs, scopeFilter, activeEmployer]);
+
+  const filteredManageJobs = useMemo(() => {
+    return visibleJobs.filter((job) => {
+      if (manageJobStatus !== 'Todas' && job.status !== manageJobStatus) return false;
+      if (manageJobSearch.trim()) {
+        const q = manageJobSearch.trim().toLowerCase();
+        const matches =
+          job.title.toLowerCase().includes(q) ||
+          job.company.toLowerCase().includes(q) ||
+          job.city.toLowerCase().includes(q) ||
+          job.neighborhood.toLowerCase().includes(q) ||
+          job.category.toLowerCase().includes(q);
+        if (!matches) return false;
+      }
+      return true;
+    });
+  }, [visibleJobs, manageJobStatus, manageJobSearch]);
+
+  const jobsById = useMemo(() => {
+    const map = new Map<string, Job>();
+    for (const j of jobs) map.set(j.id, j);
+    return map;
+  }, [jobs]);
+
+  const kanbanStagesToShow = useMemo(() => {
+    if (resStageFilter !== 'Todos') {
+      return EMPLOYER_STAGE_OPTIONS.filter((st) => st === resStageFilter);
+    }
+    return EMPLOYER_STAGE_OPTIONS;
+  }, [resStageFilter]);
+
+  const resumesByStage = useMemo(() => {
+    const map = new Map<EmployerResumeStage, ResumeRecord[]>();
+    for (const stage of EMPLOYER_STAGE_OPTIONS) {
+      map.set(stage, []);
+    }
+    for (const r of filteredEmployerResumes) {
+      const stage = controlsByResumeId.get(r.id)?.stage ?? 'Novo';
+      const bucket = map.get(stage) ?? map.get('Novo')!;
+      bucket.push(r);
+    }
+    return map;
+  }, [filteredEmployerResumes, controlsByResumeId]);
+
+  const activePortalJobs = useMemo(
+    () => jobs.filter((j) => j.status === 'Ativa'),
+    [jobs]
+  );
+
+  const jobStatusCounts = useMemo(
+    () => ({
+      all: visibleJobs.length,
+      Ativa: visibleJobs.filter((j) => j.status === 'Ativa').length,
+      Pausada: visibleJobs.filter((j) => j.status === 'Pausada').length,
+      Encerrada: visibleJobs.filter((j) => j.status === 'Encerrada').length,
+    }),
+    [visibleJobs]
+  );
+
+  const filteredApplications = useMemo(() => {
+    const jobIds = new Set(visibleJobs.map((j) => j.id));
+    return applications.filter((a) => {
+      if (selectedJobIdForAts !== 'all') return a.jobId === selectedJobIdForAts;
+      if (scopeFilter === 'company') return jobIds.has(a.jobId);
+      return true;
+    });
+  }, [applications, selectedJobIdForAts, scopeFilter, visibleJobs]);
+
+  const favoritesCount = useMemo(() => {
+    let count = 0;
+    controlsByResumeId.forEach((c) => {
+      if (c.favorite) count += 1;
+    });
+    return count;
+  }, [controlsByResumeId]);
+
+  const interviewPipelineCount = useMemo(() => {
+    let count = 0;
+    controlsByResumeId.forEach((c) => {
+      if (c.stage === 'Em entrevista' || c.stage === 'Pré-selecionado') count += 1;
+    });
+    return count;
+  }, [controlsByResumeId]);
+
+  const handleAuthSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!authCompanyName.trim() || !authEmail.trim()) {
+      setAuthFeedback({
+        type: 'error',
+        text: 'Informe o nome da empresa e o e-mail corporativo.',
+      });
+      return;
+    }
+    setAuthBusy(true);
+    setAuthFeedback(null);
+    const res = await onAuthEmployer({
+      companyName: authCompanyName.trim(),
+      cnpj: authCnpj.trim(),
+      contactEmail: authEmail.trim(),
+      city: authCity,
+    });
+    setAuthBusy(false);
+    if (res.ok) {
+      setShowAuthBox(false);
+      setAuthCompanyName('');
+      setAuthCnpj('');
+      setAuthEmail('');
+      setAuthFeedback({ type: 'success', text: 'Empresa cadastrada e selecionada.' });
+    } else {
+      setAuthFeedback({
+        type: 'error',
+        text: res.error || 'Não foi possível cadastrar a empresa.',
+      });
+    }
+  };
+
+  const handleSaveCompanyProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeEmployer) return;
+    setSavingProfile(true);
+    setProfileMsg(null);
+    const res = await onUpdateEmployer(activeEmployer.id, {
+      companyName: profName,
+      cnpj: profCnpj,
+      sector: profSector,
+      city: profCity,
+      neighborhood: profNeighborhood,
+      contactName: profContactName,
+      contactEmail: profContactEmail,
+      contactPhone: profContactPhone,
+      description: profDesc,
+    });
+    setSavingProfile(false);
+    setProfileMsg(
+      res.ok ? 'Dados corporativos atualizados com sucesso.' : res.error || 'Erro ao salvar.'
+    );
+  };
+
+  const handleSaveApplication = async (app: Application, newStatus: ApplicationStatus) => {
+    setSavingAppId(app.id);
+    await onUpdateApplication(app.id, newStatus, noteDrafts[app.id] ?? app.recruiterNote);
+    setSavingAppId(null);
+  };
+
+  const handleToggleFavoriteResume = async (resumeId: string) => {
+    if (!activeEmployer) {
+      setShowAuthBox(true);
+      setResumeCtrlFeedback({
+        type: 'error',
+        text: 'Cadastre ou selecione uma empresa acima para favoritar e controlar currículos.',
+      });
+      return;
+    }
+    const existing = controlsByResumeId.get(resumeId);
+    setSavingResumeCtrl(true);
+    const res = await onSaveResumeControl(resumeId, {
+      employerId: activeEmployer.id,
+      favorite: !(existing?.favorite ?? false),
+    });
+    setSavingResumeCtrl(false);
+    if (!res.ok) {
+      setResumeCtrlFeedback({ type: 'error', text: res.error || 'Erro ao favoritar currículo.' });
+    }
+  };
+
+  const handleChangeResumeStage = async (resumeId: string, stage: EmployerResumeStage) => {
+    if (!activeEmployer) {
+      setShowAuthBox(true);
+      setResumeCtrlFeedback({
+        type: 'error',
+        text: 'Cadastre ou selecione uma empresa acima para classificar currículos.',
+      });
+      return;
+    }
+    setSavingResumeCtrl(true);
+    setResumeCtrlFeedback(null);
+    const res = await onSaveResumeControl(resumeId, {
+      employerId: activeEmployer.id,
+      stage,
+      note: resumeNoteDraft,
+    });
+    setSavingResumeCtrl(false);
+    setResumeCtrlFeedback(
+      res.ok
+        ? { type: 'success', text: `Etapa atualizada para "${stage}" em ${activeEmployer.companyName}.` }
+        : { type: 'error', text: res.error || 'Erro ao atualizar etapa.' }
+    );
+  };
+
+  const handleSaveResumeNote = async () => {
+    if (!activeEmployer || !activeResume) {
+      setShowAuthBox(true);
+      setResumeCtrlFeedback({
+        type: 'error',
+        text: 'Cadastre ou selecione uma empresa acima para registrar observações do RH.',
+      });
+      return;
+    }
+    setSavingResumeCtrl(true);
+    setResumeCtrlFeedback(null);
+    const res = await onSaveResumeControl(activeResume.id, {
+      employerId: activeEmployer.id,
+      note: resumeNoteDraft,
+    });
+    setSavingResumeCtrl(false);
+    setResumeCtrlFeedback(
+      res.ok
+        ? { type: 'success', text: `Avaliação salva no controle de ${activeEmployer.companyName}.` }
+        : { type: 'error', text: res.error || 'Erro ao salvar avaliação.' }
+    );
+  };
+
+  const handleInviteSelectedResume = async () => {
+    if (!activeEmployer || !activeResume) {
+      setShowAuthBox(true);
+      setResumeCtrlFeedback({
+        type: 'error',
+        text: 'Cadastre ou selecione uma empresa para vincular o currículo a uma vaga.',
+      });
+      return;
+    }
+    if (!inviteJobId) {
+      setResumeCtrlFeedback({
+        type: 'error',
+        text: 'Selecione uma vaga aberta para enviar este candidato à triagem (ATS).',
+      });
+      return;
+    }
+    setSavingResumeCtrl(true);
+    setResumeCtrlFeedback(null);
+    const res = await onInviteResumeToJob({
+      employerId: activeEmployer.id,
+      resumeId: activeResume.id,
+      jobId: inviteJobId,
+      note: resumeNoteDraft,
+    });
+    setSavingResumeCtrl(false);
+    if (res.ok) {
+      setResumeCtrlFeedback({
+        type: 'success',
+        text: res.alreadyApplied
+          ? 'Currículo vinculado à vaga (candidatura já constava na triagem).'
+          : 'Currículo pré-selecionado e enviado para a triagem (ATS) da vaga.',
+      });
+    } else {
+      setResumeCtrlFeedback({
+        type: 'error',
+        text: res.error || 'Não foi possível vincular o currículo.',
+      });
+    }
+  };
+
+  const handleCreateSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPosting(true);
+    setPostFeedback(null);
+
+    const benefits = benefitsText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const requirements = requirementsText
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const responsibilities = responsibilitiesText
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const res = await onCreateJob({
+      title,
+      company,
+      companySector,
+      city,
+      neighborhood,
+      category,
+      contractType,
+      modality,
+      schedule,
+      salaryMin: null,
+      salaryMax: null,
+      salaryDisplay: salaryDisplay.trim() || 'A combinar',
+      benefits,
+      description,
+      requirements,
+      responsibilities,
+      planTier,
+    });
+
+    setPosting(false);
+    if (res.ok) {
+      setPostFeedback({
+        type: 'success',
+        message: 'Vaga publicada com sucesso no mural Iquegami Supermercados.',
+      });
+      setTitle('');
+      setDescription('');
+      setRequirementsText('');
+      setResponsibilitiesText('');
+      setSalaryDisplay('');
+    } else {
+      setPostFeedback({
+        type: 'error',
+        message: res.error || 'Erro ao publicar vaga.',
+      });
+    }
+  };
+
+  const unreadRhCount = useMemo(
+    () => notifications.filter((n) => n.recipientRole === 'rh' && !n.read).length,
+    [notifications]
+  );
+
+  const filteredEmployerNotifications = useMemo(() => {
+    if (notifScopeFilter === 'all') return notifications;
+    return notifications.filter((n) => n.recipientRole === notifScopeFilter);
+  }, [notifications, notifScopeFilter]);
+
+  const navItems: {
+    id: EmployerSubTab;
+    label: string;
+    count?: number;
+    icon: typeof FileText;
+  }[] = [
+    {
+      id: 'curriculos',
+      label: 'Controle de Currículos',
+      count: publicResumes.length,
+      icon: FileText,
+    },
+    {
+      id: 'manage',
+      label: 'Vagas e Triagem (ATS)',
+      count: visibleJobs.length,
+      icon: Briefcase,
+    },
+    {
+      id: 'post',
+      label: 'Publicar Vaga',
+      icon: PlusCircle,
+    },
+    {
+      id: 'notificacoes',
+      label: 'Notificações',
+      count: unreadRhCount,
+      icon: Bell,
+    },
+    {
+      id: 'perfil',
+      label: 'Perfil da Unidade',
+      icon: Building2,
+    },
+    {
+      id: 'diretorio',
+      label: 'Unidades da Rede',
+      count: IQUEGAMI_STORES.length,
+      icon: Globe,
+    },
+  ];
+
+  const renderResumeDossier = (resume: ResumeRecord) => {
+    const ctrl = controlsByResumeId.get(resume.id);
+    const currentStage: EmployerResumeStage = ctrl?.stage ?? 'Novo';
+    const stageMeta = getEmployerStageMeta(currentStage);
+    const completeness = computeResumeCompleteness(resume);
+    const completenessMeta = getResumeCompletenessMeta(completeness);
+    const isFav = Boolean(ctrl?.favorite);
+    const whatsappHref = formatWhatsAppHref(resume.phone);
+
+    return (
+      <div className="space-y-6">
+        {/* Candidate Dossier Header */}
+        <div className="pb-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <h3 className="font-display text-xl font-bold text-slate-900">{resume.fullName}</h3>
+              <span aria-hidden="true" className="text-slate-300">
+                ·
+              </span>
+              <span className={`text-xs ${stageMeta.textClass}`}>{stageMeta.label}</span>
+              <span aria-hidden="true" className="text-slate-300">
+                ·
+              </span>
+              <span
+                className={`font-mono text-xs font-bold tabular-nums ${completenessMeta.textClass}`}
+              >
+                {completeness}% preenchido
+              </span>
+            </div>
+            <div className="flex items-center gap-2.5 pt-1 max-w-xs">
+              <div
+                className={`flex-1 h-1.5 ${completenessMeta.trackClass} rounded-full overflow-hidden`}
+              >
+                <div
+                  className={`h-full ${completenessMeta.barClass}`}
+                  style={{ width: `${completeness}%` }}
+                />
+              </div>
+              <span className={`text-[11px] font-semibold ${completenessMeta.textClass}`}>
+                {completenessMeta.label}
+              </span>
+            </div>
+            <p className="text-sm font-medium text-blue-800 pt-0.5">
+              {resume.desiredRole || resume.label}
+              {resume.experienceLevel ? ` · ${resume.experienceLevel}` : ''}
+            </p>
+            <p className="text-xs text-slate-600 pt-1">
+              {resume.address ? `${resume.address}, ` : ''}
+              {resume.neighborhood || 'Centro'} — {resume.city}, SP
+              {resume.zipCode ? ` · CEP ${resume.zipCode}` : ''}
+            </p>
+            <p className="text-xs text-slate-600">
+              {resume.availability} · {resume.hasDriversLicense}
+              {resume.hasOwnTransport ? ` · ${resume.hasOwnTransport}` : ''}
+              {resume.salaryExpectation ? ` · Pretensão: ${resume.salaryExpectation}` : ''}
+              {resume.isPcd ? ` · PCD${resume.pcdDetails ? ` (${resume.pcdDetails})` : ''}` : ''}
+            </p>
+            <p className="text-xs text-slate-500 font-mono tabular-nums">
+              {resume.phone || 'Telefone não informado'}
+              {resume.secondaryPhone ? ` / ${resume.secondaryPhone}` : ''} · {resume.email}
+              {resume.birthDate ? ` · Nasc.: ${resume.birthDate}` : ''} · Atualizado em{' '}
+              {formatShortDate(resume.updatedAt)}
+            </p>
+            {resume.linkedinOrPortfolio && (
+              <p className="text-xs text-blue-800 pt-0.5">{resume.linkedinOrPortfolio}</p>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0 print:hidden">
+            <button
+              type="button"
+              disabled={savingResumeCtrl}
+              onClick={() => handleToggleFavoriteResume(resume.id)}
+              aria-pressed={isFav}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                isFav
+                  ? 'border-amber-400 bg-amber-50 text-amber-800'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <Star
+                className={`w-3.5 h-3.5 ${isFav ? 'fill-amber-500 text-amber-500' : ''}`}
+                aria-hidden="true"
+              />
+              <span>{isFav ? 'Favorito' : 'Favoritar'}</span>
+            </button>
+
+            {whatsappHref && (
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-lg transition-colors whitespace-nowrap"
+              >
+                <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>WhatsApp</span>
+              </a>
+            )}
+
+            <button
+              type="button"
+              onClick={() =>
+                openWhatsappModal({
+                  candidateId: resume.candidateId,
+                  candidateName: resume.fullName,
+                  candidatePhone: resume.phone,
+                  jobTitle: resume.desiredRole || resume.label,
+                })
+              }
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors whitespace-nowrap cursor-pointer shadow-sm"
+            >
+              <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Notificar WhatsApp</span>
+            </button>
+
+            <a
+              href={`mailto:${resume.email}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 rounded-lg transition-colors whitespace-nowrap"
+            >
+              <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>E-mail</span>
+            </a>
+
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Imprimir</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Company Resume Control Console */}
+        <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4 print:hidden">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h4 className="font-display text-sm font-bold text-slate-900">
+                Controle do RH sobre este currículo
+              </h4>
+              <p className="text-xs text-slate-500">
+                {activeEmployer
+                  ? `Classificação e anotações privadas da empresa ${activeEmployer.companyName}.`
+                  : 'Cadastre ou selecione sua empresa para classificar, anotar e convidar candidatos.'}
+              </p>
+            </div>
+            {!activeEmployer && (
+              <button
+                type="button"
+                onClick={() => setShowAuthBox(true)}
+                className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Selecionar / Cadastrar Empresa
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Etapa do processo na empresa
+              </label>
+              <select
+                disabled={!activeEmployer || savingResumeCtrl}
+                value={currentStage}
+                onChange={(e) =>
+                  handleChangeResumeStage(resume.id, e.target.value as EmployerResumeStage)
+                }
+                className="w-full px-3 py-2 text-xs font-semibold border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600 disabled:opacity-60 cursor-pointer"
+              >
+                {EMPLOYER_STAGE_OPTIONS.map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Vincular / Convidar para vaga
+              </label>
+              <div className="flex gap-2">
+                <select
+                  disabled={!activeEmployer || savingResumeCtrl || activePortalJobs.length === 0}
+                  value={inviteJobId}
+                  onChange={(e) => setInviteJobId(e.target.value)}
+                  className="flex-1 min-w-0 px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600 disabled:opacity-60 cursor-pointer"
+                >
+                  <option value="">
+                    {activePortalJobs.length === 0
+                      ? 'Nenhuma vaga ativa no momento'
+                      : 'Selecione uma vaga ativa...'}
+                  </option>
+                  {activePortalJobs.map((j) => (
+                    <option key={j.id} value={j.id}>
+                      {j.title} ({j.company})
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  disabled={!activeEmployer || !inviteJobId || savingResumeCtrl}
+                  onClick={handleInviteSelectedResume}
+                  className="inline-flex items-center gap-1 px-3 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Vincular</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-medium text-slate-700">
+              Anotações e parecer interno do recrutador
+            </label>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <textarea
+                rows={2}
+                disabled={!activeEmployer}
+                value={resumeNoteDraft}
+                onChange={(e) => setResumeNoteDraft(e.target.value)}
+                placeholder="Registre impressões da entrevista, pretensão salarial ou disponibilidade..."
+                className="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600 disabled:opacity-60"
+              />
+              <button
+                type="button"
+                disabled={!activeEmployer || savingResumeCtrl}
+                onClick={handleSaveResumeNote}
+                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-semibold rounded-lg self-start sm:self-end whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {savingResumeCtrl ? 'Salvando...' : 'Salvar parecer'}
+              </button>
+            </div>
+          </div>
+
+          {resumeCtrlFeedback && (
+            <p
+              role="status"
+              className={`text-xs font-medium ${
+                resumeCtrlFeedback.type === 'error' ? 'text-red-700' : 'text-emerald-700'
+              }`}
+            >
+              {resumeCtrlFeedback.text}
+            </p>
+          )}
+        </div>
+
+        {/* Structured Resume Sections */}
+        <div className="space-y-5 text-sm text-slate-700">
+          {((resume.desiredDepartments && resume.desiredDepartments.length > 0) ||
+            resume.preferredStoreUnit) && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-4 border-b border-slate-100">
+              {resume.desiredDepartments && resume.desiredDepartments.length > 0 && (
+                <div>
+                  <h4 className="font-display text-xs font-semibold text-slate-500 mb-0.5">
+                    Setores de interesse
+                  </h4>
+                  <p className="text-slate-800">{resume.desiredDepartments.join(' · ')}</p>
+                </div>
+              )}
+              {resume.preferredStoreUnit && (
+                <div>
+                  <h4 className="font-display text-xs font-semibold text-slate-500 mb-0.5">
+                    Unidade preferida
+                  </h4>
+                  <p className="text-slate-800">{resume.preferredStoreUnit}</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div>
+            <h4 className="font-display text-sm font-bold text-slate-900 mb-1.5">
+              Resumo Profissional
+            </h4>
+            <p className="leading-relaxed">
+              {resume.summary || 'O candidato não preencheu um resumo profissional.'}
+            </p>
+          </div>
+
+          {resume.skills.length > 0 && (
+            <div className="pt-4 border-t border-slate-100">
+              <h4 className="font-display text-sm font-bold text-slate-900 mb-1.5">Competências</h4>
+              <p className="text-slate-700">{resume.skills.join(' · ')}</p>
+            </div>
+          )}
+
+          {resume.experiences.length > 0 && (
+            <div className="pt-4 border-t border-slate-100 space-y-3">
+              <h4 className="font-display text-sm font-bold text-slate-900">
+                Experiência Profissional
+              </h4>
+              {resume.experiences.map((exp) => (
+                <div key={exp.id}>
+                  <p className="font-semibold text-slate-900">
+                    {exp.role} — {exp.company}
+                  </p>
+                  <p className="text-xs text-slate-500">{exp.period}</p>
+                  {exp.description && <p className="text-slate-700 mt-1">{exp.description}</p>}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {(resume.educationLevel || resume.education.length > 0) && (
+            <div className="pt-4 border-t border-slate-100 space-y-1.5">
+              <h4 className="font-display text-sm font-bold text-slate-900">Formação Acadêmica</h4>
+              {resume.educationLevel && (
+                <p>
+                  Escolaridade: <strong className="text-slate-900">{resume.educationLevel}</strong>
+                </p>
+              )}
+              {resume.education.map((edu) => (
+                <p key={edu.id}>
+                  <strong className="text-slate-900">{edu.course}</strong> · {edu.institution} (
+                  {edu.year}
+                  {edu.status ? ` — ${edu.status}` : ''})
+                </p>
+              ))}
+            </div>
+          )}
+
+          {resume.courses && resume.courses.length > 0 && (
+            <div className="pt-4 border-t border-slate-100 space-y-1.5">
+              <h4 className="font-display text-sm font-bold text-slate-900">
+                Cursos e Certificações
+              </h4>
+              {resume.courses.map((c) => (
+                <p key={c.id}>
+                  <strong className="text-slate-900">{c.name}</strong>
+                  {c.institution ? ` · ${c.institution}` : ''}
+                  {c.hours ? ` · ${c.hours}` : ''}
+                  {c.year ? ` (${c.year})` : ''}
+                </p>
+              ))}
+            </div>
+          )}
+
+          {resume.languages && resume.languages.length > 0 && (
+            <div className="pt-4 border-t border-slate-100 space-y-1.5">
+              <h4 className="font-display text-sm font-bold text-slate-900">Idiomas</h4>
+              <p className="text-slate-700">
+                {resume.languages.map((l) => `${l.language} (${l.level})`).join(' · ')}
+              </p>
+            </div>
+          )}
+
+          {(resume.workedAtIquegamiBefore || resume.referralInfo || resume.additionalNotes) && (
+            <div className="pt-4 border-t border-slate-100 space-y-1 text-sm text-slate-700">
+              <h4 className="font-display text-sm font-bold text-slate-900 mb-1">
+                Informações Adicionais
+              </h4>
+              {resume.workedAtIquegamiBefore && (
+                <p>• Já trabalhou anteriormente no Iquegami Supermercados.</p>
+              )}
+              {resume.referralInfo && <p>• Indicação / Origem: {resume.referralInfo}</p>}
+              {resume.additionalNotes && <p>• Observações: {resume.additionalNotes}</p>}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-7">
+      {/* Top Employer Context Bar */}
+      <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5 print:hidden">
+        <div className="space-y-1">
+          <div className="flex items-center gap-3">
+            {activeEmployer && getCompanyLogo(activeEmployer.companyName) && (
+              <img
+                src={getCompanyLogo(activeEmployer.companyName) || ''}
+                alt={activeEmployer.companyName}
+                className="h-7 w-auto object-contain"
+              />
+            )}
+            <p className="text-xs font-semibold text-teal-700">
+              Área RH · {PORTAL_BRAND.name}
+            </p>
+          </div>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+            {activeEmployer
+              ? activeEmployer.companyName
+              : `Portal de Seleção ${PORTAL_BRAND.name}`}
+          </h1>
+          <p className="text-sm text-slate-600">
+            {activeEmployer
+              ? `${activeEmployer.cnpj ? `CNPJ ${activeEmployer.cnpj} · ` : ''}${activeEmployer.sector} · ${activeEmployer.city}, SP`
+              : 'Gerencie suas vagas, triagem de candidatos no Kanban e banco completo de currículos.'}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setSubTab('curriculos')}
+            className={`px-4 py-2 text-sm font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              subTab === 'curriculos'
+                ? 'border-red-600 bg-red-50 text-red-700'
+                : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-800'
+            }`}
+          >
+            Banco de Currículos ({publicResumes.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('post')}
+            className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            Anunciar Nova Vaga
+          </button>
+          {activeEmployer && (
+            <button
+              type="button"
+              onClick={() => setShowAuthBox((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <LogIn className="w-4 h-4" aria-hidden="true" />
+              <span>{showAuthBox ? 'Fechar acesso' : 'Trocar / Cadastrar Unidade RH'}</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Employer Switch / Register Panel */}
+      {(showAuthBox || !activeEmployer) && (
+        <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5 print:hidden">
+          <div className="pb-4 border-b border-slate-200">
+            <h2 className="font-display text-base font-bold text-slate-900">
+              Selecionar ou cadastrar unidade / equipe de RH
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Alterne entre perfis de RH cadastrados ou registre uma unidade para salvar favoritos,
+              pareceres de entrevista e novas vagas.
+            </p>
+          </div>
+
+          {employers.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {employers.map((emp) => (
+                <button
+                  key={emp.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectEmployer(emp);
+                    setShowAuthBox(false);
+                  }}
+                  className={`inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg border cursor-pointer ${
+                    activeEmployer?.id === emp.id
+                      ? 'border-red-600 bg-red-50 text-red-700 font-semibold'
+                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  <Building2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{emp.companyName}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          <form
+            onSubmit={handleAuthSubmit}
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-1"
+          >
+            <input
+              type="text"
+              required
+              value={authCompanyName}
+              onChange={(e) => setAuthCompanyName(e.target.value)}
+              placeholder="Ex.: Iquegami — Loja 15 *"
+              className="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+            />
+            <input
+              type="text"
+              value={authCnpj}
+              onChange={(e) => setAuthCnpj(e.target.value)}
+              placeholder={`CNPJ (${IQUEGAMI_BRAND.cnpj})`}
+              className="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+            />
+            <input
+              type="email"
+              required
+              value={authEmail}
+              onChange={(e) => setAuthEmail(e.target.value)}
+              placeholder="E-mail do RH (ex: rh@iquegami.com.br) *"
+              className="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+            />
+            <select
+              value={authCity}
+              onChange={(e) => setAuthCity(e.target.value)}
+              className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600"
+            >
+              {CITY_OPTIONS.filter((c) => c !== 'Todas').map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <button
+              type="submit"
+              disabled={authBusy}
+              className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+            >
+              {authBusy ? 'Acessando...' : 'Entrar / Cadastrar'}
+            </button>
+          </form>
+          {authFeedback && (
+            <p
+              role="status"
+              className={`text-xs font-medium ${
+                authFeedback.type === 'error' ? 'text-red-700' : 'text-emerald-700'
+              }`}
+            >
+              {authFeedback.text}
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* KPI Metrics Row */}
+      <div className="bg-white border border-slate-200 rounded-xl p-5 grid grid-cols-2 lg:grid-cols-4 gap-6 print:hidden">
+        <div>
+          <p className="text-xs text-slate-500">Currículos disponíveis no banco</p>
+          <p className="font-mono text-2xl font-semibold text-slate-900 tabular-nums mt-1">
+            {publicResumes.length}
+          </p>
+        </div>
+        <div>
+          <p className="text-xs text-slate-500">Favoritos / Em seleção</p>
+          <p className="font-mono text-2xl font-semibold text-red-700 tabular-nums mt-1">
+            {favoritesCount + interviewPipelineCount}
+          </p>
+        </div>
+        <div>
+          <p className="text-xs text-slate-500">Vagas em aberto / concluídas</p>
+          <div className="flex items-baseline gap-2 mt-1">
+            <p className="font-mono text-2xl font-semibold text-emerald-700 tabular-nums">
+              {stats?.activeJobs ?? activePortalJobs.length}
+            </p>
+            <span className="text-xs font-semibold text-rose-700 font-mono tabular-nums">
+              / {jobStatusCounts.Encerrada}{' '}
+              {jobStatusCounts.Encerrada === 1 ? 'concluída' : 'concluídas'}
+            </span>
+          </div>
+        </div>
+        <div>
+          <p className="text-xs text-slate-500">Candidaturas recebidas</p>
+          <p className="font-mono text-2xl font-semibold text-slate-900 tabular-nums mt-1">
+            {stats?.totalApplications ?? applications.length}
+          </p>
+        </div>
+      </div>
+
+      {/* Modern SaaS Workspace Shell: Left Rail (Desktop) + Tabs (Mobile) + Content */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Navigation Sidebar (Desktop) & Segmented Strip (Mobile/Tablet) */}
+        <aside className="lg:col-span-3 print:hidden">
+          <nav
+            aria-label="Menu da Área da Empresa"
+            className="bg-white border border-slate-200 rounded-xl p-2 flex lg:flex-col gap-1 overflow-x-auto"
+          >
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = subTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSubTab(item.id)}
+                  className={`flex items-center justify-between gap-2.5 px-3.5 py-2.5 text-sm rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    isActive
+                      ? 'bg-red-50 text-red-700 font-semibold'
+                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    <Icon
+                      className={`w-4 h-4 shrink-0 ${isActive ? 'text-red-700' : 'text-slate-400'}`}
+                      aria-hidden="true"
+                    />
+                    <span>{item.label}</span>
+                  </span>
+                  {item.count !== undefined && (
+                    <span
+                      className={`font-mono text-xs tabular-nums ${
+                        isActive ? 'text-red-700' : 'text-slate-400'
+                      }`}
+                    >
+                      {item.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </aside>
+
+        {/* Main Workspace Panel */}
+        <div className="lg:col-span-9 space-y-6 min-w-0">
+          {/* Sub-tab: Company Resume Control (Controle de Currículos) */}
+          {subTab === 'curriculos' && (
+            <div className="space-y-5">
+              {/* Filter & Action Toolbar */}
+              <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3 print:hidden">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-lg font-bold text-slate-900">
+                      Controle de Currículos da Empresa
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+                      {filteredEmployerResumes.length}{' '}
+                      {filteredEmployerResumes.length === 1
+                        ? 'currículo compatível'
+                        : 'currículos compatíveis'}{' '}
+                      no banco regional
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div
+                      role="group"
+                      aria-label="Modo de visualização do banco de currículos"
+                      className="inline-flex items-center p-0.5 bg-slate-100 border border-slate-200 rounded-lg"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setResumeViewMode('kanban')}
+                        aria-pressed={resumeViewMode === 'kanban'}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                          resumeViewMode === 'kanban'
+                            ? 'bg-white text-slate-900 shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        <Columns3 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Kanban</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setResumeViewMode('list');
+                          setDossierModalOpen(false);
+                        }}
+                        aria-pressed={resumeViewMode === 'list'}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                          resumeViewMode === 'list'
+                            ? 'bg-white text-slate-900 shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        <List className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Lista</span>
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setResOnlyFavorites((prev) => !prev)}
+                      aria-pressed={resOnlyFavorites}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        resOnlyFavorites
+                          ? 'border-amber-400 bg-amber-50 text-amber-800'
+                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <Star
+                        className={`w-3.5 h-3.5 ${
+                          resOnlyFavorites ? 'fill-amber-500 text-amber-500' : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span>Favoritos ({favoritesCount})</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={filteredEmployerResumes.length === 0}
+                      onClick={() =>
+                        exportResumesToCsv(filteredEmployerResumes, controlsByResumeId)
+                      }
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Exportar CSV</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 pt-2 border-t border-slate-100">
+                  <label className="flex items-center gap-2 border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus-within:bg-white focus-within:border-red-600">
+                    <Search className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
+                    <input
+                      type="text"
+                      value={resSearch}
+                      onChange={(e) => setResSearch(e.target.value)}
+                      placeholder="Cargo, nome ou habilidade..."
+                      className="w-full text-xs sm:text-sm text-slate-900 bg-transparent focus:outline-none"
+                    />
+                  </label>
+
+                  <select
+                    aria-label="Filtrar currículos por cidade"
+                    value={resCity}
+                    onChange={(e) => setResCity(e.target.value)}
+                    className="border border-slate-200 rounded-lg px-3 py-2 text-xs sm:text-sm text-slate-800 bg-slate-50 focus:outline-none focus:border-red-600 cursor-pointer"
+                  >
+                    {CITY_OPTIONS.map((c) => (
+                      <option key={c} value={c}>
+                        {c === 'Todas' ? 'Cidade: Todas' : c}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    aria-label="Filtrar currículos por etapa na empresa"
+                    value={resStageFilter}
+                    onChange={(e) =>
+                      setResStageFilter(e.target.value as 'Todos' | EmployerResumeStage)
+                    }
+                    className="border border-slate-200 rounded-lg px-3 py-2 text-xs sm:text-sm text-slate-800 bg-slate-50 focus:outline-none focus:border-red-600 cursor-pointer"
+                  >
+                    <option value="Todos">Etapa: Todas</option>
+                    {EMPLOYER_STAGE_OPTIONS.map((st) => (
+                      <option key={st} value={st}>
+                        Etapa: {st}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    aria-label="Filtrar por CNH"
+                    value={resCnhFilter}
+                    onChange={(e) => setResCnhFilter(e.target.value as 'Todas' | 'Com CNH')}
+                    className="border border-slate-200 rounded-lg px-3 py-2 text-xs sm:text-sm text-slate-800 bg-slate-50 focus:outline-none focus:border-red-600 cursor-pointer"
+                  >
+                    <option value="Todas">CNH: Indiferente</option>
+                    <option value="Com CNH">Apenas com CNH</option>
+                  </select>
+                </div>
+              </div>
+
+              {filteredEmployerResumes.length === 0 ? (
+                <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-3">
+                  <FileText className="w-8 h-8 text-slate-400 mx-auto" />
+                  <p className="text-sm font-medium text-slate-800">
+                    {publicResumes.length === 0
+                      ? 'Nenhum currículo público cadastrado no portal ainda.'
+                      : 'Nenhum currículo encontrado com os filtros aplicados.'}
+                  </p>
+                  <p className="text-xs text-slate-500 max-w-md mx-auto">
+                    {publicResumes.length === 0
+                      ? 'Quando candidatos publicarem currículos com visibilidade "Público" na aba Meu Currículo, eles aparecerão aqui para seleção e triagem.'
+                      : 'Tente limpar a busca ou ampliar a cidade/etapa selecionada.'}
+                  </p>
+                  {(resSearch ||
+                    resCity !== 'Todas' ||
+                    resStageFilter !== 'Todos' ||
+                    resCnhFilter !== 'Todas' ||
+                    resOnlyFavorites) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResSearch('');
+                        setResCity('Todas');
+                        setResStageFilter('Todos');
+                        setResCnhFilter('Todas');
+                        setResOnlyFavorites(false);
+                      }}
+                      className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-lg cursor-pointer"
+                    >
+                      Limpar filtros
+                    </button>
+                  )}
+                </div>
+              ) : resumeViewMode === 'kanban' ? (
+                <div className="space-y-3 print:hidden">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 px-1">
+                    <span>
+                      Arraste um card entre as colunas ou use o seletor no card para mover de etapa.
+                      Clique no candidato para abrir o dossiê completo.
+                    </span>
+                  </div>
+
+                  <div className="flex gap-4 overflow-x-auto pb-4 items-start">
+                    {kanbanStagesToShow.map((stage) => {
+                      const columnResumes = resumesByStage.get(stage) ?? [];
+                      const isDropTarget = dragOverStage === stage;
+                      const stageBorderClass =
+                        stage === 'Contratado'
+                          ? 'border-t-emerald-600'
+                          : stage === 'Em entrevista'
+                            ? 'border-t-blue-700'
+                            : stage === 'Pré-selecionado'
+                              ? 'border-t-indigo-600'
+                              : stage === 'Banco de reserva'
+                                ? 'border-t-amber-500'
+                                : stage === 'Descartado'
+                                  ? 'border-t-slate-400'
+                                  : 'border-t-red-600';
+
+                      return (
+                        <div
+                          key={stage}
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            if (dragOverStage !== stage) setDragOverStage(stage);
+                          }}
+                          onDragLeave={() => {
+                            if (dragOverStage === stage) setDragOverStage(null);
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            const draggedId =
+                              e.dataTransfer.getData('text/plain') || draggingResumeId;
+                            setDragOverStage(null);
+                            setDraggingResumeId(null);
+                            if (draggedId) {
+                              const currentStage = controlsByResumeId.get(draggedId)?.stage ?? 'Novo';
+                              if (currentStage !== stage) {
+                                void handleChangeResumeStage(draggedId, stage);
+                              }
+                            }
+                          }}
+                          className={`min-w-[275px] w-[280px] shrink-0 rounded-xl border border-t-4 ${stageBorderClass} transition-colors flex flex-col max-h-[calc(100vh-14rem)] ${
+                            isDropTarget
+                              ? 'bg-red-50/70 border-red-400 ring-1 ring-red-400'
+                              : 'bg-slate-100/80 border-slate-200'
+                          }`}
+                        >
+                          <div className="px-3.5 py-3 border-b border-slate-200/80 bg-white/80 rounded-t-lg flex items-center justify-between gap-2">
+                            <h3 className="font-display text-xs font-bold text-slate-900 truncate">
+                              {stage}
+                            </h3>
+                            <span className="font-mono text-xs font-semibold text-slate-700 bg-slate-100 border border-slate-200 rounded-md px-2 py-0.5 tabular-nums">
+                              {columnResumes.length}
+                            </span>
+                          </div>
+
+                          <div className="p-2.5 space-y-2.5 overflow-y-auto flex-1">
+                            {columnResumes.length === 0 ? (
+                              <div className="py-8 px-3 text-center border border-dashed border-slate-300 rounded-lg text-xs text-slate-400">
+                                Nenhum currículo em "{stage}"
+                              </div>
+                            ) : (
+                              columnResumes.map((r) => {
+                                const ctrl = controlsByResumeId.get(r.id);
+                                const isFav = Boolean(ctrl?.favorite);
+                                const linkedJob = ctrl?.linkedJobId
+                                  ? jobsById.get(ctrl.linkedJobId)
+                                  : undefined;
+                                const isBeingDragged = draggingResumeId === r.id;
+                                const completeness = computeResumeCompleteness(r);
+                                const completenessMeta = getResumeCompletenessMeta(completeness);
+
+                                return (
+                                  <div
+                                    key={r.id}
+                                    draggable
+                                    onDragStart={(e) => {
+                                      setDraggingResumeId(r.id);
+                                      e.dataTransfer.setData('text/plain', r.id);
+                                      e.dataTransfer.effectAllowed = 'move';
+                                    }}
+                                    onDragEnd={() => {
+                                      setDraggingResumeId(null);
+                                      setDragOverStage(null);
+                                    }}
+                                    className={`bg-white border rounded-lg p-3 space-y-2.5 transition-shadow cursor-grab active:cursor-grabbing ${
+                                      selectedResumeId === r.id && dossierModalOpen
+                                        ? 'border-red-600 ring-1 ring-red-600'
+                                        : 'border-slate-200 hover:border-slate-300'
+                                    } ${isBeingDragged ? 'opacity-50' : ''}`}
+                                  >
+                                    <div className="flex items-start justify-between gap-2">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setSelectedResumeId(r.id);
+                                          setDossierModalOpen(true);
+                                        }}
+                                        className="flex-1 text-left min-w-0 cursor-pointer"
+                                      >
+                                        <p className="font-display text-sm font-bold text-slate-900 truncate hover:text-red-700 transition-colors">
+                                          {r.fullName}
+                                        </p>
+                                        <p className="text-xs font-medium text-blue-800 truncate mt-0.5">
+                                          {r.desiredRole || r.label}
+                                        </p>
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        aria-label={
+                                          isFav
+                                            ? `Remover ${r.fullName} dos favoritos`
+                                            : `Favoritar ${r.fullName}`
+                                        }
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          void handleToggleFavoriteResume(r.id);
+                                        }}
+                                        className="p-1 rounded text-slate-400 hover:text-amber-500 cursor-pointer shrink-0"
+                                      >
+                                        <Star
+                                          className={`w-3.5 h-3.5 ${
+                                            isFav ? 'fill-amber-500 text-amber-500' : ''
+                                          }`}
+                                        />
+                                      </button>
+                                    </div>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setSelectedResumeId(r.id);
+                                        setDossierModalOpen(true);
+                                      }}
+                                      className="w-full text-left space-y-1.5 cursor-pointer"
+                                    >
+                                      <p className="text-[11px] text-slate-600 truncate">
+                                        {r.city}, SP{r.neighborhood ? ` · ${r.neighborhood}` : ''} ·{' '}
+                                        {r.hasDriversLicense}
+                                      </p>
+                                      <div className="space-y-1 pt-0.5">
+                                        <div className="flex items-center justify-between text-[11px]">
+                                          <span className="text-slate-500">Preenchimento</span>
+                                          <span
+                                            className={`font-mono font-bold tabular-nums ${completenessMeta.textClass}`}
+                                          >
+                                            {completeness}%
+                                          </span>
+                                        </div>
+                                        <div
+                                          className={`w-full h-1.5 ${completenessMeta.trackClass} rounded-full overflow-hidden`}
+                                        >
+                                          <div
+                                            className={`h-full ${completenessMeta.barClass}`}
+                                            style={{ width: `${completeness}%` }}
+                                          />
+                                        </div>
+                                      </div>
+                                      {linkedJob && (
+                                        <p className="text-[11px] font-medium text-indigo-700 truncate">
+                                          Vaga: {linkedJob.title}
+                                        </p>
+                                      )}
+                                      {ctrl?.note && (
+                                        <p className="text-[11px] text-slate-500 italic line-clamp-2">
+                                          "{ctrl.note}"
+                                        </p>
+                                      )}
+                                    </button>
+
+                                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                                      <select
+                                        aria-label={`Mover ${r.fullName} para etapa`}
+                                        disabled={!activeEmployer || savingResumeCtrl}
+                                        value={stage}
+                                        onChange={(e) =>
+                                          void handleChangeResumeStage(
+                                            r.id,
+                                            e.target.value as EmployerResumeStage
+                                          )
+                                        }
+                                        className="flex-1 min-w-0 px-2 py-1 text-[11px] font-medium border border-slate-200 rounded bg-slate-50 text-slate-800 focus:outline-none focus:border-red-600 cursor-pointer"
+                                      >
+                                        {EMPLOYER_STAGE_OPTIONS.map((st) => (
+                                          <option key={st} value={st}>
+                                            {st}
+                                          </option>
+                                        ))}
+                                      </select>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setSelectedResumeId(r.id);
+                                          setDossierModalOpen(true);
+                                        }}
+                                        className="px-2.5 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50 border border-slate-200 rounded whitespace-nowrap cursor-pointer"
+                                      >
+                                        Abrir
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+                  {/* Left: Candidate Resume List */}
+                  <div className="xl:col-span-5 space-y-2.5 xl:max-h-[calc(100vh-8rem)] xl:overflow-y-auto xl:pr-1 print:hidden">
+                    {filteredEmployerResumes.map((r) => {
+                      const selected = activeResume?.id === r.id;
+                      const ctrl = controlsByResumeId.get(r.id);
+                      const stageMeta = getEmployerStageMeta(ctrl?.stage ?? 'Novo');
+                      const isFav = Boolean(ctrl?.favorite);
+                      const completeness = computeResumeCompleteness(r);
+                      const completenessMeta = getResumeCompletenessMeta(completeness);
+
+                      return (
+                        <div
+                          key={r.id}
+                          className={`rounded-xl border transition-colors p-4 ${
+                            selected
+                              ? 'bg-white border-red-600 ring-1 ring-red-600'
+                              : 'bg-white border-slate-200 hover:border-slate-300'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedResumeId(r.id);
+                                if (window.innerWidth < 1280) {
+                                  setDossierModalOpen(true);
+                                }
+                              }}
+                              className="flex-1 text-left min-w-0 cursor-pointer"
+                            >
+                              <h3 className="font-display text-sm sm:text-base font-bold text-slate-900 truncate">
+                                {r.fullName}
+                              </h3>
+                              <p className="text-xs sm:text-sm font-medium text-blue-800 mt-0.5 truncate">
+                                {r.desiredRole || r.label}
+                              </p>
+                              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
+                                <span>
+                                  {r.city}, SP{r.neighborhood ? ` · ${r.neighborhood}` : ''}
+                                </span>
+                                <span aria-hidden="true">·</span>
+                                <span>{r.hasDriversLicense}</span>
+                                <span aria-hidden="true">·</span>
+                                <span className={stageMeta.textClass}>{stageMeta.label}</span>
+                              </div>
+                              <div className="mt-2.5 space-y-1">
+                                <div className="flex items-center justify-between text-[11px]">
+                                  <span className="text-slate-500">Preenchimento do currículo</span>
+                                  <span
+                                    className={`font-mono font-bold tabular-nums ${completenessMeta.textClass}`}
+                                  >
+                                    {completeness}% · {completenessMeta.label}
+                                  </span>
+                                </div>
+                                <div
+                                  className={`w-full h-1.5 ${completenessMeta.trackClass} rounded-full overflow-hidden`}
+                                >
+                                  <div
+                                    className={`h-full ${completenessMeta.barClass}`}
+                                    style={{ width: `${completeness}%` }}
+                                  />
+                                </div>
+                              </div>
+                            </button>
+
+                            <button
+                              type="button"
+                              aria-label={
+                                isFav
+                                  ? `Remover ${r.fullName} dos favoritos`
+                                  : `Favoritar ${r.fullName}`
+                              }
+                              onClick={() => handleToggleFavoriteResume(r.id)}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-amber-500 cursor-pointer shrink-0"
+                            >
+                              <Star
+                                className={`w-4 h-4 ${
+                                  isFav ? 'fill-amber-500 text-amber-500' : ''
+                                }`}
+                              />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Right: Dossier & Control Panel (Desktop) */}
+                  {activeResume && (
+                    <div className="hidden xl:block xl:col-span-7 bg-white border border-slate-200 rounded-xl p-6 sticky top-20 max-h-[calc(100vh-6.5rem)] overflow-y-auto print:block print:border-0 print:max-h-none">
+                      {renderResumeDossier(activeResume)}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Dossier Modal (Kanban all viewports + List mobile/tablet) */}
+              {dossierModalOpen && activeResume && (
+                <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label={activeResume.fullName}
+                  className={`fixed inset-0 z-50 bg-slate-950/50 flex items-end sm:items-center justify-center print:hidden ${
+                    resumeViewMode === 'list' ? 'xl:hidden' : ''
+                  }`}
+                >
+                  <div className="bg-white w-full max-h-[90vh] rounded-t-2xl sm:rounded-2xl sm:max-w-3xl overflow-y-auto p-5 sm:p-6">
+                    <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
+                      <span className="text-xs font-semibold text-slate-500">
+                        Dossiê e Controle de Currículo
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setDossierModalOpen(false)}
+                        aria-label="Fechar currículo"
+                        className="w-10 h-10 inline-flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer"
+                      >
+                        <X className="w-5 h-5" />
+                      </button>
+                    </div>
+                    {renderResumeDossier(activeResume)}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Sub-tab: Manage Jobs & Screen Candidates */}
+          {subTab === 'manage' && (
+            <div className="space-y-6">
+              <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div className="px-5 sm:px-6 py-4 border-b border-slate-200 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <h2 className="font-display text-base font-bold text-slate-900">
+                        Vagas gerenciadas ({filteredManageJobs.length})
+                      </h2>
+                      {activeEmployer && (
+                        <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg text-xs">
+                          <button
+                            type="button"
+                            onClick={() => setScopeFilter('all')}
+                            className={`px-2.5 py-1 rounded-md font-medium cursor-pointer ${
+                              scopeFilter === 'all'
+                                ? 'bg-white text-slate-900 shadow-xs'
+                                : 'text-slate-600'
+                            }`}
+                          >
+                            Todas do portal
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setScopeFilter('company')}
+                            className={`px-2.5 py-1 rounded-md font-medium cursor-pointer ${
+                              scopeFilter === 'company'
+                                ? 'bg-white text-slate-900 shadow-xs'
+                                : 'text-slate-600'
+                            }`}
+                          >
+                            Só desta unidade
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div
+                        role="group"
+                        aria-label="Modo de exibição das vagas"
+                        className="inline-flex items-center p-0.5 bg-slate-100 border border-slate-200 rounded-lg"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setJobsViewMode('cards')}
+                          aria-pressed={jobsViewMode === 'cards'}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                            jobsViewMode === 'cards'
+                              ? 'bg-white text-slate-900 shadow-xs'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Cards</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setJobsViewMode('table')}
+                          aria-pressed={jobsViewMode === 'table'}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                            jobsViewMode === 'table'
+                              ? 'bg-white text-slate-900 shadow-xs'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          <List className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Tabela</span>
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setSubTab('post')}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        <PlusCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Nova vaga</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {visibleJobs.length > 0 && (
+                    <div className="space-y-3 pt-2 border-t border-slate-100">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {(
+                          [
+                            {
+                              id: 'Todas' as const,
+                              label: 'Todas',
+                              count: jobStatusCounts.all,
+                              activeCls: 'border-slate-900 bg-slate-900 text-white',
+                              idleCls: 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
+                            },
+                            {
+                              id: 'Ativa' as const,
+                              label: 'Em aberto',
+                              count: jobStatusCounts.Ativa,
+                              activeCls: 'border-emerald-700 bg-emerald-700 text-white',
+                              idleCls:
+                                'border-emerald-200 bg-emerald-50/60 text-emerald-800 hover:bg-emerald-100/70',
+                            },
+                            {
+                              id: 'Pausada' as const,
+                              label: 'Pausadas',
+                              count: jobStatusCounts.Pausada,
+                              activeCls: 'border-amber-600 bg-amber-600 text-white',
+                              idleCls:
+                                'border-amber-200 bg-amber-50/60 text-amber-800 hover:bg-amber-100/70',
+                            },
+                            {
+                              id: 'Encerrada' as const,
+                              label: 'Concluídas',
+                              count: jobStatusCounts.Encerrada,
+                              activeCls: 'border-rose-700 bg-rose-700 text-white',
+                              idleCls:
+                                'border-rose-200 bg-rose-50/60 text-rose-800 hover:bg-rose-100/70',
+                            },
+                          ] as const
+                        ).map((opt) => {
+                          const isSelected = manageJobStatus === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              aria-pressed={isSelected}
+                              onClick={() => setManageJobStatus(opt.id)}
+                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border rounded-lg transition-colors cursor-pointer ${
+                                isSelected ? opt.activeCls : opt.idleCls
+                              }`}
+                            >
+                              <span>{opt.label}</span>
+                              <span className="font-mono tabular-nums opacity-85">
+                                ({opt.count})
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <label className="sm:col-span-2 flex items-center gap-2 border border-slate-200 rounded-lg px-3 py-1.5 bg-slate-50 focus-within:bg-white focus-within:border-red-600">
+                          <Search className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
+                          <input
+                            type="text"
+                            value={manageJobSearch}
+                            onChange={(e) => setManageJobSearch(e.target.value)}
+                            placeholder="Buscar vaga por título, cidade, bairro ou setor..."
+                            className="w-full text-xs sm:text-sm text-slate-900 bg-transparent focus:outline-none"
+                          />
+                        </label>
+                        <select
+                          aria-label="Filtrar vagas por status"
+                          value={manageJobStatus}
+                          onChange={(e) =>
+                            setManageJobStatus(e.target.value as 'Todas' | JobStatus)
+                          }
+                          className="border border-slate-200 rounded-lg px-3 py-1.5 text-xs sm:text-sm text-slate-800 bg-slate-50 focus:outline-none focus:border-red-600 cursor-pointer"
+                        >
+                          <option value="Todas">Status: Todos</option>
+                          <option value="Ativa">Em aberto</option>
+                          <option value="Pausada">Pausadas</option>
+                          <option value="Encerrada">Concluídas</option>
+                        </select>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {filteredManageJobs.length === 0 ? (
+                  <div className="p-8 text-center space-y-3">
+                    <p className="text-sm text-slate-600">
+                      {visibleJobs.length === 0
+                        ? activeEmployer
+                          ? `Nenhuma vaga publicada ainda para ${activeEmployer.companyName}.`
+                          : 'Nenhuma vaga publicada no portal ainda.'
+                        : 'Nenhuma vaga encontrada com os filtros aplicados.'}
+                    </p>
+                    {visibleJobs.length === 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => setSubTab('post')}
+                        className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-lg cursor-pointer"
+                      >
+                        Publicar primeira vaga
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setManageJobSearch('');
+                          setManageJobStatus('Todas');
+                        }}
+                        className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg cursor-pointer"
+                      >
+                        Limpar filtros
+                      </button>
+                    )}
+                  </div>
+                ) : jobsViewMode === 'cards' ? (
+                  <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50/50">
+                    {filteredManageJobs.map((job) => {
+                      const statusMeta = getJobStatusMeta(job.status);
+                      const isSelectedForAts = selectedJobIdForAts === job.id;
+
+                      return (
+                        <div
+                          key={job.id}
+                          className={`border rounded-xl p-4 flex flex-col justify-between gap-4 transition-colors ${
+                            statusMeta.cardClass
+                          } ${isSelectedForAts ? 'ring-2 ring-red-600' : ''}`}
+                        >
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-semibold text-blue-800">
+                                {job.category}
+                              </span>
+                              <span
+                                className={`inline-flex items-center gap-1 text-xs ${statusMeta.textClass}`}
+                              >
+                                {job.status === 'Ativa' ? (
+                                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                ) : job.status === 'Pausada' ? (
+                                  <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                                ) : (
+                                  <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                                )}
+                                <span>{statusMeta.label}</span>
+                              </span>
+                            </div>
+                            <h3 className="font-display text-base font-bold text-slate-900 leading-snug">
+                              {job.title}
+                            </h3>
+                            <p className="text-xs text-slate-600">
+                              {job.company} · {job.city}, SP
+                              {job.neighborhood ? ` · ${job.neighborhood}` : ''}
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              {job.contractType} · {job.modality} · {job.salaryDisplay}
+                            </p>
+                          </div>
+
+                          <div className="pt-3 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-mono text-xs font-semibold text-slate-900 tabular-nums">
+                              {job.applicantsCount}{' '}
+                              {job.applicantsCount === 1 ? 'candidato' : 'candidatos'}
+                            </span>
+
+                            <div className="inline-flex flex-wrap items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setSelectedJobIdForAts(isSelectedForAts ? 'all' : job.id)
+                                }
+                                className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border rounded-md cursor-pointer ${
+                                  isSelectedForAts
+                                    ? 'border-red-600 bg-red-50 text-red-700'
+                                    : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
+                                }`}
+                              >
+                                <Users className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>{isSelectedForAts ? 'Ver todos' : 'Triagem'}</span>
+                              </button>
+
+                              {job.status === 'Ativa' && (
+                                <button
+                                  type="button"
+                                  onClick={() => onUpdateJobStatus(job.id, 'Pausada')}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-slate-200 rounded-md bg-white hover:bg-amber-50 text-amber-700 cursor-pointer"
+                                >
+                                  <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <span>Pausar</span>
+                                </button>
+                              )}
+
+                              {job.status !== 'Ativa' && (
+                                <button
+                                  type="button"
+                                  onClick={() => onUpdateJobStatus(job.id, 'Ativa')}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border border-emerald-200 rounded-md bg-white hover:bg-emerald-50 text-emerald-700 cursor-pointer"
+                                >
+                                  {job.status === 'Encerrada' ? (
+                                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                                  ) : (
+                                    <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                                  )}
+                                  <span>{job.status === 'Encerrada' ? 'Reabrir' : 'Ativar'}</span>
+                                </button>
+                              )}
+
+                              {job.status !== 'Encerrada' && (
+                                <button
+                                  type="button"
+                                  onClick={() => onUpdateJobStatus(job.id, 'Encerrada')}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border border-rose-200 rounded-md bg-white hover:bg-rose-50 text-rose-700 cursor-pointer"
+                                >
+                                  <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <span>Concluir</span>
+                                </button>
+                              )}
+
+                              <button
+                                type="button"
+                                onClick={() => onDeleteJob(job.id)}
+                                aria-label={`Excluir vaga ${job.title}`}
+                                className="p-1.5 text-slate-400 hover:text-red-700 rounded-md cursor-pointer"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
+                        <tr>
+                          <th className="py-3 px-6">Cargo / Empresa</th>
+                          <th className="py-3 px-4">Cidade / Regime</th>
+                          <th className="py-3 px-4">Status</th>
+                          <th className="py-3 px-4 text-right">Candidatos</th>
+                          <th className="py-3 px-6 text-right">Ações</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200 text-sm">
+                        {filteredManageJobs.map((job) => {
+                          const statusMeta = getJobStatusMeta(job.status);
+                          const isSelectedForAts = selectedJobIdForAts === job.id;
+
+                          return (
+                            <tr
+                              key={job.id}
+                              className={isSelectedForAts ? 'bg-red-50/60' : statusMeta.rowClass}
+                            >
+                              <td className="py-3.5 px-6">
+                                <p className="font-semibold text-slate-900">{job.title}</p>
+                                <p className="text-xs text-slate-500 mt-0.5">{job.company}</p>
+                              </td>
+                              <td className="py-3.5 px-4 text-xs text-slate-600 whitespace-nowrap">
+                                {job.city} · {job.contractType}
+                              </td>
+                              <td
+                                className={`py-3.5 px-4 text-xs whitespace-nowrap ${statusMeta.textClass}`}
+                              >
+                                <span className="inline-flex items-center gap-1">
+                                  {job.status === 'Ativa' ? (
+                                    <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                  ) : job.status === 'Pausada' ? (
+                                    <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                                  ) : (
+                                    <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                                  )}
+                                  <span>{statusMeta.label}</span>
+                                </span>
+                              </td>
+                              <td className="py-3.5 px-4 text-right font-mono text-sm font-semibold text-slate-900 tabular-nums">
+                                {job.applicantsCount}
+                              </td>
+                              <td className="py-3.5 px-6 text-right whitespace-nowrap">
+                                <div className="inline-flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setSelectedJobIdForAts(isSelectedForAts ? 'all' : job.id)
+                                    }
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-slate-200 rounded-md bg-white hover:bg-slate-50 text-slate-700 cursor-pointer"
+                                  >
+                                    <Users className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span>{isSelectedForAts ? 'Todos' : 'Triagem'}</span>
+                                  </button>
+
+                                  {job.status === 'Ativa' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onUpdateJobStatus(job.id, 'Pausada')}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-slate-200 rounded-md bg-white hover:bg-amber-50 text-amber-700 cursor-pointer"
+                                    >
+                                      <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                                      <span>Pausar</span>
+                                    </button>
+                                  )}
+
+                                  {job.status !== 'Ativa' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onUpdateJobStatus(job.id, 'Ativa')}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border border-emerald-200 rounded-md bg-white hover:bg-emerald-50 text-emerald-700 cursor-pointer"
+                                    >
+                                      {job.status === 'Encerrada' ? (
+                                        <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                                      ) : (
+                                        <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                                      )}
+                                      <span>{job.status === 'Encerrada' ? 'Reabrir' : 'Ativar'}</span>
+                                    </button>
+                                  )}
+
+                                  {job.status !== 'Encerrada' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onUpdateJobStatus(job.id, 'Encerrada')}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border border-rose-200 rounded-md bg-white hover:bg-rose-50 text-rose-700 cursor-pointer"
+                                    >
+                                      <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                                      <span>Concluir</span>
+                                    </button>
+                                  )}
+
+                                  <button
+                                    type="button"
+                                    onClick={() => onDeleteJob(job.id)}
+                                    aria-label={`Excluir vaga ${job.title}`}
+                                    className="p-1.5 text-slate-400 hover:text-red-700 rounded-md cursor-pointer"
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
+              {/* Candidate Screening (ATS) */}
+              <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+                  <div>
+                    <h2 className="font-display text-lg font-bold text-slate-900">
+                      Triagem de Candidatos Recebidos
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+                      {filteredApplications.length}{' '}
+                      {filteredApplications.length === 1 ? 'candidatura' : 'candidaturas'}
+                    </p>
+                  </div>
+
+                  <select
+                    aria-label="Filtrar candidatos por vaga"
+                    value={selectedJobIdForAts}
+                    onChange={(e) => setSelectedJobIdForAts(e.target.value)}
+                    className="sm:w-80 px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600 cursor-pointer"
+                  >
+                    <option value="all">Todas as vagas selecionadas</option>
+                    {visibleJobs.map((j) => (
+                      <option key={j.id} value={j.id}>
+                        {j.title} ({j.applicantsCount})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {filteredApplications.length === 0 ? (
+                  <p className="text-sm text-slate-600 py-6 text-center">
+                    Nenhuma candidatura encontrada para esta seleção. Você também pode convidar
+                    profissionais na aba Controle de Currículos.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-slate-200">
+                    {filteredApplications.map((app) => {
+                      const statusMeta = getApplicationStatusMeta(app.status);
+                      const isBusy = savingAppId === app.id;
+                      const whatsappHref = formatWhatsAppHref(app.candidatePhone);
+
+                      return (
+                        <div key={app.id} className="py-5 first:pt-0 last:pb-0 space-y-3">
+                          <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                            <div className="space-y-1">
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <h3 className="font-display text-base font-bold text-slate-900">
+                                  {app.candidateName}
+                                </h3>
+                                <span aria-hidden="true" className="text-slate-300">
+                                  ·
+                                </span>
+                                <span className={`text-xs ${statusMeta.textClass}`}>
+                                  {statusMeta.label}
+                                </span>
+                              </div>
+                              <p className="text-xs text-slate-600">
+                                Vaga: <strong className="text-slate-800">{app.jobTitle}</strong> ·{' '}
+                                {app.candidateCity} · {app.candidatePhone} · {app.candidateEmail}
+                              </p>
+                              {app.summary && (
+                                <p className="text-sm text-slate-700 pt-1 max-w-3xl">
+                                  {app.summary}
+                                </p>
+                              )}
+                              {app.skills.length > 0 && (
+                                <p className="text-xs text-slate-500 pt-0.5">
+                                  Competências: {app.skills.join(' · ')}
+                                </p>
+                              )}
+                            </div>
+
+                            <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-2 shrink-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                {whatsappHref && (
+                                  <a
+                                    href={whatsappHref}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 underline underline-offset-2"
+                                  >
+                                    WhatsApp
+                                  </a>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openWhatsappModal({
+                                      candidateId: app.ownerUid || "",
+                                      candidateName: app.candidateName,
+                                      candidatePhone: app.candidatePhone,
+                                      jobTitle: app.jobTitle,
+                                      jobId: app.jobId,
+                                      applicationId: app.id,
+                                    })
+                                  }
+                                  className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-md transition-colors cursor-pointer shadow-sm"
+                                >
+                                  <MessageCircle className="w-3.5 h-3.5" />
+                                  <span>Notificar WhatsApp</span>
+                                </button>
+                                <span className="font-mono text-xs text-slate-500 tabular-nums">
+                                  {formatShortDate(app.appliedAt)}
+                                </span>
+                              </div>
+                              <select
+                                aria-label={`Etapa de ${app.candidateName}`}
+                                disabled={isBusy}
+                                value={app.status}
+                                onChange={(e) =>
+                                  handleSaveApplication(app, e.target.value as ApplicationStatus)
+                                }
+                                className="px-3 py-1.5 text-xs font-medium border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600 cursor-pointer"
+                              >
+                                {APPLICATION_STATUS_OPTIONS.map((st) => (
+                                  <option key={st} value={st}>
+                                    Etapa: {st}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                            <input
+                              type="text"
+                              value={noteDrafts[app.id] ?? ''}
+                              onChange={(e) =>
+                                setNoteDrafts((prev) => ({ ...prev, [app.id]: e.target.value }))
+                              }
+                              placeholder="Feedback ao candidato ou observação interna..."
+                              className="flex-1 px-3 py-1.5 text-xs border border-slate-200 rounded-lg bg-slate-50 focus:bg-white focus:outline-none focus:border-red-600"
+                            />
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleSaveApplication(app, app.status)}
+                              className="px-3.5 py-1.5 text-xs font-semibold border border-slate-300 rounded-lg bg-white hover:bg-slate-50 text-slate-800 whitespace-nowrap shrink-0 cursor-pointer"
+                            >
+                              {isBusy ? 'Salvando...' : 'Salvar observação'}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Sub-tab: Publish New Job */}
+          {subTab === 'post' && (
+            <form
+              onSubmit={handleCreateSubmit}
+              className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-6"
+            >
+              <div className="pb-4 border-b border-slate-200">
+                <h2 className="font-display text-xl font-bold text-slate-900">
+                  Publicar Nova Oportunidade Iquegami
+                </h2>
+                <p className="text-sm text-slate-600 mt-1">
+                  Selecione a loja de destino e publique imediatamente no mural oficial.
+                </p>
+              </div>
+
+              {postFeedback && (
+                <div
+                  role="status"
+                  className={`p-4 rounded-lg border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm ${
+                    postFeedback.type === 'success'
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                      : 'bg-red-50 border-red-200 text-red-900'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    {postFeedback.type === 'success' && (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                    )}
+                    <span>{postFeedback.message}</span>
+                  </div>
+                  {postFeedback.type === 'success' && (
+                    <button
+                      type="button"
+                      onClick={onViewPublicBoard}
+                      className="text-xs font-semibold text-emerald-800 underline underline-offset-2 whitespace-nowrap cursor-pointer"
+                    >
+                      Ver vaga no mural
+                    </button>
+                  )}
+                </div>
+              )}
+
+              <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Preenchimento rápido por Unidade / Loja Iquegami (opcional)
+                </label>
+                <select
+                  value={selectedStoreNumber}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setSelectedStoreNumber(val);
+                    const store = IQUEGAMI_STORES.find((s) => String(s.number) === val);
+                    if (store) {
+                      setCompany(IQUEGAMI_BRAND.name);
+                      setCity(store.city);
+                      setNeighborhood(`Loja ${store.number} · ${store.neighborhood}`);
+                    }
+                  }}
+                  className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600 cursor-pointer"
+                >
+                  <option value="">Selecionar uma das 23 lojas ou preencher manualmente...</option>
+                  {IQUEGAMI_STORES.map((store) => (
+                    <option key={store.number} value={String(store.number)}>
+                      {store.name} — {store.neighborhood} ({store.address})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Título da vaga *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="Ex.: Operador(a) de Caixa / Repositor(a) / Açougueiro(a)"
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Empresa / Unidade *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={company}
+                    onChange={(e) => setCompany(e.target.value)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Área / Setor</label>
+                  <input
+                    type="text"
+                    value={companySector}
+                    onChange={(e) => setCompanySector(e.target.value)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Departamento *
+                  </label>
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value as JobCategory)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600"
+                  >
+                    {CATEGORY_OPTIONS.filter((c) => c !== 'Todas').map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Cidade *</label>
+                  <select
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600"
+                  >
+                    {CITY_OPTIONS.filter((c) => c !== 'Todas').map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Bairro</label>
+                  <input
+                    type="text"
+                    value={neighborhood}
+                    onChange={(e) => setNeighborhood(e.target.value)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Contrato *
+                  </label>
+                  <select
+                    value={contractType}
+                    onChange={(e) => setContractType(e.target.value as ContractType)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600"
+                  >
+                    {CONTRACT_OPTIONS.filter((ct) => ct !== 'Todos').map((ct) => (
+                      <option key={ct} value={ct}>
+                        {ct}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Modalidade *
+                  </label>
+                  <select
+                    value={modality}
+                    onChange={(e) => setModality(e.target.value as WorkModality)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600"
+                  >
+                    {MODALITY_OPTIONS.filter((m) => m !== 'Todas').map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Faixa salarial
+                  </label>
+                  <input
+                    type="text"
+                    value={salaryDisplay}
+                    onChange={(e) => setSalaryDisplay(e.target.value)}
+                    placeholder="Ex.: R$ 2.500,00 ou A combinar"
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Escala</label>
+                  <input
+                    type="text"
+                    value={schedule}
+                    onChange={(e) => setSchedule(e.target.value)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Descrição *</label>
+                <textarea
+                  required
+                  rows={3}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Atividades (uma por linha)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={responsibilitiesText}
+                    onChange={(e) => setResponsibilitiesText(e.target.value)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Requisitos (um por linha)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={requirementsText}
+                    onChange={(e) => setRequirementsText(e.target.value)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Benefícios (separados por vírgula)
+                </label>
+                <input
+                  type="text"
+                  value={benefitsText}
+                  onChange={(e) => setBenefitsText(e.target.value)}
+                  className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                />
+              </div>
+
+              <div className="pt-3 border-t border-slate-200 space-y-2">
+                <label className="block text-xs font-semibold text-slate-900">
+                  Plano de divulgação
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {(['Gratuito', 'Destaque 15d', 'Patrocinado 30d'] as JobPlanTier[]).map(
+                    (tier) => (
+                      <button
+                        key={tier}
+                        type="button"
+                        onClick={() => setPlanTier(tier)}
+                        className={`text-left p-3 rounded-lg border cursor-pointer ${
+                          planTier === tier
+                            ? 'border-red-600 bg-red-50/70 ring-1 ring-red-600'
+                            : 'border-slate-200 bg-white'
+                        }`}
+                      >
+                        <p className="text-sm font-semibold text-slate-900">{tier}</p>
+                      </button>
+                    )
+                  )}
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={posting}
+                className="px-6 py-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+              >
+                {posting ? 'Publicando...' : 'Publicar vaga agora'}
+              </button>
+            </form>
+          )}
+
+          {/* Sub-tab: Real-Time Notifications (WhatsApp + Email) */}
+          {subTab === 'notificacoes' && (
+            <div className="space-y-6">
+              {/* Server Integration Status */}
+              <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
+                  <div>
+                    <h2 className="font-display text-lg font-bold text-slate-900">
+                      Central de Notificações em Tempo Real (WhatsApp e E-mail)
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Avisos automáticos para candidatos e equipe de RH em candidaturas, triagens,
+                      etapas e novas vagas.
+                    </p>
+                  </div>
+                  {notifications.some((n) => !n.read) && onMarkAllNotificationsRead && (
+                    <button
+                      type="button"
+                      onClick={() => void onMarkAllNotificationsRead()}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    >
+                      <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Marcar todas como lidas</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="p-4 border border-slate-200 rounded-xl bg-slate-50 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900">
+                        <MessageCircle className="w-4 h-4 text-emerald-700" aria-hidden="true" />
+                        <span>Canal WhatsApp</span>
+                      </span>
+                      <span
+                        className={`text-xs font-semibold ${
+                          channelStatus?.whatsappConfigured
+                            ? 'text-emerald-700'
+                            : 'text-amber-700'
+                        }`}
+                      >
+                        {channelStatus?.whatsappConfigured
+                          ? `Ativo (${channelStatus.whatsappProvider})`
+                          : 'Aguardando provedor no servidor'}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-600">
+                      {channelStatus?.whatsappConfigured
+                        ? 'Envios automáticos habilitados para candidatos e RH.'
+                        : 'Configure Meta Cloud API, Twilio ou Webhook nas variáveis de ambiente do servidor. Enquanto isso, o atalho direto de WhatsApp fica disponível em cada aviso.'}
+                    </p>
+                  </div>
+
+                  <div className="p-4 border border-slate-200 rounded-xl bg-slate-50 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900">
+                        <Mail className="w-4 h-4 text-blue-700" aria-hidden="true" />
+                        <span>Canal E-mail</span>
+                      </span>
+                      <span
+                        className={`text-xs font-semibold ${
+                          channelStatus?.emailConfigured ? 'text-emerald-700' : 'text-amber-700'
+                        }`}
+                      >
+                        {channelStatus?.emailConfigured
+                          ? `Ativo (${channelStatus.emailProvider})`
+                          : 'Aguardando provedor no servidor'}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-600">
+                      {channelStatus?.emailConfigured
+                        ? 'Disparos automáticos de e-mail habilitados para candidatos e RH.'
+                        : 'Configure RESEND_API_KEY ou SMTP nas variáveis de ambiente do servidor para entrega automática por e-mail.'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Send Test / Manual Alert Form */}
+              {onSendTestNotification && (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setSendingTest(true);
+                    setTestFeedback(null);
+                    const res = await onSendTestNotification({
+                      targetRole: testTargetRole,
+                      recipientName: testName.trim(),
+                      recipientEmail: testEmail.trim(),
+                      recipientPhone: testPhone.trim(),
+                      title: testTitle.trim(),
+                      message: testMessage.trim(),
+                    });
+                    setSendingTest(false);
+                    setTestFeedback(
+                      res.ok
+                        ? {
+                            type: 'success',
+                            text: 'Notificação registrada em tempo real e enviada para os canais configurados.',
+                          }
+                        : {
+                            type: 'error',
+                            text: res.error || 'Não foi possível enviar a notificação.',
+                          }
+                    );
+                  }}
+                  className="bg-white border border-slate-200 rounded-xl p-6 space-y-4"
+                >
+                  <div>
+                    <h3 className="font-display text-base font-bold text-slate-900">
+                      Enviar Notificação / Testar WhatsApp e E-mail
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Dispare um comunicado imediato e valide o funcionamento dos canais em tempo
+                      real.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                        Destinatário
+                      </label>
+                      <select
+                        value={testTargetRole}
+                        onChange={(e) =>
+                          setTestTargetRole(e.target.value as 'rh' | 'candidate')
+                        }
+                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600"
+                      >
+                        <option value="rh">Equipe RH</option>
+                        <option value="candidate">Candidato (teste)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                        Nome do contato
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={testName}
+                        onChange={(e) => setTestName(e.target.value)}
+                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                        E-mail destino
+                      </label>
+                      <input
+                        type="email"
+                        value={testEmail}
+                        onChange={(e) => setTestEmail(e.target.value)}
+                        placeholder={activeEmployer?.contactEmail || 'rh@iquegami.com.br'}
+                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                        WhatsApp destino
+                      </label>
+                      <input
+                        type="tel"
+                        value={testPhone}
+                        onChange={(e) => setTestPhone(e.target.value)}
+                        placeholder={activeEmployer?.contactPhone || '(17) 99999-0000'}
+                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                        Título da notificação
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={testTitle}
+                        onChange={(e) => setTestTitle(e.target.value)}
+                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                        Mensagem
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={testMessage}
+                        onChange={(e) => setTestMessage(e.target.value)}
+                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    {testFeedback ? (
+                      <p
+                        role="status"
+                        className={`text-xs font-medium ${
+                          testFeedback.type === 'error' ? 'text-red-700' : 'text-emerald-700'
+                        }`}
+                      >
+                        {testFeedback.text}
+                      </p>
+                    ) : (
+                      <span />
+                    )}
+                    <button
+                      type="submit"
+                      disabled={sendingTest}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                    >
+                      <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{sendingTest ? 'Enviando...' : 'Disparar WhatsApp e E-mail'}</span>
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* Live Notifications Feed */}
+              <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200">
+                  <h3 className="font-display text-base font-bold text-slate-900">
+                    Histórico em Tempo Real ({filteredEmployerNotifications.length})
+                  </h3>
+                  <div className="inline-flex items-center p-0.5 bg-slate-100 border border-slate-200 rounded-lg">
+                    {(
+                      [
+                        { id: 'all', label: 'Todas' },
+                        { id: 'rh', label: 'Para o RH' },
+                        { id: 'candidate', label: 'Para Candidatos' },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setNotifScopeFilter(opt.id)}
+                        className={`px-2.5 py-1 text-xs font-semibold rounded-md cursor-pointer ${
+                          notifScopeFilter === opt.id
+                            ? 'bg-white text-slate-900 shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {filteredEmployerNotifications.length === 0 ? (
+                  <p className="py-8 text-center text-sm text-slate-500">
+                    Nenhuma notificação registrada neste filtro ainda.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-slate-200">
+                    {filteredEmployerNotifications.map((ntf) => {
+                      const emailMeta = getChannelStatusMeta(ntf.emailStatus);
+                      const waMeta = getChannelStatusMeta(ntf.whatsappStatus);
+                      const waHref = ntf.recipientPhone
+                        ? formatWhatsAppHref(ntf.recipientPhone)
+                        : null;
+                      return (
+                        <div
+                          key={ntf.id}
+                          className={`py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-start justify-between gap-4 ${
+                            ntf.read ? '' : 'bg-red-50/30 -mx-3 px-3 rounded-lg'
+                          }`}
+                        >
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                                {ntf.recipientRole === 'rh' ? 'Alerta RH' : 'Aviso Candidato'}
+                              </span>
+                              <span aria-hidden="true" className="text-slate-300">
+                                ·
+                              </span>
+                              <span className="font-display text-sm font-bold text-slate-900">
+                                {ntf.title}
+                              </span>
+                              {!ntf.read && (
+                                <span className="text-[11px] font-semibold text-red-700">Nova</span>
+                              )}
+                            </div>
+                            <p className="text-xs text-slate-700 leading-relaxed">{ntf.message}</p>
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] pt-1">
+                              <span className="font-mono text-slate-500">
+                                {formatDateTimePtBr(ntf.createdAt)}
+                              </span>
+                              {ntf.recipientName && (
+                                <span className="text-slate-600">Para: {ntf.recipientName}</span>
+                              )}
+                              <span className={`inline-flex items-center gap-1 ${emailMeta.textClass}`}>
+                                <Mail className="w-3 h-3" aria-hidden="true" />
+                                <span>E-mail: {emailMeta.label}</span>
+                              </span>
+                              <span className={`inline-flex items-center gap-1 ${waMeta.textClass}`}>
+                                <MessageCircle className="w-3 h-3" aria-hidden="true" />
+                                <span>WhatsApp: {waMeta.label}</span>
+                              </span>
+                            </div>
+                            {ntf.deliveryDetail && (
+                              <p className="text-[11px] text-slate-500">{ntf.deliveryDetail}</p>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            {waHref && (
+                              <a
+                                href={`${waHref}?text=${encodeURIComponent(
+                                  `${ntf.title}\n\n${ntf.message}`
+                                )}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-lg"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>WhatsApp</span>
+                              </a>
+                            )}
+                            {ntf.recipientEmail && (
+                              <a
+                                href={`mailto:${ntf.recipientEmail}?subject=${encodeURIComponent(
+                                  ntf.title
+                                )}&body=${encodeURIComponent(ntf.message)}`}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 rounded-lg"
+                              >
+                                <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>E-mail</span>
+                              </a>
+                            )}
+                            {!ntf.read && onMarkNotificationRead && (
+                              <button
+                                type="button"
+                                onClick={() => void onMarkNotificationRead(ntf.id)}
+                                className="px-2.5 py-1.5 text-xs font-semibold border border-slate-200 rounded-lg text-slate-700 hover:bg-slate-50 cursor-pointer"
+                              >
+                                Marcar lida
+                              </button>
+                            )}
+                            {onDeleteNotification && (
+                              <button
+                                type="button"
+                                onClick={() => void onDeleteNotification(ntf.id)}
+                                aria-label="Excluir notificação"
+                                className="p-1.5 text-slate-400 hover:text-red-700 border border-slate-200 rounded-lg cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Sub-tab: Corporate Profile Editor + Equipe RH */}
+          {subTab === 'perfil' && (
+            <div className="space-y-6">
+              {!activeEmployer ? (
+                <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-sm text-slate-600">
+                  Cadastre ou selecione uma unidade acima para gerenciar os dados corporativos.
+                </div>
+              ) : (
+                <form
+                  onSubmit={handleSaveCompanyProfile}
+                  className="bg-white border border-slate-200 rounded-xl p-6 space-y-5"
+                >
+                  <div className="pb-4 border-b border-slate-200">
+                    <h2 className="font-display text-lg font-bold text-slate-900">
+                      Dados Cadastrais da Empresa
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Controle das informações exibidas nos anúncios de vagas da sua empresa.
+                    </p>
+                  </div>
+
+                  {profileMsg && (
+                    <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-sm text-emerald-900 flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                      <span>{profileMsg}</span>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                        Nome fantasia / Razão social
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={profName}
+                        onChange={(e) => setProfName(e.target.value)}
+                        className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">CNPJ</label>
+                      <input
+                        type="text"
+                        value={profCnpj}
+                        onChange={(e) => setProfCnpj(e.target.value)}
+                        className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                        Segmento de atuação
+                      </label>
+                      <input
+                        type="text"
+                        value={profSector}
+                        onChange={(e) => setProfSector(e.target.value)}
+                        className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">Cidade</label>
+                      <select
+                        value={profCity}
+                        onChange={(e) => setProfCity(e.target.value)}
+                        className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600"
+                      >
+                        {CITY_OPTIONS.filter((c) => c !== 'Todas').map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                        Responsável pelo RH
+                      </label>
+                      <input
+                        type="text"
+                        value={profContactName}
+                        onChange={(e) => setProfContactName(e.target.value)}
+                        className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                        E-mail corporativo
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        value={profContactEmail}
+                        onChange={(e) => setProfContactEmail(e.target.value)}
+                        className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                        Telefone RH
+                      </label>
+                      <input
+                        type="tel"
+                        value={profContactPhone}
+                        onChange={(e) => setProfContactPhone(e.target.value)}
+                        className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">Bairro</label>
+                      <input
+                        type="text"
+                        value={profNeighborhood}
+                        onChange={(e) => setProfNeighborhood(e.target.value)}
+                        className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      Apresentação institucional
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={profDesc}
+                      onChange={(e) => setProfDesc(e.target.value)}
+                      className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={savingProfile}
+                    className="px-5 py-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+                  >
+                    {savingProfile ? 'Salvando...' : 'Salvar dados da empresa'}
+                  </button>
+                </form>
+              )}
+
+              {onGrantAdmin && (
+                <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+                  <div className="pb-4 border-b border-slate-200">
+                    <h2 className="font-display text-lg font-bold text-slate-900">
+                      Equipe RH Autorizada
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Autorize outras contas Google da equipe de Recursos Humanos informando o UID
+                      exibido na tela de acesso RH.
+                    </p>
+                  </div>
+
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      setSavingAdmin(true);
+                      setAdminMsg(null);
+                      const res = await onGrantAdmin({
+                        uid: newAdminUid.trim(),
+                        email: newAdminEmail.trim(),
+                        name: newAdminName.trim(),
+                      });
+                      setSavingAdmin(false);
+                      if (res.ok) {
+                        setNewAdminUid('');
+                        setNewAdminEmail('');
+                        setNewAdminName('');
+                        setAdminMsg('Membro de RH autorizado com sucesso.');
+                      } else {
+                        setAdminMsg(res.error || 'Não foi possível autorizar este usuário.');
+                      }
+                    }}
+                    className="grid grid-cols-1 sm:grid-cols-4 gap-3"
+                  >
+                    <input
+                      type="text"
+                      required
+                      value={newAdminUid}
+                      onChange={(e) => setNewAdminUid(e.target.value)}
+                      placeholder="UID do usuário *"
+                      className="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                    />
+                    <input
+                      type="email"
+                      required
+                      value={newAdminEmail}
+                      onChange={(e) => setNewAdminEmail(e.target.value)}
+                      placeholder="E-mail Google *"
+                      className="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                    />
+                    <input
+                      type="text"
+                      required
+                      value={newAdminName}
+                      onChange={(e) => setNewAdminName(e.target.value)}
+                      placeholder="Nome *"
+                      className="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                    />
+                    <button
+                      type="submit"
+                      disabled={savingAdmin}
+                      className="px-4 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+                    >
+                      {savingAdmin ? 'Salvando...' : 'Autorizar RH'}
+                    </button>
+                  </form>
+
+                  {adminMsg && (
+                    <p role="status" className="text-xs font-medium text-emerald-800">
+                      {adminMsg}
+                    </p>
+                  )}
+
+                  {adminUsers.length > 0 && (
+                    <div className="divide-y divide-slate-200 border-t border-slate-200 pt-2">
+                      {adminUsers.map((adm) => (
+                        <div
+                          key={adm.uid}
+                          className="py-3 flex items-center justify-between gap-4 text-sm"
+                        >
+                          <div>
+                            <p className="font-semibold text-slate-900">{adm.name}</p>
+                            <p className="text-xs text-slate-500 font-mono">
+                              {adm.email} · {adm.uid}
+                            </p>
+                          </div>
+                          {onRevokeAdmin && (
+                            <button
+                              type="button"
+                              onClick={() => onRevokeAdmin(adm.uid)}
+                              className="px-3 py-1.5 text-xs font-medium border border-slate-200 rounded-lg text-slate-600 hover:text-red-700 hover:border-red-200 cursor-pointer"
+                            >
+                              Remover
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Sub-tab: 23 Stores & Registered Units Directory */}
+          {subTab === 'diretorio' && (
+            <div className="space-y-6">
+              <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="font-display text-lg font-bold text-slate-900">
+                    Unidades Iquegami Supermercados ({IQUEGAMI_STORES.length} lojas)
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Rede presente em {IQUEGAMI_BRAND.citiesCount} cidades do interior paulista.
+                  </p>
+                </div>
+                <input
+                  type="text"
+                  value={storeDirectorySearch}
+                  onChange={(e) => setStoreDirectorySearch(e.target.value)}
+                  placeholder="Filtrar por loja, cidade ou bairro..."
+                  className="sm:w-72 px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {IQUEGAMI_STORES.filter((store) => {
+                  if (!storeDirectorySearch.trim()) return true;
+                  const q = storeDirectorySearch.trim().toLowerCase();
+                  return (
+                    store.name.toLowerCase().includes(q) ||
+                    store.city.toLowerCase().includes(q) ||
+                    store.neighborhood.toLowerCase().includes(q) ||
+                    store.address.toLowerCase().includes(q)
+                  );
+                }).map((store) => {
+                  const cityOpenJobs = activePortalJobs.filter(
+                    (j) => j.city.toLowerCase() === store.city.toLowerCase()
+                  ).length;
+
+                  return (
+                    <div
+                      key={store.number}
+                      className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-3"
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="font-display text-base font-bold text-slate-900">
+                            {store.name}
+                          </h3>
+                          <ShieldCheck
+                            className="w-4 h-4 text-blue-800 shrink-0 mt-0.5"
+                            aria-label="Unidade Iquegami verificada"
+                          />
+                        </div>
+                        <p className="text-xs text-slate-600 mt-1.5">
+                          {store.address} · {store.neighborhood}
+                        </p>
+                        <div className="mt-2.5 flex items-center gap-2 text-xs text-slate-500">
+                          <MapPin className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                          <span>
+                            {store.city}, SP · CEP {store.cep}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <span className="text-xs text-slate-500 tabular-nums">
+                          {cityOpenJobs} {cityOpenJobs === 1 ? 'vaga aberta' : 'vagas abertas'} em{' '}
+                          {store.city}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onFilterByCityPublic
+                              ? onFilterByCityPublic(store.city)
+                              : onViewPublicBoard()
+                          }
+                          className="text-xs font-semibold text-red-700 hover:text-red-800 whitespace-nowrap cursor-pointer"
+                        >
+                          Ver vagas da cidade
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {companiesDirectory.length > 0 && (
+                <div className="space-y-4">
+                  <h3 className="font-display text-base font-bold text-slate-900">
+                    Unidades com vagas publicadas agora
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {companiesDirectory.map((comp) => (
+                      <div
+                        key={comp.name}
+                        className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-4"
+                      >
+                        <div>
+                          <h4 className="font-display text-base font-bold text-slate-900">
+                            {comp.name}
+                          </h4>
+                          <p className="text-sm text-slate-600 mt-1">{comp.sector}</p>
+                          <div className="mt-2 flex items-center gap-2 text-xs text-slate-500">
+                            <span>{comp.city}, SP</span>
+                            <span aria-hidden="true">·</span>
+                            <span className="tabular-nums">
+                              {comp.openJobsCount} {comp.openJobsCount === 1 ? 'vaga' : 'vagas'}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+                          <span className="text-xs text-slate-500 truncate max-w-[180px]">
+                            {comp.categories.join(' · ')}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => onFilterByCompanyPublic(comp.name)}
+                            className="text-xs font-semibold text-red-700 hover:text-red-800 whitespace-nowrap cursor-pointer"
+                          >
+                            Ver vagas
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {whatsappModalOpen && whatsappTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 space-y-5 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div className="flex items-center gap-2">
+                <div className="w-9 h-9 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-700">
+                  <MessageCircle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-display text-lg font-bold text-slate-900">
+                    Notificar Candidato via WhatsApp
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    {whatsappTarget.candidateName} · {whatsappTarget.candidatePhone || 'Sem telefone'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setWhatsappModalOpen(false)}
+                className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {whatsappFeedback && (
+              <div
+                className={`p-3 rounded-xl text-xs font-medium ${
+                  whatsappFeedback.type === 'error'
+                    ? 'bg-red-50 text-red-700 border border-red-200'
+                    : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                }`}
+              >
+                {whatsappFeedback.text}
+              </div>
+            )}
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Modelo de Mensagem / Assunto
+                </label>
+                <select
+                  value={whatsappTemplateType}
+                  onChange={(e) =>
+                    setWhatsappTemplateType(
+                      e.target.value as 'entrevista' | 'triagem' | 'teste' | 'proposta' | 'personalizado'
+                    )
+                  }
+                  className="w-full px-3 py-2 text-xs font-medium border border-slate-300 rounded-xl bg-white focus:outline-none focus:border-red-600"
+                >
+                  <option value="entrevista">Convite para Entrevista</option>
+                  <option value="triagem">Aprovação na Triagem</option>
+                  <option value="teste">Agendamento de Teste Prático</option>
+                  <option value="proposta">Proposta / Contratação</option>
+                  <option value="personalizado">Mensagem Personalizada / Resumo</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Pré-visualização do Texto (Editável)
+                </label>
+                <textarea
+                  rows={5}
+                  value={
+                    whatsappTemplateType === 'personalizado'
+                      ? whatsappCustomMessage
+                      : getWhatsappTemplateText(
+                          whatsappTemplateType,
+                          whatsappTarget.candidateName,
+                          whatsappTarget.jobTitle || ''
+                        )
+                  }
+                  onChange={(e) => {
+                    setWhatsappTemplateType('personalizado');
+                    setWhatsappCustomMessage(e.target.value);
+                  }}
+                  className="w-full px-3 py-2 text-xs text-slate-800 border border-slate-300 rounded-xl focus:outline-none focus:border-emerald-600 font-sans"
+                  placeholder="Escreva a mensagem personalizada..."
+                />
+                <p className="text-[11px] text-slate-500 mt-1">
+                  O envio será disparado imediatamente via WhatsApp para o número cadastrado do candidato.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setWhatsappModalOpen(false)}
+                className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={sendingWhatsapp || !whatsappTarget.candidatePhone}
+                onClick={handleDispatchWhatsapp}
+                className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 rounded-xl transition-colors cursor-pointer shadow-md"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>{sendingWhatsapp ? 'Enviando...' : 'Enviar WhatsApp'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+

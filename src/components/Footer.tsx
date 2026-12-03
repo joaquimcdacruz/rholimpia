@@ -1,0 +1,128 @@
+import { useState } from 'react';
+import { ExternalLink, Lock } from 'lucide-react';
+import { IQUEGAMI_BRAND, PORTAL_BRAND } from '../data/iquegamiStores';
+import type { ActiveTab } from './Header';
+
+interface FooterProps {
+  onNavigate: (tab: ActiveTab) => void;
+  onOpenRhAccess: () => void;
+}
+
+export function Footer({ onNavigate, onOpenRhAccess }: FooterProps) {
+  const [logoError, setLogoError] = useState(false);
+
+  return (
+    <footer className="bg-white border-t border-slate-200 mt-16 print:hidden">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-slate-200">
+          <div className="md:col-span-5 space-y-3">
+            {!logoError ? (
+              <div className="inline-flex items-center justify-center h-12 w-[144px] overflow-hidden">
+                <img
+                  src={PORTAL_BRAND.logoPath}
+                  alt={PORTAL_BRAND.name}
+                  referrerPolicy="no-referrer"
+                  onError={() => setLogoError(true)}
+                  className="h-full max-w-none w-auto object-contain"
+                />
+              </div>
+            ) : (
+              <p className="font-display text-lg font-bold text-slate-900">
+                {PORTAL_BRAND.name}
+              </p>
+            )}
+            <p className="text-sm text-slate-600 leading-relaxed max-w-md">
+              {PORTAL_BRAND.legalName}. {PORTAL_BRAND.slogan}. Portal de empresas para empresas e
+              profissionais em busca de novas oportunidades e crescimento na região de Olímpia e interior paulista.
+            </p>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Cidades integradas: Olímpia · Bebedouro · Catanduva · Barretos · Guaraci · Severínia · São José do Rio Preto e região.
+            </p>
+          </div>
+
+          <div className="md:col-span-3 space-y-2.5">
+            <h3 className="text-sm font-semibold text-slate-900">Portal do Candidato</h3>
+            <ul className="space-y-2 text-sm text-slate-600">
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('vagas')}
+                  className="hover:text-red-700 transition-colors cursor-pointer"
+                >
+                  Vagas Abertas
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('curriculos')}
+                  className="hover:text-red-700 transition-colors cursor-pointer"
+                >
+                  Meu Currículo
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('candidato')}
+                  className="hover:text-red-700 transition-colors cursor-pointer"
+                >
+                  Minhas Candidaturas
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          <div className="md:col-span-4 space-y-2.5">
+            <h3 className="text-sm font-semibold text-slate-900">Empresas & Parceiros</h3>
+            <ul className="space-y-2 text-sm text-slate-600">
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('inicio')}
+                  className="hover:text-teal-700 transition-colors cursor-pointer"
+                >
+                  Página Inicial do Portal
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={onOpenRhAccess}
+                  className="hover:text-teal-700 transition-colors cursor-pointer"
+                >
+                  Área Corporativa / RH
+                </button>
+              </li>
+              <li>
+                <a
+                  href={IQUEGAMI_BRAND.website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 hover:text-red-700 transition-colors text-xs text-slate-500 pt-1"
+                >
+                  <span>Parceiro fundador: {IQUEGAMI_BRAND.name}</span>
+                  <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-500">
+          <p>
+            © {new Date().getFullYear()} {PORTAL_BRAND.legalName}. Todos os direitos reservados.
+          </p>
+          <button
+            type="button"
+            onClick={onOpenRhAccess}
+            className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+          >
+            <Lock className="w-3 h-3" aria-hidden="true" />
+            <span>Acesso Restrito RH</span>
+          </button>
+        </div>
+      </div>
+    </footer>
+  );
+}

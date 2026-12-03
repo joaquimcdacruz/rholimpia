@@ -1,0 +1,1281 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
+import { CandidateAreaView } from './components/CandidateAreaView';
+import { EmployerAreaView } from './components/EmployerAreaView';
+import { Footer } from './components/Footer';
+import { Header, type ActiveTab } from './components/Header';
+import { HeroSection } from './components/HeroSection';
+import { HomeLandingView } from './components/HomeLandingView';
+import { JobsBoard } from './components/JobsBoard';
+import { NotificationToast } from './components/NotificationToast';
+import { ResumeControlView } from './components/ResumeControlView';
+import { RhAccessView } from './components/RhAccessView';
+import { SectorsAndCompanies } from './components/SectorsAndCompanies';
+import { IQUEGAMI_BRAND } from './data/iquegamiStores';
+import { OperationType, auth, db, googleProvider, handleFirestoreError } from './firebase';
+import {
+  checkIsUserAdmin,
+  createApplicationDoc,
+  createEmployerDoc,
+  createJobDoc,
+  createResumeDoc,
+  deleteApplicationDoc,
+  deleteJobDoc,
+  deleteNotificationDoc,
+  deleteResumeDoc,
+  ensureCandidateProfileDoc,
+  grantAdminDoc,
+  inviteResumeToJobDoc,
+  mapAdminUserDoc,
+  mapApplicationDoc,
+  mapCandidateDoc,
+  mapEmployerDoc,
+  mapEmployerResumeControlDoc,
+  mapJobDoc,
+  mapNotificationDoc,
+  mapResumeDoc,
+  markAllNotificationsReadDoc,
+  markNotificationReadDoc,
+  registerNewCompanyAccount,
+  revokeAdminDoc,
+  saveEmployerResumeControlDoc,
+  sendManualWhatsappNotification,
+  sendTestNotificationDoc,
+  toggleSavedJobDoc,
+  updateApplicationDoc,
+  updateCandidateProfileDoc,
+  updateEmployerDoc,
+  updateJobStatusDoc,
+  updateResumeDoc,
+  type AdminUserRecord,
+} from './services/firestoreData';
+import type {
+  Application,
+  ApplicationStatus,
+  CandidateProfile,
+  CompanySummary,
+  EmployerAccount,
+  EmployerResumeControl,
+  EmployerResumeStage,
+  EmployerStats,
+  Job,
+  JobStatus,
+  NotificationRecord,
+  ResumeRecord,
+} from './types';
+
+const VALID_TABS: ActiveTab[] = ['inicio', 'vagas', 'candidato', 'curriculos', 'empresa', 'rh-login'];
+
+function getTabFromHash(): ActiveTab {
+  if (typeof window === 'undefined') return 'inicio';
+  const raw = window.location.hash.replace(/^#/, '') as ActiveTab;
+  return VALID_TABS.includes(raw) ? raw : 'inicio';
+}
+
+function getAuthErrorMessage(err: unknown): string {
+  const code =
+    err && typeof err === 'object' && 'code' in err ? String((err as { code: string }).code) : '';
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+    return 'Login cancelado. Clique novamente para entrar com sua conta Google.';
+  }
+  if (code === 'auth/popup-blocked') {
+    return 'O navegador bloqueou a janela de login. Permita pop-ups para este site e tente novamente.';
+  }
+  if (code === 'auth/unauthorized-domain') {
+    const host = typeof window !== 'undefined' ? window.location.hostname : '';
+    return host
+      ? `O domínio "${host}" ainda não está autorizado no Firebase Authentication. Adicione-o no Firebase Console (Authentication → Configurações → Domínios autorizados).`
+      : 'Este domínio ainda não está autorizado no Firebase Authentication.';
+  }
+  return 'Não foi possível concluir a autenticação com sua conta Google.';
+}
+
+export default function App() {
+  const [activeTab, setActiveTabState] = useState<ActiveTab>(getTabFromHash);
+  const [employerInitialMode, setEmployerInitialMode] = useState<
+    'manage' | 'post' | 'curriculos' | 'notificacoes'
+  >('manage');
+  const [candidateInitialSubTab, setCandidateInitialSubTab] = useState<
+    'candidaturas' | 'salvas' | 'notificacoes' | 'preferencias'
+  >('candidaturas');
+
+  // Firebase Auth & RBAC state
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [checkingAdmin, setCheckingAdmin] = useState(true);
+
+  const activeTabRef = useRef<ActiveTab>(activeTab);
+  activeTabRef.current = activeTab;
+  const unsubsRef = useRef<(() => void)[]>([]);
+  const ensuredCandidateUidsRef = useRef<Set<string>>(new Set());
+  const seededDefaultEmployerRef = useRef(false);
+  const seenNotificationIdsRef = useRef<Set<string>>(new Set());
+  const notificationsInitializedRef = useRef(false);
+
+  const setActiveTab = useCallback((tab: ActiveTab) => {
+    activeTabRef.current = tab;
+    setActiveTabState(tab);
+    if (typeof window !== 'undefined' && window.location.hash !== `#${tab}`) {
+      window.history.replaceState(null, '', `#${tab}`);
+    }
+  }, []);
+
+  // Core synchronized Firestore states
+  const [rawJobs, setRawJobs] = useState<Job[]>([]);
+  const [candidate, setCandidate] = useState<CandidateProfile | null>(null);
+  const [resumes, setResumes] = useState<ResumeRecord[]>([]);
+  const [employers, setEmployers] = useState<EmployerAccount[]>([]);
+  const [activeEmployer, setActiveEmployer] = useState<EmployerAccount | null>(null);
+  const [resumeControls, setResumeControls] = useState<EmployerResumeControl[]>([]);
+  const [applications, setApplications] = useState<Application[]>([]);
+  const [adminUsers, setAdminUsers] = useState<AdminUserRecord[]>([]);
+  const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
+  const [toastNotifications, setToastNotifications] = useState<NotificationRecord[]>([]);
+  const [loadingJobs, setLoadingJobs] = useState(true);
+
+  // Filter states for public jobs board
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCity, setSelectedCity] = useState('Todas');
+  const [selectedCategory, setSelectedCategory] = useState('Todas');
+  const [selectedContract, setSelectedContract] = useState('Todos');
+  const [selectedModality, setSelectedModality] = useState('Todas');
+  const [selectedCompanyFilter, setSelectedCompanyFilter] = useState<string | null>(null);
+
+  const clearSubscriptions = useCallback(() => {
+    for (const unsub of unsubsRef.current) {
+      try {
+        unsub();
+      } catch {
+        // ignore cleanup error
+      }
+    }
+    unsubsRef.current = [];
+  }, []);
+
+  // Hash navigation listener
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = getTabFromHash();
+      if (next !== activeTabRef.current) {
+        activeTabRef.current = next;
+        setActiveTabState(next);
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  // Auth state listener
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      setFirebaseUser(user);
+      if (!user) {
+        setIsAdmin(false);
+        setCheckingAdmin(false);
+        setCandidate(null);
+        setResumes([]);
+        setApplications([]);
+        setEmployers([]);
+        setActiveEmployer(null);
+        setResumeControls([]);
+        setAdminUsers([]);
+        setNotifications([]);
+        setToastNotifications([]);
+        seenNotificationIdsRef.current.clear();
+        notificationsInitializedRef.current = false;
+        setAuthReady(true);
+        return;
+      }
+
+      setCheckingAdmin(true);
+      try {
+        const adminStatus = await checkIsUserAdmin(user);
+        setIsAdmin(adminStatus);
+      } catch {
+        setIsAdmin(false);
+      } finally {
+        setCheckingAdmin(false);
+        setAuthReady(true);
+      }
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  // Redirect from rh-login automatically once an admin signs in
+  useEffect(() => {
+    if (authReady && !checkingAdmin && firebaseUser && isAdmin && activeTab === 'rh-login') {
+      setEmployerInitialMode('manage');
+      setActiveTab('empresa');
+    }
+  }, [authReady, checkingAdmin, firebaseUser, isAdmin, activeTab, setActiveTab]);
+
+  const isRhMode = Boolean(firebaseUser && isAdmin) && activeTab === 'empresa';
+
+  // Real-time Firestore listeners (strictly scoped by role and active view)
+  useEffect(() => {
+    clearSubscriptions();
+
+    if (!authReady) return;
+
+    const unsubs: (() => void)[] = [];
+
+    if (isRhMode && firebaseUser) {
+      // RH Admin Mode: full synchronized collections
+      unsubs.push(
+        onSnapshot(
+          collection(db, 'jobs'),
+          (snap) => {
+            const list = snap.docs
+              .map((d) => mapJobDoc(d.id, d.data()))
+              .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+            setRawJobs(list);
+            setLoadingJobs(false);
+          },
+          (err) => handleFirestoreError(err, OperationType.LIST, 'jobs')
+        )
+      );
+
+      unsubs.push(
+        onSnapshot(
+          collection(db, 'resumes'),
+          (snap) => {
+            const list = snap.docs
+              .map((d) => mapResumeDoc(d.id, d.data()))
+              .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+            setResumes(list);
+          },
+          (err) => handleFirestoreError(err, OperationType.LIST, 'resumes')
+        )
+      );
+
+      unsubs.push(
+        onSnapshot(
+          collection(db, 'applications'),
+          (snap) => {
+            const list = snap.docs
+              .map((d) => mapApplicationDoc(d.id, d.data()))
+              .sort((a, b) => b.appliedAt.localeCompare(a.appliedAt));
+            setApplications(list);
+          },
+          (err) => handleFirestoreError(err, OperationType.LIST, 'applications')
+        )
+      );
+
+      unsubs.push(
+        onSnapshot(
+          collection(db, 'employers'),
+          (snap) => {
+            const list = snap.docs
+              .map((d) => mapEmployerDoc(d.id, d.data()))
+              .sort((a, b) => a.companyName.localeCompare(b.companyName, 'pt-BR'));
+            setEmployers(list);
+            setActiveEmployer((prev) => {
+              if (prev && list.some((e) => e.id === prev.id)) {
+                return list.find((e) => e.id === prev.id) ?? list[0] ?? null;
+              }
+              const userOwned = list.find((e) => e.createdByUid === firebaseUser.uid);
+              return userOwned ?? list[0] ?? null;
+            });
+
+            if (list.length === 0 && !seededDefaultEmployerRef.current) {
+              seededDefaultEmployerRef.current = true;
+              void createEmployerDoc(
+                firebaseUser.uid,
+                {
+                  companyName: `${IQUEGAMI_BRAND.name} — RH Matriz`,
+                  cnpj: IQUEGAMI_BRAND.cnpj,
+                  sector: 'Supermercados e Varejo Alimentício',
+                  city: 'Olímpia',
+                  contactName: 'Equipe RH Iquegami',
+                  contactEmail: firebaseUser.email || 'rh@iquegami.com.br',
+                  contactPhone: '(17) 3279-0000',
+                },
+                []
+              ).catch(() => {
+                seededDefaultEmployerRef.current = false;
+              });
+            }
+          },
+          (err) => handleFirestoreError(err, OperationType.LIST, 'employers')
+        )
+      );
+
+      unsubs.push(
+        onSnapshot(
+          collection(db, 'employerResumeControls'),
+          (snap) => {
+            const list = snap.docs.map((d) => mapEmployerResumeControlDoc(d.id, d.data()));
+            setResumeControls(list);
+          },
+          (err) => handleFirestoreError(err, OperationType.LIST, 'employerResumeControls')
+        )
+      );
+
+      unsubs.push(
+        onSnapshot(
+          collection(db, 'admins'),
+          (snap) => {
+            const list = snap.docs
+              .map((d) => mapAdminUserDoc(d.id, d.data()))
+              .sort((a, b) => a.email.localeCompare(b.email, 'pt-BR'));
+            setAdminUsers(list);
+          },
+          (err) => handleFirestoreError(err, OperationType.LIST, 'admins')
+        )
+      );
+
+      notificationsInitializedRef.current = false;
+      seenNotificationIdsRef.current.clear();
+      unsubs.push(
+        onSnapshot(
+          collection(db, 'notifications'),
+          (snap) => {
+            const list = snap.docs
+              .map((d) => mapNotificationDoc(d.id, d.data()))
+              .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+            setNotifications(list);
+
+            if (!notificationsInitializedRef.current) {
+              for (const n of list) seenNotificationIdsRef.current.add(n.id);
+              notificationsInitializedRef.current = true;
+            } else {
+              const incomingToasts = list.filter(
+                (n) =>
+                  n.recipientRole === 'rh' &&
+                  !n.read &&
+                  !seenNotificationIdsRef.current.has(n.id)
+              );
+              for (const n of list) seenNotificationIdsRef.current.add(n.id);
+              if (incomingToasts.length > 0) {
+                setToastNotifications((prev) => [...incomingToasts, ...prev].slice(0, 4));
+              }
+            }
+          },
+          (err) => handleFirestoreError(err, OperationType.LIST, 'notifications')
+        )
+      );
+    } else {
+      // Public & Candidate Mode
+      setEmployers([]);
+      setActiveEmployer(null);
+      setResumeControls([]);
+      setAdminUsers([]);
+
+      const activeJobsQuery = query(collection(db, 'jobs'), where('status', '==', 'Ativa'));
+      unsubs.push(
+        onSnapshot(
+          activeJobsQuery,
+          (snap) => {
+            const list = snap.docs
+              .map((d) => mapJobDoc(d.id, d.data()))
+              .sort((a, b) => {
+                if (a.featured !== b.featured) return a.featured ? -1 : 1;
+                return b.createdAt.localeCompare(a.createdAt);
+              });
+            setRawJobs(list);
+            setLoadingJobs(false);
+          },
+          (err) => handleFirestoreError(err, OperationType.LIST, 'jobs')
+        )
+      );
+
+      if (firebaseUser) {
+        const candidatePath = `candidates/${firebaseUser.uid}`;
+        unsubs.push(
+          onSnapshot(
+            doc(db, 'candidates', firebaseUser.uid),
+            (snap) => {
+              if (snap.exists()) {
+                setCandidate(mapCandidateDoc(snap.id, snap.data()));
+              } else if (
+                activeTabRef.current !== 'rh-login' &&
+                !ensuredCandidateUidsRef.current.has(firebaseUser.uid)
+              ) {
+                ensuredCandidateUidsRef.current.add(firebaseUser.uid);
+                void ensureCandidateProfileDoc(firebaseUser).then((created) => {
+                  setCandidate(created);
+                });
+              }
+            },
+            (err) => handleFirestoreError(err, OperationType.GET, candidatePath)
+          )
+        );
+
+        const myResumesQuery = query(
+          collection(db, 'resumes'),
+          where('ownerUid', '==', firebaseUser.uid)
+        );
+        unsubs.push(
+          onSnapshot(
+            myResumesQuery,
+            (snap) => {
+              const list = snap.docs
+                .map((d) => mapResumeDoc(d.id, d.data()))
+                .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+              setResumes(list);
+            },
+            (err) => handleFirestoreError(err, OperationType.LIST, 'resumes')
+          )
+        );
+
+        const myAppsQuery = query(
+          collection(db, 'applications'),
+          where('ownerUid', '==', firebaseUser.uid)
+        );
+        unsubs.push(
+          onSnapshot(
+            myAppsQuery,
+            (snap) => {
+              const list = snap.docs
+                .map((d) => mapApplicationDoc(d.id, d.data()))
+                .sort((a, b) => b.appliedAt.localeCompare(a.appliedAt));
+              setApplications(list);
+            },
+            (err) => handleFirestoreError(err, OperationType.LIST, 'applications')
+          )
+        );
+
+        notificationsInitializedRef.current = false;
+        seenNotificationIdsRef.current.clear();
+        const myNotificationsQuery = query(
+          collection(db, 'notifications'),
+          where('recipientRole', '==', 'candidate'),
+          where('recipientUid', '==', firebaseUser.uid)
+        );
+        unsubs.push(
+          onSnapshot(
+            myNotificationsQuery,
+            (snap) => {
+              const list = snap.docs
+                .map((d) => mapNotificationDoc(d.id, d.data()))
+                .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+              setNotifications(list);
+
+              if (!notificationsInitializedRef.current) {
+                for (const n of list) seenNotificationIdsRef.current.add(n.id);
+                notificationsInitializedRef.current = true;
+              } else {
+                const incomingToasts = list.filter(
+                  (n) => !n.read && !seenNotificationIdsRef.current.has(n.id)
+                );
+                for (const n of list) seenNotificationIdsRef.current.add(n.id);
+                if (incomingToasts.length > 0) {
+                  setToastNotifications((prev) => [...incomingToasts, ...prev].slice(0, 4));
+                }
+              }
+            },
+            (err) => handleFirestoreError(err, OperationType.LIST, 'notifications')
+          )
+        );
+      } else {
+        setCandidate(null);
+        setResumes([]);
+        setApplications([]);
+        setNotifications([]);
+        setToastNotifications([]);
+      }
+    }
+
+    unsubsRef.current = unsubs;
+    return () => {
+      clearSubscriptions();
+    };
+  }, [authReady, isRhMode, firebaseUser, clearSubscriptions]);
+
+  const allJobs = useMemo(() => {
+    if (isRhMode) {
+      const appCounts = new Map<string, number>();
+      for (const app of applications) {
+        appCounts.set(app.jobId, (appCounts.get(app.jobId) ?? 0) + 1);
+      }
+      return rawJobs.map((job) => ({
+        ...job,
+        applicantsCount: appCounts.get(job.id) ?? 0,
+      }));
+    }
+    return rawJobs.map((job) => ({
+      ...job,
+      applicantsCount: 0,
+      viewsCount: 0,
+    }));
+  }, [rawJobs, applications, isRhMode]);
+
+  const activePublicJobs = useMemo(
+    () => allJobs.filter((job) => job.status === 'Ativa'),
+    [allJobs]
+  );
+
+  const companies = useMemo<CompanySummary[]>(() => {
+    const compMap = new Map<string, CompanySummary>();
+    for (const job of activePublicJobs) {
+      const ex = compMap.get(job.company);
+      if (ex) {
+        ex.openJobsCount += 1;
+        ex.totalApplicants += job.applicantsCount;
+        if (!ex.categories.includes(job.category)) ex.categories.push(job.category);
+      } else {
+        compMap.set(job.company, {
+          name: job.company,
+          sector: job.companySector,
+          city: job.city,
+          verified: job.companyVerified,
+          openJobsCount: 1,
+          totalApplicants: job.applicantsCount,
+          categories: [job.category],
+        });
+      }
+    }
+    return Array.from(compMap.values()).sort((a, b) => b.openJobsCount - a.openJobsCount);
+  }, [activePublicJobs]);
+
+  const employerStats = useMemo<EmployerStats | null>(() => {
+    if (!isRhMode) return null;
+    return {
+      activeJobs: allJobs.filter((j) => j.status === 'Ativa').length,
+      pausedJobs: allJobs.filter((j) => j.status === 'Pausada').length,
+      totalViews: allJobs.reduce((acc, j) => acc + j.viewsCount, 0),
+      totalApplications: applications.length,
+      interviewsScheduled: applications.filter((a) => a.status === 'Entrevista').length,
+      hiredCount: applications.filter((a) => a.status === 'Selecionado').length,
+    };
+  }, [isRhMode, allJobs, applications]);
+
+  const candidateResumes = useMemo(() => {
+    if (!candidate) return [];
+    return resumes.filter((r) => r.candidateId === candidate.id);
+  }, [resumes, candidate]);
+
+  const filteredPublicJobs = useMemo(() => {
+    return activePublicJobs.filter((job) => {
+      if (selectedCompanyFilter && job.company !== selectedCompanyFilter) return false;
+      if (selectedCity !== 'Todas' && job.city !== selectedCity) return false;
+      if (selectedCategory !== 'Todas' && job.category !== selectedCategory) return false;
+      if (selectedContract !== 'Todos' && job.contractType !== selectedContract) return false;
+      if (selectedModality !== 'Todas' && job.modality !== selectedModality) return false;
+      if (searchQuery.trim()) {
+        const q = searchQuery.trim().toLowerCase();
+        const matches =
+          job.title.toLowerCase().includes(q) ||
+          job.company.toLowerCase().includes(q) ||
+          job.description.toLowerCase().includes(q) ||
+          job.category.toLowerCase().includes(q) ||
+          job.neighborhood.toLowerCase().includes(q);
+        if (!matches) return false;
+      }
+      return true;
+    });
+  }, [
+    activePublicJobs,
+    selectedCompanyFilter,
+    selectedCity,
+    selectedCategory,
+    selectedContract,
+    selectedModality,
+    searchQuery,
+  ]);
+
+  const ensureSignedInUser = useCallback(async (): Promise<{ user?: User; error?: string }> => {
+    if (auth.currentUser) {
+      return { user: auth.currentUser };
+    }
+    try {
+      const cred = await signInWithPopup(auth, googleProvider);
+      return { user: cred.user };
+    } catch (err) {
+      return { error: getAuthErrorMessage(err) };
+    }
+  }, []);
+
+  const handleSignInGoogle = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
+    try {
+      const cred = await signInWithPopup(auth, googleProvider);
+      if (cred.user && activeTabRef.current !== 'rh-login' && activeTabRef.current !== 'empresa') {
+        await ensureCandidateProfileDoc(cred.user);
+      }
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: getAuthErrorMessage(err) };
+    }
+  }, []);
+
+  const handleSwitchGoogleAccount = useCallback(async (): Promise<{
+    ok: boolean;
+    error?: string;
+  }> => {
+    try {
+      const cred = await signInWithPopup(auth, googleProvider);
+      const adminStatus = await checkIsUserAdmin(cred.user);
+      setIsAdmin(adminStatus);
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: getAuthErrorMessage(err) };
+    }
+  }, []);
+
+  const handleSignOutAll = useCallback(async () => {
+    clearSubscriptions();
+    try {
+      await signOut(auth);
+    } catch {
+      // ignore signout error
+    }
+  }, [clearSubscriptions]);
+
+  const handleNavigate = (tab: ActiveTab) => {
+    if (tab === 'empresa') {
+      if (!firebaseUser || !isAdmin) {
+        setActiveTab('rh-login');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      setEmployerInitialMode('manage');
+      setActiveTab('empresa');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    setActiveTab(tab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenRhAccess = () => {
+    if (firebaseUser && isAdmin) {
+      setEmployerInitialMode('manage');
+      setActiveTab('empresa');
+    } else {
+      setActiveTab('rh-login');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleExitRh = async () => {
+    clearSubscriptions();
+    setActiveTab('vagas');
+    await handleSignOutAll();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleLogoutCandidate = async () => {
+    await handleSignOutAll();
+  };
+
+  const handleHeroSearch = (queryText: string, cityVal: string) => {
+    setSearchQuery(queryText);
+    setSelectedCity(cityVal);
+    setSelectedCompanyFilter(null);
+  };
+
+  const handleSelectCity = (cityVal: string) => {
+    setSelectedCity(cityVal);
+    setSelectedCompanyFilter(null);
+    setActiveTab('vagas');
+    setTimeout(() => {
+      document.getElementById('mural-vagas')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 50);
+  };
+
+  const handleSelectCompany = (companyName: string) => {
+    setSelectedCompanyFilter(companyName);
+    setSelectedCategory('Todas');
+    setSelectedCity('Todas');
+    setSelectedContract('Todos');
+    setSelectedModality('Todas');
+    setSearchQuery('');
+    setActiveTab('vagas');
+    setTimeout(() => {
+      document.getElementById('mural-vagas')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 50);
+  };
+
+  const handleResetFilters = () => {
+    setSearchQuery('');
+    setSelectedCity('Todas');
+    setSelectedCategory('Todas');
+    setSelectedContract('Todos');
+    setSelectedModality('Todas');
+    setSelectedCompanyFilter(null);
+  };
+
+  // Candidate Area Handlers
+  const handleSaveProfile = async (
+    profile: Omit<CandidateProfile, 'id' | 'updatedAt'>
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const user = auth.currentUser;
+    if (!user) {
+      return { ok: false, error: 'Entre com sua conta Google para salvar seu perfil.' };
+    }
+    if (profile.fullName.trim().length < 2 || profile.email.trim().length < 5) {
+      return { ok: false, error: 'Informe nome completo e e-mail válidos.' };
+    }
+    try {
+      await updateCandidateProfileDoc(user.uid, profile);
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Não foi possível salvar suas preferências na nuvem.' };
+    }
+  };
+
+  const handleToggleSaveJob = async (jobId: string) => {
+    const res = await ensureSignedInUser();
+    if (!res.user) return;
+    const ensured = await ensureCandidateProfileDoc(res.user);
+    await toggleSavedJobDoc(res.user.uid, candidate?.savedJobIds ?? ensured.savedJobIds ?? [], jobId);
+  };
+
+  const handleSubmitApplication = async (payload: {
+    jobId: string;
+    candidateName: string;
+    candidateEmail: string;
+    candidatePhone: string;
+    candidateCity: string;
+    desiredRole: string;
+    summary: string;
+    skills: string[];
+    coverNote: string;
+  }): Promise<{ ok: boolean; error?: string }> => {
+    if (payload.candidateName.trim().length < 2 || payload.candidateEmail.trim().length < 5) {
+      return { ok: false, error: 'Informe nome completo e e-mail válidos para enviar.' };
+    }
+    const authRes = await ensureSignedInUser();
+    if (!authRes.user) {
+      return {
+        ok: false,
+        error:
+          authRes.error || 'Entre com sua conta Google para enviar sua candidatura e acompanhar nos seus dispositivos.',
+      };
+    }
+
+    try {
+      await ensureCandidateProfileDoc(authRes.user, {
+        fullName: payload.candidateName,
+        phone: payload.candidatePhone,
+        city: payload.candidateCity,
+      });
+      return await createApplicationDoc(authRes.user.uid, payload);
+    } catch {
+      return { ok: false, error: 'Erro ao registrar candidatura na nuvem.' };
+    }
+  };
+
+  const handleWithdrawApplication = async (applicationId: string) => {
+    await deleteApplicationDoc(applicationId);
+  };
+
+  // Resume Control Handlers
+  const handleCreateResume = async (
+    payload: Omit<ResumeRecord, 'id' | 'updatedAt'>
+  ): Promise<{ ok: boolean; resume?: ResumeRecord; error?: string }> => {
+    if (payload.fullName.trim().length < 2) {
+      return { ok: false, error: 'Informe seu nome completo (mínimo 2 caracteres).' };
+    }
+    if (payload.email.trim().length < 5 || !payload.email.includes('@')) {
+      return { ok: false, error: 'Informe um e-mail válido.' };
+    }
+    if (payload.city.trim().length < 2) {
+      return { ok: false, error: 'Selecione a cidade de residência.' };
+    }
+
+    const authRes = await ensureSignedInUser();
+    if (!authRes.user) {
+      return {
+        ok: false,
+        error:
+          authRes.error ||
+          'Entre com sua conta Google para salvar seu currículo em todos os dispositivos.',
+      };
+    }
+
+    try {
+      await ensureCandidateProfileDoc(authRes.user, {
+        fullName: payload.fullName,
+        phone: payload.phone,
+        city: payload.city,
+      });
+      const created = await createResumeDoc(authRes.user.uid, payload, resumes);
+      return { ok: true, resume: created };
+    } catch {
+      return { ok: false, error: 'Não foi possível salvar seu currículo na nuvem.' };
+    }
+  };
+
+  const handleUpdateResume = async (
+    id: string,
+    patch: Partial<Omit<ResumeRecord, 'id' | 'candidateId' | 'updatedAt'>>
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (patch.fullName !== undefined && patch.fullName.trim().length < 2) {
+      return { ok: false, error: 'Informe seu nome completo (mínimo 2 caracteres).' };
+    }
+    if (patch.email !== undefined && (patch.email.trim().length < 5 || !patch.email.includes('@'))) {
+      return { ok: false, error: 'Informe um e-mail válido.' };
+    }
+    const user = auth.currentUser;
+    if (!user) {
+      return { ok: false, error: 'Entre com sua conta Google para atualizar seu currículo.' };
+    }
+
+    try {
+      await updateResumeDoc(user.uid, id, patch, resumes);
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Erro ao atualizar currículo na nuvem.' };
+    }
+  };
+
+  const handleDeleteResume = async (id: string) => {
+    await deleteResumeDoc(id);
+  };
+
+  // RH-Only Employer Area Handlers
+  const handleAuthEmployer = async (payload: {
+    companyName: string;
+    cnpj?: string;
+    sector?: string;
+    city?: string;
+    contactName?: string;
+    contactEmail: string;
+    contactPhone?: string;
+  }): Promise<{ ok: boolean; error?: string }> => {
+    let currentUser = firebaseUser;
+
+    if (!currentUser) {
+      try {
+        const cred = await signInWithPopup(auth, googleProvider);
+        currentUser = cred.user;
+        setFirebaseUser(currentUser);
+      } catch (err) {
+        return {
+          ok: false,
+          error: 'Conecte sua conta Google para autenticar e vincular a nova empresa.',
+        };
+      }
+    }
+
+    if (payload.companyName.trim().length < 2 || payload.contactEmail.trim().length < 5) {
+      return { ok: false, error: 'Informe o nome da empresa e um e-mail válido.' };
+    }
+    try {
+      const emp = await registerNewCompanyAccount(currentUser, payload, employers);
+      setIsAdmin(true);
+      setActiveEmployer(emp);
+      setEmployers((prev) => [emp, ...prev.filter((e) => e.id !== emp.id)]);
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Erro ao cadastrar empresa na nuvem.' };
+    }
+  };
+
+  const handleUpdateEmployer = async (
+    id: string,
+    patch: Partial<Omit<EmployerAccount, 'id' | 'updatedAt'>>
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (patch.companyName !== undefined && patch.companyName.trim().length < 2) {
+      return { ok: false, error: 'Informe o nome da empresa/unidade.' };
+    }
+    try {
+      await updateEmployerDoc(id, patch);
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Erro ao atualizar dados da unidade.' };
+    }
+  };
+
+  const handleCreateJob = async (
+    payload: Parameters<React.ComponentProps<typeof EmployerAreaView>['onCreateJob']>[0]
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (!firebaseUser || !isAdmin) {
+      return { ok: false, error: 'Apenas o RH autorizado pode publicar vagas.' };
+    }
+    if (payload.title.trim().length < 2 || payload.company.trim().length < 2) {
+      return { ok: false, error: 'Informe o título da vaga e a unidade.' };
+    }
+    if (payload.description.trim().length < 10) {
+      return { ok: false, error: 'Descreva a vaga com pelo menos 10 caracteres.' };
+    }
+    try {
+      await createJobDoc(firebaseUser.uid, payload);
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Erro ao publicar vaga na nuvem.' };
+    }
+  };
+
+  const handleUpdateJobStatus = async (jobId: string, status: JobStatus) => {
+    await updateJobStatusDoc(jobId, status);
+  };
+
+  const handleDeleteJob = async (jobId: string) => {
+    await deleteJobDoc(jobId);
+  };
+
+  const handleUpdateApplication = async (
+    appId: string,
+    status: ApplicationStatus,
+    recruiterNote: string
+  ) => {
+    await updateApplicationDoc(appId, status, recruiterNote);
+  };
+
+  const handleSaveEmployerResumeControl = async (
+    resumeId: string,
+    patch: {
+      employerId: string;
+      stage?: EmployerResumeStage;
+      note?: string;
+      favorite?: boolean;
+      linkedJobId?: string;
+    }
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (!firebaseUser || !isAdmin) {
+      return { ok: false, error: 'Acesso restrito ao RH.' };
+    }
+    try {
+      await saveEmployerResumeControlDoc(firebaseUser.uid, resumeId, patch);
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Erro ao atualizar controle do currículo.' };
+    }
+  };
+
+  const handleInviteResumeToJob = async (payload: {
+    employerId: string;
+    resumeId: string;
+    jobId: string;
+    note?: string;
+  }): Promise<{ ok: boolean; alreadyApplied?: boolean; error?: string }> => {
+    if (!firebaseUser || !isAdmin) {
+      return { ok: false, error: 'Acesso restrito ao RH.' };
+    }
+    const resume = resumes.find((r) => r.id === payload.resumeId);
+    const job = allJobs.find((j) => j.id === payload.jobId);
+    if (!resume || !job) {
+      return { ok: false, error: 'Currículo ou vaga não encontrados.' };
+    }
+    try {
+      const res = await inviteResumeToJobDoc(firebaseUser.uid, {
+        employerId: payload.employerId,
+        resume,
+        job,
+        note: payload.note,
+      });
+      return { ok: true, alreadyApplied: res.alreadyApplied };
+    } catch {
+      return { ok: false, error: 'Erro ao vincular currículo à vaga.' };
+    }
+  };
+
+  const handleGrantAdmin = async (payload: {
+    uid: string;
+    email: string;
+    name: string;
+  }): Promise<{ ok: boolean; error?: string }> => {
+    if (!firebaseUser || !isAdmin) {
+      return { ok: false, error: 'Apenas administradores autorizados podem incluir novos membros.' };
+    }
+    if (payload.uid.trim().length < 6 || payload.email.trim().length < 5 || payload.name.trim().length < 2) {
+      return { ok: false, error: 'Preencha UID válido, e-mail Google e nome do recrutador.' };
+    }
+    try {
+      await grantAdminDoc(firebaseUser.uid, payload.uid, payload.email, payload.name);
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Não foi possível autorizar o membro no RH.' };
+    }
+  };
+
+  const handleRevokeAdmin = async (uid: string) => {
+    await revokeAdminDoc(uid);
+  };
+
+  // Real-time notification actions
+  const headerNotifications = useMemo(
+    () =>
+      isRhMode
+        ? notifications.filter((n) => n.recipientRole === 'rh')
+        : notifications,
+    [isRhMode, notifications]
+  );
+
+  const handleMarkNotificationRead = useCallback(async (id: string) => {
+    setToastNotifications((prev) => prev.filter((t) => t.id !== id));
+    await markNotificationReadDoc(id);
+  }, []);
+
+  const handleMarkAllNotificationsRead = useCallback(async () => {
+    const unreadIds = headerNotifications.filter((n) => !n.read).map((n) => n.id);
+    setToastNotifications([]);
+    await markAllNotificationsReadDoc(unreadIds);
+  }, [headerNotifications]);
+
+  const handleDeleteNotification = useCallback(async (id: string) => {
+    setToastNotifications((prev) => prev.filter((t) => t.id !== id));
+    await deleteNotificationDoc(id);
+  }, []);
+
+  const handleOpenNotificationsCenter = useCallback(() => {
+    if (isRhMode) {
+      setEmployerInitialMode('notificacoes');
+      setActiveTab('empresa');
+    } else {
+      setCandidateInitialSubTab('notificacoes');
+      setActiveTab('candidato');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [isRhMode, setActiveTab]);
+
+  const handleSendTestNotification = useCallback(
+    async (payload: {
+      targetRole: 'candidate' | 'rh';
+      recipientName: string;
+      recipientEmail: string;
+      recipientPhone: string;
+      title: string;
+      message: string;
+    }): Promise<{ ok: boolean; error?: string }> => {
+      if (!firebaseUser || !isAdmin) {
+        return { ok: false, error: 'Acesso restrito ao RH autorizado.' };
+      }
+      const createdId = await sendTestNotificationDoc(firebaseUser.uid, payload);
+      return createdId
+        ? { ok: true }
+        : { ok: false, error: 'Não foi possível registrar a notificação.' };
+    },
+    [firebaseUser, isAdmin]
+  );
+
+  const handleSendManualWhatsappNotification = useCallback(
+    async (payload: {
+      candidateId: string;
+      candidateName: string;
+      candidatePhone: string;
+      title: string;
+      message: string;
+      relatedJobId?: string;
+      relatedApplicationId?: string;
+    }): Promise<{ ok: boolean; error?: string }> => {
+      if (!firebaseUser || !isAdmin) {
+        return { ok: false, error: 'Acesso restrito ao RH autorizado.' };
+      }
+      const createdId = await sendManualWhatsappNotification(payload);
+      return createdId
+        ? { ok: true }
+        : { ok: false, error: 'Não foi possível disparar a mensagem via WhatsApp.' };
+    },
+    [firebaseUser, isAdmin]
+  );
+
+
+  useEffect(() => {
+    if (toastNotifications.length === 0) return;
+    const timer = window.setTimeout(() => {
+      setToastNotifications((prev) => prev.slice(0, -1));
+    }, 8000);
+    return () => window.clearTimeout(timer);
+  }, [toastNotifications]);
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+      <Header
+        activeTab={activeTab}
+        isRhMode={isRhMode}
+        isAuthenticated={Boolean(firebaseUser)}
+        notifications={headerNotifications}
+        onMarkNotificationRead={handleMarkNotificationRead}
+        onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
+        onOpenNotificationsCenter={handleOpenNotificationsCenter}
+        onNavigate={handleNavigate}
+        onRegisterResumeClick={() => handleNavigate('curriculos')}
+        onExitRh={handleExitRh}
+      />
+
+      <main className="flex-1">
+        {activeTab === 'inicio' && (
+          <HomeLandingView
+            onNavigate={(tab) => handleNavigate(tab)}
+            onAuthEmployer={handleAuthEmployer}
+            employers={employers}
+            companies={companies}
+            onSelectCompany={handleSelectCompany}
+            activeEmployer={activeEmployer}
+            onSelectEmployer={(emp) => setActiveEmployer(emp)}
+            isAdmin={isAdmin}
+            firebaseUser={firebaseUser}
+            onOpenRhAccess={() => handleNavigate('rh-login')}
+          />
+        )}
+
+        {activeTab === 'vagas' && (
+          <>
+            <HeroSection
+              searchQuery={searchQuery}
+              selectedCity={selectedCity}
+              onSearchSubmit={handleHeroSearch}
+              openJobsCount={activePublicJobs.length}
+              companiesCount={companies.length}
+            />
+
+            <JobsBoard
+              jobs={filteredPublicJobs}
+              totalPortalJobs={activePublicJobs.length}
+              loading={loadingJobs}
+              searchQuery={searchQuery}
+              selectedCity={selectedCity}
+              selectedCategory={selectedCategory}
+              selectedContract={selectedContract}
+              selectedModality={selectedModality}
+              selectedCompanyFilter={selectedCompanyFilter}
+              onQueryChange={setSearchQuery}
+              onCityChange={setSelectedCity}
+              onCategoryChange={setSelectedCategory}
+              onContractChange={setSelectedContract}
+              onModalityChange={setSelectedModality}
+              onClearCompanyFilter={() => setSelectedCompanyFilter(null)}
+              onResetAllFilters={handleResetFilters}
+              candidate={candidate}
+              applications={applications}
+              onSubmitApplication={handleSubmitApplication}
+              onGoToResume={() => handleNavigate('candidato')}
+              onGoToResumes={() => handleNavigate('curriculos')}
+              onToggleSaveJob={handleToggleSaveJob}
+              onSignInGoogle={handleSignInGoogle}
+              candidateResumes={candidateResumes}
+            />
+
+            <div className="border-t border-slate-200 bg-white">
+              <SectorsAndCompanies
+                jobs={activePublicJobs}
+                companies={companies}
+                mode="preview"
+                onSelectCity={handleSelectCity}
+                onSelectCompany={handleSelectCompany}
+              />
+            </div>
+          </>
+        )}
+
+        {activeTab === 'candidato' && (
+          <CandidateAreaView
+            candidate={candidate}
+            applications={applications}
+            jobs={activePublicJobs}
+            resumesCount={candidateResumes.length}
+            notifications={notifications}
+            initialSubTab={candidateInitialSubTab}
+            onMarkNotificationRead={handleMarkNotificationRead}
+            onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
+            onDeleteNotification={handleDeleteNotification}
+            onSignInGoogle={handleSignInGoogle}
+            onSaveProfile={handleSaveProfile}
+            onWithdrawApplication={handleWithdrawApplication}
+            onToggleSaveJob={handleToggleSaveJob}
+            onApplySavedJob={async (job) => {
+              if (!candidate) return { ok: false, error: 'Entre com sua conta Google primeiro.' };
+              const defResume = candidateResumes.find((r) => r.isDefault) ?? candidateResumes[0];
+              return handleSubmitApplication({
+                jobId: job.id,
+                candidateName: candidate.fullName,
+                candidateEmail: candidate.email,
+                candidatePhone: candidate.phone,
+                candidateCity: candidate.city,
+                desiredRole: defResume?.desiredRole || candidate.desiredRole || job.title,
+                summary: defResume?.summary || candidate.summary,
+                skills: defResume?.skills || candidate.skills,
+                coverNote: '',
+              });
+            }}
+            onExploreJobs={() => handleNavigate('vagas')}
+            onOpenResumeControl={() => handleNavigate('curriculos')}
+            onLogoutCandidate={handleLogoutCandidate}
+          />
+        )}
+
+        {activeTab === 'curriculos' && (
+          <ResumeControlView
+            candidate={candidate}
+            resumes={resumes}
+            onCreateResume={handleCreateResume}
+            onUpdateResume={handleUpdateResume}
+            onDeleteResume={handleDeleteResume}
+            onOpenCandidateAuth={() => handleNavigate('candidato')}
+            onSignInGoogle={handleSignInGoogle}
+          />
+        )}
+
+        {activeTab === 'rh-login' && (
+          <RhAccessView
+            firebaseUser={firebaseUser}
+            authReady={authReady && !checkingAdmin}
+            isAdmin={isAdmin}
+            onSignInGoogle={handleSwitchGoogleAccount}
+            onSignOut={handleSignOutAll}
+            onBackToPublic={() => handleNavigate('vagas')}
+            onRegisterCompany={() => handleNavigate('inicio')}
+          />
+        )}
+
+        {activeTab === 'empresa' &&
+          (!authReady || checkingAdmin ? (
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+              <div className="h-48 bg-white border border-slate-200 rounded-xl animate-pulse" />
+            </div>
+          ) : firebaseUser && isAdmin ? (
+            <EmployerAreaView
+              initialMode={employerInitialMode}
+              activeEmployer={activeEmployer}
+              employers={employers}
+              companiesDirectory={companies}
+              jobs={allJobs}
+              applications={applications}
+              resumes={resumes}
+              resumeControls={resumeControls}
+              stats={employerStats}
+              notifications={notifications}
+              onMarkNotificationRead={handleMarkNotificationRead}
+              onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
+              onDeleteNotification={handleDeleteNotification}
+              onSendTestNotification={handleSendTestNotification}
+              onSelectEmployer={(emp) => setActiveEmployer(emp)}
+              onAuthEmployer={handleAuthEmployer}
+              onUpdateEmployer={handleUpdateEmployer}
+              onCreateJob={handleCreateJob}
+              onUpdateJobStatus={handleUpdateJobStatus}
+              onDeleteJob={handleDeleteJob}
+              onUpdateApplication={handleUpdateApplication}
+              onSaveResumeControl={handleSaveEmployerResumeControl}
+              onInviteResumeToJob={handleInviteResumeToJob}
+              onViewPublicBoard={() => handleNavigate('vagas')}
+              onFilterByCompanyPublic={handleSelectCompany}
+              onFilterByCityPublic={handleSelectCity}
+              adminUsers={adminUsers}
+              onGrantAdmin={handleGrantAdmin}
+              onRevokeAdmin={handleRevokeAdmin}
+              onSendManualWhatsappNotification={handleSendManualWhatsappNotification}
+            />
+          ) : (
+            <RhAccessView
+              firebaseUser={firebaseUser}
+              authReady={authReady && !checkingAdmin}
+              isAdmin={isAdmin}
+              onSignInGoogle={handleSwitchGoogleAccount}
+              onSignOut={handleSignOutAll}
+              onBackToPublic={() => handleNavigate('vagas')}
+              onRegisterCompany={() => handleNavigate('inicio')}
+            />
+          ))}
+      </main>
+
+      <NotificationToast
+        toasts={toastNotifications}
+        onDismiss={(id) => setToastNotifications((prev) => prev.filter((t) => t.id !== id))}
+        onOpenNotifications={(ntf) => {
+          setToastNotifications((prev) => prev.filter((t) => t.id !== ntf.id));
+          void handleMarkNotificationRead(ntf.id);
+          handleOpenNotificationsCenter();
+        }}
+      />
+
+      <Footer onNavigate={handleNavigate} onOpenRhAccess={handleOpenRhAccess} />
+    </div>
+  );
+}

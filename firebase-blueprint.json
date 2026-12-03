@@ -1,0 +1,871 @@
+{
+  "entities": {
+    "Job": {
+      "title": "Job",
+      "description": "Vaga de emprego publicada pelo RH do Iquegami Supermercados.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "company": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "companySector": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "companyVerified": {
+          "type": "boolean"
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "neighborhood": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Frente de Caixa",
+            "Reposição & Mercearia",
+            "Açougue & Peixaria",
+            "Padaria & Confeitaria",
+            "Hortifrúti & FLV",
+            "Logística & CD",
+            "Administrativo & RH",
+            "Liderança & Gerência",
+            "Tecnologia & Manutenção"
+          ]
+        },
+        "contractType": {
+          "type": "string",
+          "enum": ["CLT", "Temporário", "Estágio", "PJ", "Jovem Aprendiz"]
+        },
+        "modality": {
+          "type": "string",
+          "enum": ["Presencial", "Híbrido", "Remoto"]
+        },
+        "schedule": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "salaryMin": {
+          "type": "number"
+        },
+        "salaryMax": {
+          "type": "number"
+        },
+        "salaryDisplay": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "benefits": {
+          "type": "array"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 4000
+        },
+        "requirements": {
+          "type": "array"
+        },
+        "responsibilities": {
+          "type": "array"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Ativa", "Pausada", "Encerrada"]
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "planTier": {
+          "type": "string",
+          "enum": ["Gratuito", "Destaque 15d", "Patrocinado 30d"]
+        },
+        "applicantsCount": {
+          "type": "number"
+        },
+        "viewsCount": {
+          "type": "number"
+        },
+        "expiresAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "company",
+        "companySector",
+        "companyVerified",
+        "city",
+        "neighborhood",
+        "category",
+        "contractType",
+        "modality",
+        "schedule",
+        "salaryDisplay",
+        "benefits",
+        "description",
+        "requirements",
+        "responsibilities",
+        "status",
+        "featured",
+        "planTier",
+        "applicantsCount",
+        "viewsCount",
+        "expiresAt",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Candidate": {
+      "title": "Candidate",
+      "description": "Conta e preferências do candidato autenticado (PII restrita ao dono e ao RH).",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "neighborhood": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "desiredRole": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "experienceLevel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "skills": {
+          "type": "array"
+        },
+        "experiences": {
+          "type": "array"
+        },
+        "education": {
+          "type": "array"
+        },
+        "availability": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "hasDriversLicense": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "savedJobIds": {
+          "type": "array"
+        },
+        "alertActive": {
+          "type": "boolean"
+        },
+        "alertCategories": {
+          "type": "array"
+        },
+        "notifyEmail": {
+          "type": "boolean"
+        },
+        "notifyWhatsapp": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "fullName",
+        "email",
+        "phone",
+        "city",
+        "neighborhood",
+        "desiredRole",
+        "experienceLevel",
+        "summary",
+        "skills",
+        "experiences",
+        "education",
+        "availability",
+        "hasDriversLicense",
+        "savedJobIds",
+        "alertActive",
+        "alertCategories",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Resume": {
+      "title": "Resume",
+      "description": "Currículo estruturado vinculado ao candidato autenticado.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "candidateId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "secondaryPhone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "birthDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "zipCode": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "neighborhood": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "desiredRole": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "desiredDepartments": {
+          "type": "array"
+        },
+        "preferredStoreUnit": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "experienceLevel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "salaryExpectation": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "educationLevel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 2500
+        },
+        "skills": {
+          "type": "array"
+        },
+        "experiences": {
+          "type": "array"
+        },
+        "education": {
+          "type": "array"
+        },
+        "courses": {
+          "type": "array"
+        },
+        "languages": {
+          "type": "array"
+        },
+        "availability": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "hasDriversLicense": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "hasOwnTransport": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "isPcd": {
+          "type": "boolean"
+        },
+        "pcdDetails": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "workedAtIquegamiBefore": {
+          "type": "boolean"
+        },
+        "referralInfo": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "linkedinOrPortfolio": {
+          "type": "string",
+          "maxLength": 250
+        },
+        "additionalNotes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["Público", "Privado"]
+        },
+        "reviewStatus": {
+          "type": "string",
+          "enum": ["Disponível", "Em processo", "Contratado"]
+        },
+        "isDefault": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "candidateId",
+        "label",
+        "fullName",
+        "email",
+        "phone",
+        "city",
+        "neighborhood",
+        "desiredRole",
+        "experienceLevel",
+        "summary",
+        "skills",
+        "experiences",
+        "education",
+        "availability",
+        "hasDriversLicense",
+        "visibility",
+        "reviewStatus",
+        "isDefault",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Application": {
+      "title": "Application",
+      "description": "Candidatura de um usuário a uma vaga específica.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "jobId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "jobTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "companyName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "candidateName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "candidateEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "candidatePhone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "candidateCity": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "desiredRole": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 2500
+        },
+        "skills": {
+          "type": "array"
+        },
+        "coverNote": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Recebido", "Em análise", "Entrevista", "Selecionado", "Não selecionado"]
+        },
+        "recruiterNote": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "appliedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "jobId",
+        "jobTitle",
+        "companyName",
+        "candidateName",
+        "candidateEmail",
+        "candidatePhone",
+        "candidateCity",
+        "desiredRole",
+        "summary",
+        "skills",
+        "coverNote",
+        "status",
+        "recruiterNote",
+        "appliedAt",
+        "updatedAt"
+      ]
+    },
+    "Employer": {
+      "title": "Employer",
+      "description": "Unidade/loja do Iquegami Supermercados cadastrada para gestão pelo RH.",
+      "type": "object",
+      "properties": {
+        "companyName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "cnpj": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "sector": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "neighborhood": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "contactName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "contactEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "contactPhone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "companyName",
+        "cnpj",
+        "sector",
+        "city",
+        "neighborhood",
+        "contactName",
+        "contactEmail",
+        "contactPhone",
+        "description",
+        "verified",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EmployerResumeControl": {
+      "title": "EmployerResumeControl",
+      "description": "Registro de triagem e observações do RH sobre um currículo.",
+      "type": "object",
+      "properties": {
+        "employerId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "resumeId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "Novo",
+            "Pré-selecionado",
+            "Em entrevista",
+            "Banco de reserva",
+            "Contratado",
+            "Descartado"
+          ]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "favorite": {
+          "type": "boolean"
+        },
+        "linkedJobId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "employerId",
+        "resumeId",
+        "stage",
+        "note",
+        "favorite",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Membro autorizado da equipe de RH com acesso administrativo.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "addedByUid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "name", "addedByUid", "createdAt", "updatedAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Notificações em tempo real para candidatos e equipe de RH com status de envio por E-mail e WhatsApp.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "recipientRole": {
+          "type": "string",
+          "enum": ["candidate", "rh"]
+        },
+        "recipientUid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "recipientName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "recipientEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "recipientPhone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "actorUid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "eventType": {
+          "type": "string",
+          "enum": [
+            "application_created",
+            "application_status",
+            "resume_stage",
+            "resume_invited",
+            "resume_updated",
+            "job_created",
+            "job_status",
+            "system_test"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "message": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 1500
+        },
+        "relatedJobId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "relatedApplicationId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "relatedResumeId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "emailStatus": {
+          "type": "string",
+          "enum": ["enviado", "pendente", "falha", "desativado"]
+        },
+        "whatsappStatus": {
+          "type": "string",
+          "enum": ["enviado", "pendente", "falha", "desativado"]
+        },
+        "deliveryDetail": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "recipientRole",
+        "recipientUid",
+        "recipientName",
+        "recipientEmail",
+        "recipientPhone",
+        "actorUid",
+        "eventType",
+        "title",
+        "message",
+        "read",
+        "emailStatus",
+        "whatsappStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "jobs/{jobId}": {
+      "schema": { "$ref": "#/entities/Job" },
+      "description": "Vagas publicadas pelo RH; vagas ativas são públicas e gestão é exclusiva do RH."
+    },
+    "candidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/Candidate" },
+      "description": "Perfil privado do candidato autenticado (ID igual ao UID do Firebase Auth)."
+    },
+    "resumes/{resumeId}": {
+      "schema": { "$ref": "#/entities/Resume" },
+      "description": "Currículos estruturados; cada candidato acessa apenas os próprios e o RH acessa o banco completo."
+    },
+    "applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/Application" },
+      "description": "Candidaturas enviadas às vagas ativas; visíveis ao candidato dono e ao RH."
+    },
+    "employers/{employerId}": {
+      "schema": { "$ref": "#/entities/Employer" },
+      "description": "Cadastro das unidades/lojas gerenciadas exclusivamente pelo RH."
+    },
+    "employerResumeControls/{controlId}": {
+      "schema": { "$ref": "#/entities/EmployerResumeControl" },
+      "description": "Avaliações e etapas internas do RH sobre currículos."
+    },
+    "admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Registro de colaboradores de RH autorizados."
+    },
+    "notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Notificações em tempo real para candidatos e RH, com rastreio de envio por E-mail e WhatsApp."
+    }
+  }
+}

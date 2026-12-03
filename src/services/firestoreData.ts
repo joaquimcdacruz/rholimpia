@@ -1,0 +1,1247 @@
+import type { User } from 'firebase/auth';
+import {
+  Timestamp,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+  type DocumentData,
+} from 'firebase/firestore';
+import { OperationType, auth, db, handleFirestoreError } from '../firebase';
+import { createAndDispatchNotification } from './notificationsClient';
+import type {
+  Application,
+  ApplicationStatus,
+  CandidateProfile,
+  ContractType,
+  DeliveryChannelStatus,
+  EmployerAccount,
+  EmployerResumeControl,
+  EmployerResumeStage,
+  Job,
+  JobCategory,
+  JobPlanTier,
+  JobStatus,
+  NotificationEventType,
+  NotificationRecord,
+  ResumeRecord,
+  WorkModality,
+} from '../types';
+
+export const ROOT_ADMIN_EMAIL = 'joaquimcdacruz@gmail.com';
+
+export interface AdminUserRecord {
+  uid: string;
+  email: string;
+  name: string;
+  addedByUid: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+function clip(val: unknown, max: number): string {
+  return String(val ?? '')
+    .trim()
+    .slice(0, max);
+}
+
+function clipList(arr: unknown, maxItems: number, maxItemLen: number): string[] {
+  if (!Array.isArray(arr)) return [];
+  return arr
+    .map((item) => clip(item, maxItemLen))
+    .filter(Boolean)
+    .slice(0, maxItems);
+}
+
+function safeId(raw: string): string {
+  const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
+  return cleaned.length >= 2 ? cleaned : `id_${Date.now()}`;
+}
+
+export function timestampToIso(val: unknown): string {
+  if (val instanceof Timestamp) {
+    return val.toDate().toISOString();
+  }
+  if (val && typeof val === 'object' && 'toDate' in val && typeof (val as { toDate: () => Date }).toDate === 'function') {
+    return (val as { toDate: () => Date }).toDate().toISOString();
+  }
+  if (typeof val === 'string' && val.trim()) {
+    return val;
+  }
+  return new Date().toISOString();
+}
+
+export function mapJobDoc(id: string, data: DocumentData): Job {
+  return {
+    id,
+    title: String(data.title ?? ''),
+    company: String(data.company ?? ''),
+    companySector: String(data.companySector ?? ''),
+    companyVerified: Boolean(data.companyVerified),
+    city: String(data.city ?? ''),
+    neighborhood: String(data.neighborhood ?? ''),
+    category: data.category as JobCategory,
+    contractType: data.contractType as ContractType,
+    modality: data.modality as WorkModality,
+    schedule: String(data.schedule ?? ''),
+    salaryMin: typeof data.salaryMin === 'number' ? data.salaryMin : null,
+    salaryMax: typeof data.salaryMax === 'number' ? data.salaryMax : null,
+    salaryDisplay: String(data.salaryDisplay ?? 'A combinar'),
+    benefits: Array.isArray(data.benefits) ? data.benefits.map(String) : [],
+    description: String(data.description ?? ''),
+    requirements: Array.isArray(data.requirements) ? data.requirements.map(String) : [],
+    responsibilities: Array.isArray(data.responsibilities)
+      ? data.responsibilities.map(String)
+      : [],
+    status: (data.status as JobStatus) || 'Ativa',
+    featured: Boolean(data.featured),
+    planTier: (data.planTier as JobPlanTier) || 'Gratuito',
+    createdAt: timestampToIso(data.createdAt),
+    expiresAt: String(data.expiresAt ?? ''),
+    applicantsCount: typeof data.applicantsCount === 'number' ? data.applicantsCount : 0,
+    viewsCount: typeof data.viewsCount === 'number' ? data.viewsCount : 0,
+  };
+}
+
+export function mapCandidateDoc(id: string, data: DocumentData): CandidateProfile {
+  return {
+    id,
+    fullName: String(data.fullName ?? ''),
+    email: String(data.email ?? ''),
+    phone: String(data.phone ?? ''),
+    city: String(data.city ?? 'Olímpia'),
+    neighborhood: String(data.neighborhood ?? ''),
+    desiredRole: String(data.desiredRole ?? ''),
+    experienceLevel: String(data.experienceLevel ?? 'A informar'),
+    summary: String(data.summary ?? ''),
+    skills: Array.isArray(data.skills) ? data.skills.map(String) : [],
+    experiences: Array.isArray(data.experiences) ? data.experiences : [],
+    education: Array.isArray(data.education) ? data.education : [],
+    availability: String(data.availability ?? 'Imediata'),
+    hasDriversLicense: String(data.hasDriversLicense ?? 'Não possui'),
+    savedJobIds: Array.isArray(data.savedJobIds) ? data.savedJobIds.map(String) : [],
+    alertActive: data.alertActive !== false,
+    alertCategories: Array.isArray(data.alertCategories) ? data.alertCategories : [],
+    notifyEmail: data.notifyEmail !== false,
+    notifyWhatsapp: data.notifyWhatsapp !== false,
+    updatedAt: timestampToIso(data.updatedAt),
+  };
+}
+
+export function mapResumeDoc(id: string, data: DocumentData): ResumeRecord {
+  return {
+    id,
+    candidateId: String(data.candidateId ?? data.ownerUid ?? ''),
+    label: String(data.label ?? ''),
+    fullName: String(data.fullName ?? ''),
+    email: String(data.email ?? ''),
+    phone: String(data.phone ?? ''),
+    secondaryPhone: typeof data.secondaryPhone === 'string' ? data.secondaryPhone : undefined,
+    birthDate: typeof data.birthDate === 'string' ? data.birthDate : undefined,
+    zipCode: typeof data.zipCode === 'string' ? data.zipCode : undefined,
+    address: typeof data.address === 'string' ? data.address : undefined,
+    city: String(data.city ?? 'Olímpia'),
+    neighborhood: String(data.neighborhood ?? ''),
+    desiredRole: String(data.desiredRole ?? ''),
+    desiredDepartments: Array.isArray(data.desiredDepartments)
+      ? data.desiredDepartments
+      : undefined,
+    preferredStoreUnit:
+      typeof data.preferredStoreUnit === 'string' ? data.preferredStoreUnit : undefined,
+    experienceLevel: String(data.experienceLevel ?? 'Pleno'),
+    salaryExpectation:
+      typeof data.salaryExpectation === 'string' ? data.salaryExpectation : undefined,
+    educationLevel: typeof data.educationLevel === 'string' ? data.educationLevel : undefined,
+    summary: String(data.summary ?? ''),
+    skills: Array.isArray(data.skills) ? data.skills.map(String) : [],
+    experiences: Array.isArray(data.experiences) ? data.experiences : [],
+    education: Array.isArray(data.education) ? data.education : [],
+    courses: Array.isArray(data.courses) ? data.courses : undefined,
+    languages: Array.isArray(data.languages) ? data.languages : undefined,
+    availability: String(data.availability ?? 'Imediata'),
+    hasDriversLicense: String(data.hasDriversLicense ?? 'Não possui'),
+    hasOwnTransport: typeof data.hasOwnTransport === 'string' ? data.hasOwnTransport : undefined,
+    isPcd: typeof data.isPcd === 'boolean' ? data.isPcd : undefined,
+    pcdDetails: typeof data.pcdDetails === 'string' ? data.pcdDetails : undefined,
+    workedAtIquegamiBefore:
+      typeof data.workedAtIquegamiBefore === 'boolean' ? data.workedAtIquegamiBefore : undefined,
+    referralInfo: typeof data.referralInfo === 'string' ? data.referralInfo : undefined,
+    linkedinOrPortfolio:
+      typeof data.linkedinOrPortfolio === 'string' ? data.linkedinOrPortfolio : undefined,
+    additionalNotes: typeof data.additionalNotes === 'string' ? data.additionalNotes : undefined,
+    visibility: data.visibility === 'Privado' ? 'Privado' : 'Público',
+    reviewStatus:
+      data.reviewStatus === 'Em processo' || data.reviewStatus === 'Contratado'
+        ? data.reviewStatus
+        : 'Disponível',
+    isDefault: Boolean(data.isDefault),
+    updatedAt: timestampToIso(data.updatedAt),
+  };
+}
+
+export function mapApplicationDoc(id: string, data: DocumentData): Application {
+  return {
+    id,
+    jobId: String(data.jobId ?? ''),
+    jobTitle: String(data.jobTitle ?? ''),
+    companyName: String(data.companyName ?? ''),
+    candidateName: String(data.candidateName ?? ''),
+    candidateEmail: String(data.candidateEmail ?? ''),
+    candidatePhone: String(data.candidatePhone ?? ''),
+    candidateCity: String(data.candidateCity ?? ''),
+    desiredRole: String(data.desiredRole ?? ''),
+    summary: String(data.summary ?? ''),
+    skills: Array.isArray(data.skills) ? data.skills.map(String) : [],
+    coverNote: String(data.coverNote ?? ''),
+    status: (data.status as ApplicationStatus) || 'Recebido',
+    recruiterNote: String(data.recruiterNote ?? ''),
+    appliedAt: timestampToIso(data.appliedAt),
+    updatedAt: timestampToIso(data.updatedAt),
+    ownerUid: String(data.ownerUid ?? ''),
+  };
+}
+
+export function mapEmployerDoc(id: string, data: DocumentData): EmployerAccount {
+  return {
+    id,
+    companyName: String(data.companyName ?? ''),
+    cnpj: String(data.cnpj ?? ''),
+    sector: String(data.sector ?? ''),
+    city: String(data.city ?? 'Olímpia'),
+    neighborhood: String(data.neighborhood ?? ''),
+    contactName: String(data.contactName ?? ''),
+    contactEmail: String(data.contactEmail ?? ''),
+    contactPhone: String(data.contactPhone ?? ''),
+    description: String(data.description ?? ''),
+    verified: Boolean(data.verified),
+    updatedAt: timestampToIso(data.updatedAt),
+    createdByUid: String(data.createdByUid ?? ''),
+  };
+}
+
+export function mapEmployerResumeControlDoc(id: string, data: DocumentData): EmployerResumeControl {
+  return {
+    id,
+    employerId: String(data.employerId ?? ''),
+    resumeId: String(data.resumeId ?? ''),
+    stage: (data.stage as EmployerResumeStage) || 'Novo',
+    note: String(data.note ?? ''),
+    favorite: Boolean(data.favorite),
+    linkedJobId: typeof data.linkedJobId === 'string' ? data.linkedJobId : undefined,
+    updatedAt: timestampToIso(data.updatedAt),
+  };
+}
+
+export function mapAdminUserDoc(id: string, data: DocumentData): AdminUserRecord {
+  return {
+    uid: String(data.uid ?? id),
+    email: String(data.email ?? ''),
+    name: String(data.name ?? ''),
+    addedByUid: String(data.addedByUid ?? ''),
+    createdAt: timestampToIso(data.createdAt),
+    updatedAt: timestampToIso(data.updatedAt),
+  };
+}
+
+function normalizeChannelStatus(raw: unknown): DeliveryChannelStatus {
+  if (raw === 'enviado' || raw === 'falha' || raw === 'desativado') return raw;
+  return 'pendente';
+}
+
+export function mapNotificationDoc(id: string, data: DocumentData): NotificationRecord {
+  return {
+    id,
+    recipientRole: data.recipientRole === 'rh' ? 'rh' : 'candidate',
+    recipientUid: String(data.recipientUid ?? ''),
+    recipientName: String(data.recipientName ?? ''),
+    recipientEmail: String(data.recipientEmail ?? ''),
+    recipientPhone: String(data.recipientPhone ?? ''),
+    actorUid: String(data.actorUid ?? ''),
+    eventType: (data.eventType as NotificationEventType) || 'application_created',
+    title: String(data.title ?? ''),
+    message: String(data.message ?? ''),
+    relatedJobId: typeof data.relatedJobId === 'string' ? data.relatedJobId : undefined,
+    relatedApplicationId:
+      typeof data.relatedApplicationId === 'string' ? data.relatedApplicationId : undefined,
+    relatedResumeId: typeof data.relatedResumeId === 'string' ? data.relatedResumeId : undefined,
+    read: Boolean(data.read),
+    emailStatus: normalizeChannelStatus(data.emailStatus),
+    whatsappStatus: normalizeChannelStatus(data.whatsappStatus),
+    deliveryDetail: typeof data.deliveryDetail === 'string' ? data.deliveryDetail : undefined,
+    createdAt: timestampToIso(data.createdAt),
+    updatedAt: timestampToIso(data.updatedAt),
+  };
+}
+
+export async function checkIsUserAdmin(user: User | null): Promise<boolean> {
+  if (!user) return false;
+  if (user.email?.trim().toLowerCase() === ROOT_ADMIN_EMAIL) {
+    return true;
+  }
+  const path = `admins/${user.uid}`;
+  try {
+    const snap = await getDoc(doc(db, 'admins', user.uid));
+    if (snap.exists()) return true;
+
+    // Check if user has registered an employer/company
+    const empSnap = await getDocs(
+      query(collection(db, 'employers'), where('createdByUid', '==', user.uid))
+    );
+    if (!empSnap.empty) {
+      await setDoc(doc(db, 'admins', user.uid), {
+        uid: user.uid,
+        email: clip(user.email || '', 160),
+        name: clip(user.displayName || 'Gestor RH', 120),
+        addedByUid: user.uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }).catch(() => {});
+      return true;
+    }
+    return false;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+    return false;
+  }
+}
+
+export async function ensureCandidateProfileDoc(
+  user: User,
+  defaults?: { fullName?: string; phone?: string; city?: string }
+): Promise<CandidateProfile> {
+  const path = `candidates/${user.uid}`;
+  try {
+    const ref = doc(db, 'candidates', user.uid);
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+      return mapCandidateDoc(snap.id, snap.data());
+    }
+
+    const email = clip(user.email || 'candidato@iquegami.com.br', 160);
+    const fallbackName = clip(
+      defaults?.fullName || user.displayName || email.split('@')[0] || 'Candidato',
+      120
+    );
+    const payload = {
+      ownerUid: user.uid,
+      fullName: fallbackName.length >= 2 ? fallbackName : 'Candidato Iquegami',
+      email: email.length >= 5 ? email : 'candidato@iquegami.com.br',
+      phone: clip(defaults?.phone, 30),
+      city: clip(defaults?.city || 'Olímpia', 80) || 'Olímpia',
+      neighborhood: '',
+      desiredRole: '',
+      experienceLevel: 'A informar',
+      summary: '',
+      skills: [],
+      experiences: [],
+      education: [],
+      availability: 'Imediata',
+      hasDriversLicense: 'Não possui',
+      savedJobIds: [],
+      alertActive: true,
+      alertCategories: [],
+      notifyEmail: true,
+      notifyWhatsapp: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+    await setDoc(ref, payload);
+    return {
+      id: user.uid,
+      ...payload,
+      updatedAt: new Date().toISOString(),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function updateCandidateProfileDoc(
+  uid: string,
+  profile: Omit<CandidateProfile, 'id' | 'updatedAt'>
+): Promise<void> {
+  const path = `candidates/${uid}`;
+  try {
+    const ref = doc(db, 'candidates', uid);
+    await updateDoc(ref, {
+      fullName: clip(profile.fullName, 120),
+      email: clip(profile.email, 160),
+      phone: clip(profile.phone, 30),
+      city: clip(profile.city || 'Olímpia', 80),
+      neighborhood: clip(profile.neighborhood, 80),
+      desiredRole: clip(profile.desiredRole, 120),
+      experienceLevel: clip(profile.experienceLevel || 'A informar', 40),
+      summary: clip(profile.summary, 1500),
+      skills: clipList(profile.skills, 25, 60),
+      experiences: Array.isArray(profile.experiences) ? profile.experiences.slice(0, 15) : [],
+      education: Array.isArray(profile.education) ? profile.education.slice(0, 10) : [],
+      availability: clip(profile.availability || 'Imediata', 60),
+      hasDriversLicense: clip(profile.hasDriversLicense || 'Não possui', 40),
+      savedJobIds: clipList(profile.savedJobIds, 50, 128),
+      alertActive: Boolean(profile.alertActive ?? true),
+      alertCategories: clipList(profile.alertCategories, 12, 60),
+      notifyEmail: profile.notifyEmail !== false,
+      notifyWhatsapp: profile.notifyWhatsapp !== false,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function toggleSavedJobDoc(
+  uid: string,
+  currentSavedIds: string[],
+  jobId: string
+): Promise<void> {
+  const path = `candidates/${uid}`;
+  try {
+    const set = new Set(currentSavedIds);
+    if (set.has(jobId)) {
+      set.delete(jobId);
+    } else {
+      set.add(jobId);
+    }
+    await updateDoc(doc(db, 'candidates', uid), {
+      savedJobIds: Array.from(set).slice(0, 50),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+function sanitizeExperienceList(arr: unknown) {
+  if (!Array.isArray(arr)) return [];
+  return arr
+    .filter((item) => item && typeof item === 'object')
+    .slice(0, 15)
+    .map((item, idx) => {
+      const x = item as Record<string, unknown>;
+      return {
+        id: clip(x.id || `exp-${idx + 1}`, 80) || `exp-${idx + 1}`,
+        role: clip(x.role, 120),
+        company: clip(x.company, 120),
+        period: clip(x.period, 80),
+        description: clip(x.description, 1000),
+      };
+    });
+}
+
+function sanitizeEducationList(arr: unknown) {
+  if (!Array.isArray(arr)) return [];
+  return arr
+    .filter((item) => item && typeof item === 'object')
+    .slice(0, 10)
+    .map((item, idx) => {
+      const x = item as Record<string, unknown>;
+      return {
+        id: clip(x.id || `edu-${idx + 1}`, 80) || `edu-${idx + 1}`,
+        course: clip(x.course, 140),
+        institution: clip(x.institution, 140),
+        year: clip(x.year, 40),
+        status: clip(x.status || 'Concluído', 40) || 'Concluído',
+      };
+    });
+}
+
+function sanitizeCoursesList(arr: unknown) {
+  if (!Array.isArray(arr)) return [];
+  return arr
+    .filter((item) => item && typeof item === 'object')
+    .slice(0, 15)
+    .map((item, idx) => {
+      const x = item as Record<string, unknown>;
+      return {
+        id: clip(x.id || `crs-${idx + 1}`, 80) || `crs-${idx + 1}`,
+        name: clip(x.name, 140),
+        institution: clip(x.institution, 140),
+        hours: clip(x.hours, 40),
+        year: clip(x.year, 40),
+      };
+    });
+}
+
+function sanitizeLanguagesList(arr: unknown) {
+  if (!Array.isArray(arr)) return [];
+  return arr
+    .filter((item) => item && typeof item === 'object')
+    .slice(0, 10)
+    .map((item, idx) => {
+      const x = item as Record<string, unknown>;
+      return {
+        id: clip(x.id || `lang-${idx + 1}`, 80) || `lang-${idx + 1}`,
+        language: clip(x.language, 80),
+        level: clip(x.level || 'Básico', 40) || 'Básico',
+      };
+    });
+}
+
+function buildSanitizedResumeFields(
+  payload: Partial<Omit<ResumeRecord, 'id' | 'candidateId' | 'updatedAt'>>
+): Record<string, unknown> {
+  const rawLabel = clip(payload.label, 140);
+  const rawCity = clip(payload.city, 80);
+
+  return {
+    label: rawLabel.length >= 2 ? rawLabel : 'Meu Currículo',
+    fullName: clip(payload.fullName, 120),
+    email: clip(payload.email, 160),
+    phone: clip(payload.phone, 30),
+    secondaryPhone: clip(payload.secondaryPhone, 30),
+    birthDate: clip(payload.birthDate, 20),
+    zipCode: clip(payload.zipCode, 20),
+    address: clip(payload.address, 200),
+    city: rawCity.length >= 2 ? rawCity : 'Olímpia',
+    neighborhood: clip(payload.neighborhood, 80),
+    desiredRole: clip(payload.desiredRole, 120),
+    desiredDepartments: clipList(payload.desiredDepartments, 12, 60),
+    preferredStoreUnit: clip(payload.preferredStoreUnit, 120),
+    experienceLevel: clip(payload.experienceLevel || 'Pleno', 40),
+    salaryExpectation: clip(payload.salaryExpectation, 60),
+    educationLevel: clip(payload.educationLevel, 60),
+    summary: clip(payload.summary, 2500),
+    skills: clipList(payload.skills, 30, 60),
+    experiences: sanitizeExperienceList(payload.experiences),
+    education: sanitizeEducationList(payload.education),
+    courses: sanitizeCoursesList(payload.courses),
+    languages: sanitizeLanguagesList(payload.languages),
+    availability: clip(payload.availability || 'Imediata', 60),
+    hasDriversLicense: clip(payload.hasDriversLicense || 'Não possui', 40),
+    hasOwnTransport: clip(payload.hasOwnTransport, 60),
+    isPcd: Boolean(payload.isPcd),
+    pcdDetails: payload.isPcd ? clip(payload.pcdDetails, 200) : '',
+    workedAtIquegamiBefore: Boolean(payload.workedAtIquegamiBefore),
+    referralInfo: clip(payload.referralInfo, 160),
+    linkedinOrPortfolio: clip(payload.linkedinOrPortfolio, 250),
+    additionalNotes: clip(payload.additionalNotes, 1000),
+    visibility: payload.visibility === 'Privado' ? 'Privado' : 'Público',
+    reviewStatus:
+      payload.reviewStatus === 'Em processo' || payload.reviewStatus === 'Contratado'
+        ? payload.reviewStatus
+        : 'Disponível',
+    isDefault: Boolean(payload.isDefault),
+  };
+}
+
+export async function createResumeDoc(
+  uid: string,
+  payload: Omit<ResumeRecord, 'id' | 'updatedAt'>,
+  existingResumes: ResumeRecord[]
+): Promise<ResumeRecord> {
+  const resumeId = safeId(`res-${Date.now()}`);
+  const path = `resumes/${resumeId}`;
+  try {
+    const clean = buildSanitizedResumeFields(payload);
+    const docData = {
+      ...clean,
+      ownerUid: uid,
+      candidateId: uid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+
+    const otherDefaults = clean.isDefault
+      ? existingResumes.filter((item) => item.candidateId === uid && item.isDefault)
+      : [];
+
+    if (otherDefaults.length === 0) {
+      await setDoc(doc(db, 'resumes', resumeId), docData);
+    } else {
+      const batch = writeBatch(db);
+      for (const item of otherDefaults) {
+        batch.update(doc(db, 'resumes', item.id), {
+          isDefault: false,
+          updatedAt: serverTimestamp(),
+        });
+      }
+      batch.set(doc(db, 'resumes', resumeId), docData);
+      await batch.commit();
+    }
+
+
+
+    return {
+      ...(clean as unknown as Omit<ResumeRecord, 'id' | 'candidateId' | 'updatedAt'>),
+      id: resumeId,
+      candidateId: uid,
+      updatedAt: new Date().toISOString(),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function updateResumeDoc(
+  ownerUid: string,
+  id: string,
+  patch: Partial<Omit<ResumeRecord, 'id' | 'candidateId' | 'updatedAt'>>,
+  existingResumes: ResumeRecord[]
+): Promise<void> {
+  const path = `resumes/${id}`;
+  try {
+    const clean = buildSanitizedResumeFields(patch);
+    const otherDefaults = clean.isDefault
+      ? existingResumes.filter(
+          (item) => item.id !== id && item.candidateId === ownerUid && item.isDefault
+        )
+      : [];
+
+    if (otherDefaults.length === 0) {
+      await updateDoc(doc(db, 'resumes', id), {
+        ...clean,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      const batch = writeBatch(db);
+      for (const item of otherDefaults) {
+        batch.update(doc(db, 'resumes', item.id), {
+          isDefault: false,
+          updatedAt: serverTimestamp(),
+        });
+      }
+      batch.update(doc(db, 'resumes', id), {
+        ...clean,
+        updatedAt: serverTimestamp(),
+      });
+      await batch.commit();
+    }
+
+
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteResumeDoc(id: string): Promise<void> {
+  const path = `resumes/${id}`;
+  try {
+    await deleteDoc(doc(db, 'resumes', id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function createApplicationDoc(
+  ownerUid: string,
+  payload: {
+    jobId: string;
+    candidateName: string;
+    candidateEmail: string;
+    candidatePhone: string;
+    candidateCity: string;
+    desiredRole: string;
+    summary: string;
+    skills: string[];
+    coverNote: string;
+  }
+): Promise<{ ok: boolean; error?: string }> {
+  const appId = safeId(`${ownerUid}_${payload.jobId}`);
+  const path = `applications/${appId}`;
+  try {
+    const existingSnap = await getDoc(doc(db, 'applications', appId));
+    if (existingSnap.exists()) {
+      return { ok: false, error: 'Você já enviou sua candidatura para esta vaga.' };
+    }
+    const jobSnap = await getDoc(doc(db, 'jobs', payload.jobId));
+    if (!jobSnap.exists()) {
+      return { ok: false, error: 'Vaga não encontrada.' };
+    }
+    const jobData = jobSnap.data();
+    if (jobData.status !== 'Ativa') {
+      return { ok: false, error: 'Esta vaga não está mais recebendo candidaturas.' };
+    }
+
+    await setDoc(doc(db, 'applications', appId), {
+      ownerUid,
+      jobId: payload.jobId,
+      jobTitle: clip(jobData.title, 140),
+      companyName: clip(jobData.company, 120),
+      candidateName: clip(payload.candidateName, 120),
+      candidateEmail: clip(payload.candidateEmail, 160),
+      candidatePhone: clip(payload.candidatePhone, 30),
+      candidateCity: clip(payload.candidateCity || 'Olímpia', 80),
+      desiredRole: clip(payload.desiredRole || 'Candidatura direta', 120),
+      summary: clip(payload.summary, 2500),
+      skills: clipList(payload.skills, 30, 60),
+      coverNote: clip(payload.coverNote, 1000),
+      status: 'Recebido',
+      recruiterNote: '',
+      appliedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    const jobTitle = clip(jobData.title, 140);
+    const companyName = clip(jobData.company, 120);
+
+
+
+    return { ok: true };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function updateApplicationDoc(
+  appId: string,
+  status: ApplicationStatus,
+  recruiterNote: string
+): Promise<void> {
+  const path = `applications/${appId}`;
+  try {
+    const appRef = doc(db, 'applications', appId);
+    const appSnap = await getDoc(appRef);
+
+    await updateDoc(appRef, {
+      status,
+      recruiterNote: clip(recruiterNote, 1000),
+      updatedAt: serverTimestamp(),
+    });
+
+
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteApplicationDoc(appId: string): Promise<void> {
+  const path = `applications/${appId}`;
+  try {
+    await deleteDoc(doc(db, 'applications', appId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function createJobDoc(
+  adminUid: string,
+  input: {
+    title: string;
+    company: string;
+    companySector: string;
+    city: string;
+    neighborhood: string;
+    category: JobCategory;
+    contractType: ContractType;
+    modality: WorkModality;
+    schedule: string;
+    salaryMin: number | null;
+    salaryMax: number | null;
+    salaryDisplay: string;
+    benefits: string[];
+    description: string;
+    requirements: string[];
+    responsibilities: string[];
+    planTier: JobPlanTier;
+  }
+): Promise<void> {
+  const jobId = safeId(`vaga-${Date.now()}`);
+  const path = `jobs/${jobId}`;
+  try {
+    const durationDays = input.planTier === 'Destaque 15d' ? 15 : 30;
+    const expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString();
+    await setDoc(doc(db, 'jobs', jobId), {
+      id: jobId,
+      title: clip(input.title, 140),
+      company: clip(input.company, 120),
+      companySector: clip(input.companySector || 'Supermercados e Varejo Alimentício', 120),
+      companyVerified: true,
+      city: clip(input.city, 80),
+      neighborhood: clip(input.neighborhood || 'Centro', 80),
+      category: input.category,
+      contractType: input.contractType,
+      modality: input.modality,
+      schedule: clip(input.schedule || 'Horário comercial', 120),
+      salaryMin: typeof input.salaryMin === 'number' ? input.salaryMin : null,
+      salaryMax: typeof input.salaryMax === 'number' ? input.salaryMax : null,
+      salaryDisplay: clip(input.salaryDisplay || 'A combinar', 80),
+      benefits: clipList(input.benefits, 15, 100),
+      description: clip(input.description, 4000),
+      requirements: clipList(input.requirements, 20, 200),
+      responsibilities: clipList(input.responsibilities, 20, 200),
+      status: 'Ativa',
+      featured: input.planTier !== 'Gratuito',
+      planTier: input.planTier,
+      applicantsCount: 0,
+      viewsCount: 1,
+      expiresAt,
+      createdByUid: adminUid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function updateJobStatusDoc(jobId: string, status: JobStatus): Promise<void> {
+  const path = `jobs/${jobId}`;
+  try {
+    const jobRef = doc(db, 'jobs', jobId);
+    const snap = await getDoc(jobRef);
+    await updateDoc(jobRef, {
+      status,
+      updatedAt: serverTimestamp(),
+    });
+
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteJobDoc(jobId: string): Promise<void> {
+  const path = `jobs/${jobId}`;
+  try {
+    await deleteDoc(doc(db, 'jobs', jobId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function createEmployerDoc(
+  adminUid: string,
+  payload: {
+    companyName: string;
+    cnpj?: string;
+    sector?: string;
+    city?: string;
+    contactName?: string;
+    contactEmail: string;
+    contactPhone?: string;
+  },
+  existingEmployers: EmployerAccount[]
+): Promise<EmployerAccount> {
+  const emailNorm = payload.contactEmail.trim().toLowerCase();
+  const cnpjNorm = (payload.cnpj ?? '').replace(/\D/g, '');
+  const existing = existingEmployers.find(
+    (e) =>
+      e.contactEmail.trim().toLowerCase() === emailNorm ||
+      (cnpjNorm.length >= 11 &&
+        cnpjNorm !== '00000000000100' &&
+        e.cnpj.replace(/\D/g, '') === cnpjNorm)
+  );
+  if (existing) {
+    return existing;
+  }
+
+  const empId = safeId(`emp-${Date.now()}`);
+  const path = `employers/${empId}`;
+  try {
+    const docData = {
+      companyName: clip(payload.companyName, 140),
+      cnpj: clip(payload.cnpj || '00.000.000/0001-00', 24),
+      sector: clip(payload.sector || 'Supermercados e Varejo Alimentício', 120),
+      city: clip(payload.city || 'Olímpia', 80),
+      neighborhood: 'Centro',
+      contactName: clip(payload.contactName || 'RH / Recrutamento Iquegami', 120),
+      contactEmail: clip(payload.contactEmail, 160),
+      contactPhone: clip(payload.contactPhone, 30),
+      description: 'Unidade cadastrada no Portal de Carreiras Iquegami Supermercados.',
+      verified: true,
+      createdByUid: adminUid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+    await setDoc(doc(db, 'employers', empId), docData);
+    return {
+      id: empId,
+      companyName: docData.companyName,
+      cnpj: docData.cnpj,
+      sector: docData.sector,
+      city: docData.city,
+      neighborhood: docData.neighborhood,
+      contactName: docData.contactName,
+      contactEmail: docData.contactEmail,
+      contactPhone: docData.contactPhone,
+      description: docData.description,
+      verified: true,
+      updatedAt: new Date().toISOString(),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function registerNewCompanyAccount(
+  user: User,
+  payload: {
+    companyName: string;
+    cnpj?: string;
+    sector?: string;
+    city?: string;
+    contactName?: string;
+    contactEmail: string;
+    contactPhone?: string;
+  },
+  existingEmployers: EmployerAccount[]
+): Promise<EmployerAccount> {
+  const adminRef = doc(db, 'admins', user.uid);
+  try {
+    const adminSnap = await getDoc(adminRef);
+    if (!adminSnap.exists()) {
+      await setDoc(adminRef, {
+        uid: user.uid,
+        email: clip(user.email || payload.contactEmail, 160),
+        name: clip(payload.contactName || user.displayName || payload.companyName, 120),
+        addedByUid: user.uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (err) {
+    // Continue even if admins read fails (rule allows self-create)
+    await setDoc(adminRef, {
+      uid: user.uid,
+      email: clip(user.email || payload.contactEmail, 160),
+      name: clip(payload.contactName || user.displayName || payload.companyName, 120),
+      addedByUid: user.uid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    }).catch(() => {});
+  }
+
+  return createEmployerDoc(user.uid, payload, existingEmployers);
+}
+
+
+export async function updateEmployerDoc(
+  id: string,
+  patch: Partial<Omit<EmployerAccount, 'id' | 'updatedAt'>>
+): Promise<void> {
+  const path = `employers/${id}`;
+  try {
+    const clean: Record<string, unknown> = { updatedAt: serverTimestamp() };
+    if (patch.companyName !== undefined) clean.companyName = clip(patch.companyName, 140);
+    if (patch.cnpj !== undefined) clean.cnpj = clip(patch.cnpj, 24);
+    if (patch.sector !== undefined) clean.sector = clip(patch.sector, 120);
+    if (patch.city !== undefined) clean.city = clip(patch.city, 80);
+    if (patch.neighborhood !== undefined) clean.neighborhood = clip(patch.neighborhood, 80);
+    if (patch.contactName !== undefined) clean.contactName = clip(patch.contactName, 120);
+    if (patch.contactEmail !== undefined) clean.contactEmail = clip(patch.contactEmail, 160);
+    if (patch.contactPhone !== undefined) clean.contactPhone = clip(patch.contactPhone, 30);
+    if (patch.description !== undefined) clean.description = clip(patch.description, 1500);
+    if (typeof patch.verified === 'boolean') clean.verified = patch.verified;
+    await updateDoc(doc(db, 'employers', id), clean);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function saveEmployerResumeControlDoc(
+  adminUid: string,
+  resumeId: string,
+  patch: {
+    employerId: string;
+    stage?: EmployerResumeStage;
+    note?: string;
+    favorite?: boolean;
+    linkedJobId?: string;
+  }
+): Promise<void> {
+  const controlId = safeId(`${patch.employerId}_${resumeId}`);
+  const path = `employerResumeControls/${controlId}`;
+  try {
+    const ref = doc(db, 'employerResumeControls', controlId);
+    const snap = await getDoc(ref);
+    const previousStage = snap.exists() ? (snap.data().stage as EmployerResumeStage) : 'Novo';
+
+    if (snap.exists()) {
+      const updatePayload: Record<string, unknown> = {
+        updatedByUid: adminUid,
+        updatedAt: serverTimestamp(),
+      };
+      if (patch.stage !== undefined) updatePayload.stage = patch.stage;
+      if (patch.note !== undefined) updatePayload.note = clip(patch.note, 1500);
+      if (patch.favorite !== undefined) updatePayload.favorite = Boolean(patch.favorite);
+      if (patch.linkedJobId) updatePayload.linkedJobId = safeId(patch.linkedJobId);
+      await updateDoc(ref, updatePayload);
+    } else {
+      const createPayload: Record<string, unknown> = {
+        employerId: safeId(patch.employerId),
+        resumeId: safeId(resumeId),
+        stage: patch.stage ?? 'Novo',
+        note: clip(patch.note, 1500),
+        favorite: Boolean(patch.favorite),
+        updatedByUid: adminUid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      if (patch.linkedJobId) createPayload.linkedJobId = safeId(patch.linkedJobId);
+      await setDoc(ref, createPayload);
+    }
+
+    if (patch.stage !== undefined && patch.stage !== previousStage) {
+      try {
+        const resSnap = await getDoc(doc(db, 'resumes', resumeId));
+        if (resSnap.exists()) {
+          const rData = resSnap.data();
+          const candidateUid = String(rData.candidateId ?? rData.ownerUid ?? '');
+          let allowEmail = true;
+          let allowWhatsapp = true;
+          if (candidateUid) {
+            try {
+              const candSnap = await getDoc(doc(db, 'candidates', candidateUid));
+              if (candSnap.exists()) {
+                allowEmail = candSnap.data().notifyEmail !== false;
+                allowWhatsapp = candSnap.data().notifyWhatsapp !== false;
+              }
+            } catch {
+              // ignore
+            }
+          }
+          if (candidateUid) {
+            void createAndDispatchNotification({
+              actorUid: adminUid,
+              recipientRole: 'candidate',
+              recipientUid: candidateUid,
+              recipientName: String(rData.fullName ?? ''),
+              recipientEmail: String(rData.email ?? ''),
+              recipientPhone: String(rData.phone ?? ''),
+              eventType: 'resume_stage',
+              title: `Atualização do seu currículo no RH: ${patch.stage}`,
+              message: `O RH do Iquegami Supermercados moveu seu currículo para a etapa "${patch.stage}".`,
+              relatedResumeId: resumeId,
+              allowEmail,
+              allowWhatsapp,
+            });
+          }
+        }
+      } catch {
+        // ignore notification errors on triage update
+      }
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function inviteResumeToJobDoc(
+  adminUid: string,
+  payload: {
+    employerId: string;
+    resume: ResumeRecord;
+    job: Job;
+    note?: string;
+  }
+): Promise<{ alreadyApplied: boolean }> {
+  const controlId = safeId(`${payload.employerId}_${payload.resume.id}`);
+  const appId = safeId(`${payload.resume.candidateId}_${payload.job.id}`);
+  try {
+    const ctrlRef = doc(db, 'employerResumeControls', controlId);
+    const ctrlSnap = await getDoc(ctrlRef);
+    const currentStage = ctrlSnap.exists() ? (ctrlSnap.data().stage as EmployerResumeStage) : 'Novo';
+    const nextStage =
+      currentStage === 'Novo' || currentStage === 'Descartado' ? 'Pré-selecionado' : currentStage;
+
+    if (ctrlSnap.exists()) {
+      await updateDoc(ctrlRef, {
+        stage: nextStage,
+        note: payload.note !== undefined ? clip(payload.note, 1500) : String(ctrlSnap.data().note ?? ''),
+        linkedJobId: safeId(payload.job.id),
+        updatedByUid: adminUid,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ctrlRef, {
+        employerId: safeId(payload.employerId),
+        resumeId: safeId(payload.resume.id),
+        stage: 'Pré-selecionado',
+        note: clip(payload.note, 1500),
+        favorite: true,
+        linkedJobId: safeId(payload.job.id),
+        updatedByUid: adminUid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    const appRef = doc(db, 'applications', appId);
+    const appSnap = await getDoc(appRef);
+    let alreadyApplied = false;
+    if (appSnap.exists()) {
+      alreadyApplied = true;
+    } else {
+      await setDoc(appRef, {
+        ownerUid: safeId(payload.resume.candidateId),
+        jobId: safeId(payload.job.id),
+        jobTitle: clip(payload.job.title, 140),
+        companyName: clip(payload.job.company, 120),
+        candidateName: clip(payload.resume.fullName, 120),
+        candidateEmail: clip(payload.resume.email, 160),
+        candidatePhone: clip(payload.resume.phone || 'Não informado', 30),
+        candidateCity: clip(payload.resume.city || 'Olímpia', 80),
+        desiredRole: clip(payload.resume.desiredRole || payload.resume.label, 120),
+        summary: clip(payload.resume.summary, 2500),
+        skills: clipList(payload.resume.skills, 30, 60),
+        coverNote: 'Selecionado pela empresa via Controle de Currículos.',
+        status: 'Em análise',
+        recruiterNote: clip(payload.note?.trim() || 'Pré-selecionado no Banco de Currículos.', 1000),
+        appliedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    let allowEmail = true;
+    let allowWhatsapp = true;
+    try {
+      const candSnap = await getDoc(doc(db, 'candidates', payload.resume.candidateId));
+      if (candSnap.exists()) {
+        allowEmail = candSnap.data().notifyEmail !== false;
+        allowWhatsapp = candSnap.data().notifyWhatsapp !== false;
+      }
+    } catch {
+      // ignore
+    }
+
+    void createAndDispatchNotification({
+      actorUid: adminUid,
+      recipientRole: 'candidate',
+      recipientUid: payload.resume.candidateId,
+      recipientName: payload.resume.fullName,
+      recipientEmail: payload.resume.email,
+      recipientPhone: payload.resume.phone,
+      eventType: 'resume_invited',
+      title: `Convite do RH para a vaga ${payload.job.title}`,
+      message: `Você foi pré-selecionado pelo RH do Iquegami Supermercados para a vaga "${payload.job.title}" (${payload.job.company} · ${payload.job.city}).`,
+      relatedJobId: payload.job.id,
+      relatedApplicationId: appId,
+      relatedResumeId: payload.resume.id,
+      allowEmail,
+      allowWhatsapp,
+    });
+
+    return { alreadyApplied };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `applications/${appId}`);
+  }
+}
+
+export async function grantAdminDoc(
+  currentAdminUid: string,
+  targetUid: string,
+  email: string,
+  name: string
+): Promise<void> {
+  const uid = safeId(targetUid);
+  const path = `admins/${uid}`;
+  try {
+    await setDoc(doc(db, 'admins', uid), {
+      uid,
+      email: clip(email, 160),
+      name: clip(name, 120),
+      addedByUid: currentAdminUid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function revokeAdminDoc(targetUid: string): Promise<void> {
+  const path = `admins/${targetUid}`;
+  try {
+    await deleteDoc(doc(db, 'admins', targetUid));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function markNotificationReadDoc(notificationId: string): Promise<void> {
+  const path = `notifications/${notificationId}`;
+  try {
+    await updateDoc(doc(db, 'notifications', notificationId), {
+      read: true,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function markAllNotificationsReadDoc(unreadIds: string[]): Promise<void> {
+  if (unreadIds.length === 0) return;
+  try {
+    const batch = writeBatch(db);
+    for (const id of unreadIds.slice(0, 100)) {
+      batch.update(doc(db, 'notifications', id), {
+        read: true,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, 'notifications');
+  }
+}
+
+export async function deleteNotificationDoc(notificationId: string): Promise<void> {
+  const path = `notifications/${notificationId}`;
+  try {
+    await deleteDoc(doc(db, 'notifications', notificationId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function sendTestNotificationDoc(
+  adminUid: string,
+  payload: {
+    targetRole: 'candidate' | 'rh';
+    recipientName: string;
+    recipientEmail: string;
+    recipientPhone: string;
+    title: string;
+    message: string;
+  }
+): Promise<string | null> {
+  return createAndDispatchNotification({
+    actorUid: adminUid,
+    recipientRole: payload.targetRole,
+    recipientUid: payload.targetRole === 'rh' ? 'rh_team' : adminUid,
+    recipientName: payload.recipientName,
+    recipientEmail: payload.recipientEmail,
+    recipientPhone: payload.recipientPhone,
+    eventType: 'system_test',
+    title: payload.title,
+    message: payload.message,
+  });
+}
+
+export async function sendManualWhatsappNotification(params: {
+  candidateId: string;
+  candidateName: string;
+  candidatePhone: string;
+  title: string;
+  message: string;
+  relatedJobId?: string;
+  relatedApplicationId?: string;
+}): Promise<string | null> {
+  const actorUid = auth.currentUser?.uid;
+  if (!actorUid) return null;
+  return createAndDispatchNotification({
+    actorUid,
+    recipientRole: 'candidate',
+    recipientUid: params.candidateId,
+    recipientName: params.candidateName,
+    recipientEmail: '',
+    recipientPhone: params.candidatePhone,
+    eventType: 'application_status',
+    title: params.title,
+    message: params.message,
+    relatedJobId: params.relatedJobId,
+    relatedApplicationId: params.relatedApplicationId,
+    allowEmail: false,
+    allowWhatsapp: true,
+  });
+}
+
