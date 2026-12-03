@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { PORTAL_BRAND, getCompanyLogo } from '../data/iquegamiStores';
-import type { Application, CandidateProfile, Job, ResumeRecord } from '../types';
+import type { Application, CandidateProfile, Job, PublicCompany, ResumeRecord } from '../types';
 import {
   CATEGORY_OPTIONS,
   CITY_OPTIONS,
@@ -27,6 +27,7 @@ import {
 
 interface JobsBoardProps {
   jobs: Job[];
+  publicCompanies?: PublicCompany[];
   totalPortalJobs: number;
   loading: boolean;
   searchQuery: string;
@@ -66,6 +67,7 @@ type SortOrder = 'relevance' | 'newest' | 'az';
 
 export function JobsBoard({
   jobs,
+  publicCompanies = [],
   totalPortalJobs,
   loading,
   searchQuery,
@@ -155,6 +157,18 @@ export function JobsBoard({
   }, [selectedJobId]);
 
   const activeJob = sortedJobs.find((j) => j.id === selectedJobId) ?? sortedJobs[0] ?? null;
+
+  const resolveJobBranding = (job: Job) => {
+    const pc =
+      publicCompanies.find((c) => c.id === job.employerId) ??
+      publicCompanies.find(
+        (c) => c.companyName.trim().toLowerCase() === job.company.trim().toLowerCase()
+      );
+    return {
+      logoUrl: job.companyLogoUrl || pc?.logoUrl || getCompanyLogo(job.company),
+      profilePhotoUrl: job.companyProfilePhotoUrl || pc?.profilePhotoUrl || null,
+    };
+  };
 
   const handleCopyJobSummary = async (job: Job) => {
     const shareText = `${job.title} — ${job.company} (${job.city}, SP · ${job.salaryDisplay}) via ${PORTAL_BRAND.name}`;
@@ -261,13 +275,27 @@ export function JobsBoard({
                 {job.title}
               </h3>
               <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-slate-700">
-                {getCompanyLogo(job.company) && (
-                  <img
-                    src={getCompanyLogo(job.company) || ''}
-                    alt={job.company}
-                    className="h-5 w-auto object-contain"
-                  />
-                )}
+                {(() => {
+                  const brand = resolveJobBranding(job);
+                  return (
+                    <>
+                      {brand.profilePhotoUrl && (
+                        <img
+                          src={brand.profilePhotoUrl}
+                          alt={`Perfil de ${job.company}`}
+                          className="w-6 h-6 rounded-full object-cover border border-slate-200 shrink-0"
+                        />
+                      )}
+                      {brand.logoUrl && (
+                        <img
+                          src={brand.logoUrl}
+                          alt={job.company}
+                          className="h-5 w-auto object-contain shrink-0"
+                        />
+                      )}
+                    </>
+                  );
+                })()}
                 <span className="font-semibold text-slate-900">{job.company}</span>
                 {job.companyVerified && (
                   <>
@@ -889,13 +917,27 @@ export function JobsBoard({
                         {job.title}
                       </h3>
                       <div className="flex items-center gap-2 mt-1">
-                        {getCompanyLogo(job.company) && (
-                          <img
-                            src={getCompanyLogo(job.company) || ''}
-                            alt={job.company}
-                            className="h-4 w-auto object-contain shrink-0"
-                          />
-                        )}
+                        {(() => {
+                          const brand = resolveJobBranding(job);
+                          return (
+                            <>
+                              {brand.profilePhotoUrl && (
+                                <img
+                                  src={brand.profilePhotoUrl}
+                                  alt={`Perfil de ${job.company}`}
+                                  className="w-5 h-5 rounded-full object-cover border border-slate-200 shrink-0"
+                                />
+                              )}
+                              {brand.logoUrl && (
+                                <img
+                                  src={brand.logoUrl}
+                                  alt={job.company}
+                                  className="h-4 w-auto object-contain shrink-0"
+                                />
+                              )}
+                            </>
+                          );
+                        })()}
                         <p className="text-xs sm:text-sm font-medium text-slate-700 truncate">
                           {job.company} · {job.neighborhood}
                         </p>
@@ -997,13 +1039,27 @@ export function JobsBoard({
                         {job.title}
                       </h3>
                       <div className="flex items-center gap-2 mt-0.5">
-                        {getCompanyLogo(job.company) && (
-                          <img
-                            src={getCompanyLogo(job.company) || ''}
-                            alt={job.company}
-                            className="h-4 w-auto object-contain shrink-0"
-                          />
-                        )}
+                        {(() => {
+                          const brand = resolveJobBranding(job);
+                          return (
+                            <>
+                              {brand.profilePhotoUrl && (
+                                <img
+                                  src={brand.profilePhotoUrl}
+                                  alt={`Perfil de ${job.company}`}
+                                  className="w-5 h-5 rounded-full object-cover border border-slate-200 shrink-0"
+                                />
+                              )}
+                              {brand.logoUrl && (
+                                <img
+                                  src={brand.logoUrl}
+                                  alt={job.company}
+                                  className="h-4 w-auto object-contain shrink-0"
+                                />
+                              )}
+                            </>
+                          );
+                        })()}
                         <p className="text-sm font-medium text-slate-700 truncate">
                           {job.company} · {job.neighborhood}
                         </p>

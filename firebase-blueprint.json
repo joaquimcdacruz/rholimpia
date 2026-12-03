@@ -29,6 +29,18 @@
         "companyVerified": {
           "type": "boolean"
         },
+        "employerId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "companyLogoUrl": {
+          "type": "string",
+          "maxLength": 260000
+        },
+        "companyProfilePhotoUrl": {
+          "type": "string",
+          "maxLength": 260000
+        },
         "city": {
           "type": "string",
           "minLength": 2,
@@ -90,7 +102,7 @@
         },
         "status": {
           "type": "string",
-          "enum": ["Ativa", "Pausada", "Encerrada"]
+          "enum": ["Ativa", "Pausada", "Preenchida", "Encerrada"]
         },
         "featured": {
           "type": "boolean"
@@ -459,6 +471,10 @@
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_-]+$"
         },
+        "jobOwnerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
         "jobTitle": {
           "type": "string",
           "minLength": 2,
@@ -580,6 +596,14 @@
           "type": "string",
           "maxLength": 1500
         },
+        "logoUrl": {
+          "type": "string",
+          "maxLength": 260000
+        },
+        "profilePhotoUrl": {
+          "type": "string",
+          "maxLength": 260000
+        },
         "verified": {
           "type": "boolean"
         },
@@ -624,6 +648,10 @@
           "minLength": 2,
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "employerOwnerUid": {
+          "type": "string",
+          "maxLength": 128
         },
         "resumeId": {
           "type": "string",
@@ -670,6 +698,7 @@
       },
       "required": [
         "employerId",
+        "employerOwnerUid",
         "resumeId",
         "stage",
         "note",
@@ -832,12 +861,121 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "PublicCompany": {
+      "title": "PublicCompany",
+      "description": "Vitrine pública das empresas cadastradas com logo e foto de perfil (sem dados sensíveis).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "companyName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "sector": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "neighborhood": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "logoUrl": {
+          "type": "string",
+          "maxLength": 260000
+        },
+        "profilePhotoUrl": {
+          "type": "string",
+          "maxLength": 260000
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "companyName",
+        "sector",
+        "city",
+        "neighborhood",
+        "description",
+        "verified",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EmployerUser": {
+      "title": "EmployerUser",
+      "description": "Vínculo privado entre usuário autenticado e sua empresa cadastrada no portal.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "employerId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "companyName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "employerId", "companyName", "email", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
     "jobs/{jobId}": {
       "schema": { "$ref": "#/entities/Job" },
-      "description": "Vagas publicadas pelo RH; vagas ativas são públicas e gestão é exclusiva do RH."
+      "description": "Vagas publicadas; vagas ativas são públicas e edição/exclusão pertence à empresa dona ou ao admin do site."
     },
     "candidates/{candidateId}": {
       "schema": { "$ref": "#/entities/Candidate" },
@@ -845,27 +983,35 @@
     },
     "resumes/{resumeId}": {
       "schema": { "$ref": "#/entities/Resume" },
-      "description": "Currículos estruturados; cada candidato acessa apenas os próprios e o RH acessa o banco completo."
+      "description": "Currículos estruturados; cada candidato acessa/edita apenas os próprios e empresas veem somente os públicos."
     },
     "applications/{applicationId}": {
       "schema": { "$ref": "#/entities/Application" },
-      "description": "Candidaturas enviadas às vagas ativas; visíveis ao candidato dono e ao RH."
+      "description": "Candidaturas enviadas às vagas ativas; visíveis apenas ao candidato dono, à empresa dona da vaga e ao admin do site."
     },
     "employers/{employerId}": {
       "schema": { "$ref": "#/entities/Employer" },
-      "description": "Cadastro das unidades/lojas gerenciadas exclusivamente pelo RH."
+      "description": "Cadastro privado das empresas/unidades com dados sensíveis restritos à própria empresa e ao admin do site."
+    },
+    "publicCompanies/{companyId}": {
+      "schema": { "$ref": "#/entities/PublicCompany" },
+      "description": "Vitrine pública das empresas cadastradas no portal com logo e foto de perfil."
+    },
+    "employerUsers/{userId}": {
+      "schema": { "$ref": "#/entities/EmployerUser" },
+      "description": "Registro de usuários vinculados a contas corporativas no portal."
     },
     "employerResumeControls/{controlId}": {
       "schema": { "$ref": "#/entities/EmployerResumeControl" },
-      "description": "Avaliações e etapas internas do RH sobre currículos."
+      "description": "Avaliações e etapas internas de cada empresa sobre currículos (isoladas por empresa)."
     },
     "admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminUser" },
-      "description": "Registro de colaboradores de RH autorizados."
+      "description": "Registro de administradores gerais do site autorizados."
     },
     "notifications/{notificationId}": {
       "schema": { "$ref": "#/entities/Notification" },
-      "description": "Notificações em tempo real para candidatos e RH, com rastreio de envio por E-mail e WhatsApp."
+      "description": "Notificações em tempo real isoladas por destinatário (candidato ou empresa dona), com rastreio por E-mail e WhatsApp."
     }
   }
 }

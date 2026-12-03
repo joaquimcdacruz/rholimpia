@@ -81,17 +81,19 @@ export function RhAccessView({
                 <ShieldAlert className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="space-y-1">
                   <p className="text-sm font-semibold text-amber-950">
-                    Conta sem permissão de RH
+                    Conta ainda não vinculada a uma empresa ou RH
                   </p>
                   <p className="text-xs text-amber-900 leading-relaxed">
-                    Você entrou como <strong>{firebaseUser.email}</strong>, mas esta conta ainda não
-                    está autorizada como administradora do RH.
+                    Você entrou como <strong>{firebaseUser.email}</strong>. Se você representa uma
+                    empresa, clique em <strong>Cadastrar Minha Empresa / RH</strong> abaixo para
+                    criar seu painel isolado. Para acesso administrativo global, peça autorização ao
+                    administrador do portal informando seu UID.
                   </p>
                 </div>
               </div>
               <div className="pt-2 border-t border-amber-200/80">
                 <p className="text-[11px] font-medium text-amber-900 mb-1">
-                  Seu código de usuário (UID) para autorização na aba Equipe RH:
+                  Seu código de usuário (UID):
                 </p>
                 <div className="flex items-center gap-2">
                   <code className="flex-1 text-[11px] font-mono bg-white border border-amber-200 rounded px-2.5 py-1.5 text-slate-800 truncate">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { Building2, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { Building2, Camera, CheckCircle2, ImagePlus, ShieldCheck, Trash2 } from 'lucide-react';
+import { compressImageFile } from '../utils/imageUpload';
 
 interface CompanyRegistrationModalProps {
   open: boolean;
@@ -14,6 +15,9 @@ interface CompanyRegistrationModalProps {
     contactName?: string;
     contactEmail: string;
     contactPhone?: string;
+    description?: string;
+    logoUrl?: string;
+    profilePhotoUrl?: string;
   }) => Promise<{ ok: boolean; error?: string }>;
   onSuccessRedirect: () => void;
 }
@@ -27,11 +31,14 @@ export function CompanyRegistrationModal({
 }: CompanyRegistrationModalProps) {
   const [companyName, setCompanyName] = useState('');
   const [cnpj, setCnpj] = useState('');
-  const [sector, setSector] = useState('Supermercados e Varejo Alimentício');
+  const [sector, setSector] = useState('Comércio e Serviços');
   const [city, setCity] = useState('Olímpia');
   const [contactName, setContactName] = useState('');
   const [contactEmail, setContactEmail] = useState('');
   const [contactPhone, setContactPhone] = useState('');
+  const [logoUrl, setLogoUrl] = useState('');
+  const [profilePhotoUrl, setProfilePhotoUrl] = useState('');
+  const [uploadingImage, setUploadingImage] = useState<'logo' | 'profile' | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [formFeedback, setFormFeedback] = useState<{
     type: 'success' | 'error';
@@ -50,6 +57,27 @@ export function CompanyRegistrationModal({
   }, [firebaseUser, contactEmail, contactName]);
 
   if (!open) return null;
+
+  const handleImageSelect = async (kind: 'logo' | 'profile', file?: File | null) => {
+    if (!file) return;
+    setUploadingImage(kind);
+    setFormFeedback(null);
+    const result = await compressImageFile(file, {
+      maxDimension: kind === 'logo' ? 320 : 480,
+      maxDataUrlLength: 220_000,
+      preferPng: kind === 'logo',
+    });
+    setUploadingImage(null);
+    if (!result.ok) {
+      setFormFeedback({ type: 'error', text: result.error });
+      return;
+    }
+    if (kind === 'logo') {
+      setLogoUrl(result.dataUrl);
+    } else {
+      setProfilePhotoUrl(result.dataUrl);
+    }
+  };
 
   const handleRegisterCompany = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,6 +98,8 @@ export function CompanyRegistrationModal({
       contactName,
       contactEmail,
       contactPhone,
+      logoUrl: logoUrl || undefined,
+      profilePhotoUrl: profilePhotoUrl || undefined,
     });
     setSubmitting(false);
     if (res.ok) {
@@ -88,7 +118,7 @@ export function CompanyRegistrationModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 sm:p-8 space-y-6 animate-in fade-in zoom-in-95 duration-150 text-slate-900">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full max-h-[92vh] overflow-y-auto p-6 sm:p-8 space-y-6 animate-in fade-in zoom-in-95 duration-150 text-slate-900">
         <div className="flex items-center justify-between border-b border-slate-100 pb-4">
           <div className="flex items-center gap-2.5">
             <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-700">
@@ -99,13 +129,14 @@ export function CompanyRegistrationModal({
                 Cadastrar Nova Empresa
               </h3>
               <p className="text-xs text-slate-500">
-                Crie sua conta corporativa para gerenciar vagas e candidatos
+                Painel exclusivo e isolado para vagas, candidatos e identidade visual da sua empresa
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
+            aria-label="Fechar janela de cadastro"
             className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer"
           >
             ✕
@@ -114,6 +145,7 @@ export function CompanyRegistrationModal({
 
         {formFeedback && (
           <div
+            role="status"
             className={`p-3.5 rounded-xl text-xs font-medium ${
               formFeedback.type === 'error'
                 ? 'bg-red-50 text-red-700 border border-red-200'
@@ -142,14 +174,105 @@ export function CompanyRegistrationModal({
             <div>
               <p className="font-semibold text-blue-950">Acesso Corporativo com Google</p>
               <p className="text-[11px] text-blue-800 mt-0.5 leading-relaxed">
-                Ao confirmar, você se conectará com sua conta Google para vincular e gerenciar a nova
-                empresa com total segurança.
+                Ao confirmar, você se conectará com sua conta Google para vincular e gerenciar sua
+                empresa de forma privada — outras empresas não veem seus dados.
               </p>
             </div>
           </div>
         )}
 
         <form onSubmit={handleRegisterCompany} className="space-y-4">
+          {/* Brand Logo & Profile Photo Uploaders */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold text-slate-700">
+                Logo da Empresa
+              </label>
+              <div className="flex items-center gap-3">
+                <div className="w-16 h-16 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 p-1">
+                  {logoUrl ? (
+                    <img src={logoUrl} alt="Logo da empresa" className="max-w-full max-h-full object-contain" />
+                  ) : (
+                    <ImagePlus className="w-5 h-5 text-slate-400" />
+                  )}
+                </div>
+                <div className="flex flex-col gap-1.5 min-w-0">
+                  <label className="inline-flex items-center justify-center px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-100 rounded-lg cursor-pointer text-slate-800">
+                    <span>{uploadingImage === 'logo' ? 'Enviando...' : logoUrl ? 'Trocar logo' : 'Enviar logo'}</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      className="sr-only"
+                      onChange={(e) => {
+                        void handleImageSelect('logo', e.target.files?.[0]);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                  {logoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setLogoUrl('')}
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-red-700 hover:text-red-800 cursor-pointer"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      <span>Remover</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold text-slate-700">
+                Foto de Perfil da Empresa
+              </label>
+              <div className="flex items-center gap-3">
+                <div className="w-16 h-16 rounded-full bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+                  {profilePhotoUrl ? (
+                    <img
+                      src={profilePhotoUrl}
+                      alt="Foto de perfil da empresa"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <Camera className="w-5 h-5 text-slate-400" />
+                  )}
+                </div>
+                <div className="flex flex-col gap-1.5 min-w-0">
+                  <label className="inline-flex items-center justify-center px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-100 rounded-lg cursor-pointer text-slate-800">
+                    <span>
+                      {uploadingImage === 'profile'
+                        ? 'Enviando...'
+                        : profilePhotoUrl
+                          ? 'Trocar foto'
+                          : 'Enviar foto'}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      className="sr-only"
+                      onChange={(e) => {
+                        void handleImageSelect('profile', e.target.files?.[0]);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                  {profilePhotoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setProfilePhotoUrl('')}
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-red-700 hover:text-red-800 cursor-pointer"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      <span>Remover</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
               Nome da Empresa / Razão Social *
@@ -253,7 +376,7 @@ export function CompanyRegistrationModal({
             </button>
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || uploadingImage !== null}
               className="px-6 py-2.5 text-xs font-bold text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 rounded-xl shadow-md transition-colors cursor-pointer"
             >
               {submitting

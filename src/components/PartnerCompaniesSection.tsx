@@ -1,9 +1,10 @@
 import { Building2, PlusCircle } from 'lucide-react';
 import { IQUEGAMI_BRAND, getCompanyLogo } from '../data/iquegamiStores';
-import type { CompanySummary, EmployerAccount } from '../types';
+import type { CompanySummary, EmployerAccount, PublicCompany } from '../types';
 
 interface PartnerCompaniesSectionProps {
   employers?: EmployerAccount[];
+  publicCompanies?: PublicCompany[];
   companies?: CompanySummary[];
   onSelectCompany?: (companyName: string) => void;
   onFallbackExploreJobs: () => void;
@@ -13,13 +14,19 @@ interface PartnerCompaniesSectionProps {
 
 export function PartnerCompaniesSection({
   employers = [],
+  publicCompanies = [],
   companies = [],
   onSelectCompany,
   onFallbackExploreJobs,
   onOpenRegisterModal,
   className = 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
 }: PartnerCompaniesSectionProps) {
-  const seenNames = new Set<string>(['iquegami']);
+  const seenNames = new Set<string>();
+  const jobsByNormName = new Map<string, number>();
+  for (const comp of companies) {
+    jobsByNormName.set(comp.name.trim().toLowerCase(), comp.openJobsCount);
+  }
+
   const dynamicCards: {
     id: string;
     name: string;
@@ -27,12 +34,31 @@ export function PartnerCompaniesSection({
     city: string;
     description: string;
     logo: string | null;
+    profilePhoto: string | null;
     openJobsCount?: number;
   }[] = [];
 
+  for (const pc of publicCompanies) {
+    const norm = pc.companyName.trim().toLowerCase();
+    if (!norm || norm.includes('iquegami') || seenNames.has(norm)) continue;
+    seenNames.add(norm);
+    dynamicCards.push({
+      id: pc.id,
+      name: pc.companyName,
+      sector: pc.sector || 'Comércio e Serviços',
+      city: pc.city || 'Olímpia',
+      description:
+        pc.description ||
+        'Empresa cadastrada no portal RH Olímpia para divulgação de vagas e recrutamento ativo de candidatos.',
+      logo: pc.logoUrl || getCompanyLogo(pc.companyName),
+      profilePhoto: pc.profilePhotoUrl || null,
+      openJobsCount: jobsByNormName.get(norm),
+    });
+  }
+
   for (const emp of employers) {
     const norm = emp.companyName.trim().toLowerCase();
-    if (norm.includes('iquegami') || seenNames.has(norm)) continue;
+    if (!norm || norm.includes('iquegami') || seenNames.has(norm)) continue;
     seenNames.add(norm);
     dynamicCards.push({
       id: emp.id,
@@ -42,13 +68,15 @@ export function PartnerCompaniesSection({
       description:
         emp.description ||
         'Empresa cadastrada no portal RH Olímpia para divulgação de vagas e recrutamento ativo de candidatos.',
-      logo: getCompanyLogo(emp.companyName),
+      logo: emp.logoUrl || getCompanyLogo(emp.companyName),
+      profilePhoto: emp.profilePhotoUrl || null,
+      openJobsCount: jobsByNormName.get(norm),
     });
   }
 
   for (const comp of companies) {
     const norm = comp.name.trim().toLowerCase();
-    if (norm.includes('iquegami') || seenNames.has(norm)) continue;
+    if (!norm || norm.includes('iquegami') || seenNames.has(norm)) continue;
     seenNames.add(norm);
     dynamicCards.push({
       id: comp.name,
@@ -57,7 +85,8 @@ export function PartnerCompaniesSection({
       city: comp.city || 'Olímpia',
       description:
         'Empresa parceira com oportunidades abertas no portal RH Olímpia para candidatura direta.',
-      logo: getCompanyLogo(comp.name),
+      logo: comp.logoUrl || getCompanyLogo(comp.name),
+      profilePhoto: comp.profilePhotoUrl || null,
       openJobsCount: comp.openJobsCount,
     });
   }
@@ -131,20 +160,31 @@ export function PartnerCompaniesSection({
           </div>
         </div>
 
-        {/* Other registered employers or public hiring companies dynamically */}
-        {dynamicCards.slice(0, 4).map((comp) => (
+        {/* Registered companies from publicCompanies / active jobs */}
+        {dynamicCards.map((comp) => (
           <div
             key={comp.id}
             className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between gap-5 shadow-xs hover:shadow-md transition-shadow"
           >
             <div className="space-y-4">
-              <div className="h-12 flex items-center">
+              <div className="flex items-center justify-between gap-3 h-12">
                 {comp.logo ? (
-                  <img src={comp.logo} alt={comp.name} className="h-9 w-auto object-contain" />
+                  <img
+                    src={comp.logo}
+                    alt={`Logo de ${comp.name}`}
+                    className="h-10 max-w-[160px] w-auto object-contain"
+                  />
                 ) : (
                   <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center font-bold text-slate-700 text-sm">
                     <Building2 className="w-5 h-5 text-slate-500" />
                   </div>
+                )}
+                {comp.profilePhoto && (
+                  <img
+                    src={comp.profilePhoto}
+                    alt={`Perfil de ${comp.name}`}
+                    className="w-11 h-11 rounded-full object-cover border border-slate-200 shrink-0"
+                  />
                 )}
               </div>
               <div>
@@ -156,7 +196,9 @@ export function PartnerCompaniesSection({
                     : ''}
                 </p>
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed">{comp.description}</p>
+              <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
+                {comp.description}
+              </p>
             </div>
             <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
               <span className="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-200">

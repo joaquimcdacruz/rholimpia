@@ -7,7 +7,7 @@ export type ContractType =
 
 export type WorkModality = 'Presencial' | 'Híbrido' | 'Remoto';
 
-export type JobStatus = 'Ativa' | 'Pausada' | 'Encerrada';
+export type JobStatus = 'Ativa' | 'Pausada' | 'Preenchida' | 'Encerrada';
 
 export type JobPlanTier = 'Gratuito' | 'Destaque 15d' | 'Patrocinado 30d';
 
@@ -35,6 +35,10 @@ export interface Job {
   company: string;
   companySector: string;
   companyVerified: boolean;
+  employerId?: string;
+  companyLogoUrl?: string;
+  companyProfilePhotoUrl?: string;
+  createdByUid?: string;
   city: string;
   neighborhood: string;
   category: JobCategory;
@@ -165,6 +169,7 @@ export interface ResumeRecord {
 export interface EmployerResumeControl {
   id: string;
   employerId: string;
+  employerOwnerUid?: string;
   resumeId: string;
   stage: EmployerResumeStage;
   note: string;
@@ -184,14 +189,31 @@ export interface EmployerAccount {
   contactEmail: string;
   contactPhone: string;
   description: string;
+  logoUrl?: string;
+  profilePhotoUrl?: string;
   verified: boolean;
   updatedAt: string;
   createdByUid?: string;
 }
 
+export interface PublicCompany {
+  id: string;
+  companyName: string;
+  sector: string;
+  city: string;
+  neighborhood: string;
+  description: string;
+  logoUrl?: string;
+  profilePhotoUrl?: string;
+  verified: boolean;
+  ownerUid: string;
+  updatedAt: string;
+}
+
 export interface Application {
   id: string;
   jobId: string;
+  jobOwnerUid?: string;
   jobTitle: string;
   companyName: string;
   candidateName: string;
@@ -217,6 +239,8 @@ export interface CompanySummary {
   openJobsCount: number;
   totalApplicants: number;
   categories: JobCategory[];
+  logoUrl?: string;
+  profilePhotoUrl?: string;
 }
 
 export interface EmployerStats {

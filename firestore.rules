@@ -32,11 +32,20 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == uid;
     }
 
-    function isAdmin() {
+    // Root site admin (joaquimcdacruz@gmail.com) + delegated admins explicitly added by another site admin
+    function isSiteAdmin() {
       return isVerifiedUser() && (
         request.auth.token.email == 'joaquimcdacruz@gmail.com' ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        (
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.addedByUid != request.auth.uid
+        )
       );
+    }
+
+    // Independent registered company account (strictly isolated to its own documents)
+    function isEmployerAccount() {
+      return isSignedIn() && exists(/databases/$(database)/documents/employerUsers/$(request.auth.uid));
     }
 
     function isStringBounded(val, minLen, maxLen) {
@@ -71,6 +80,40 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidEmployerUser(data) {
+      return data.keys().hasAll(['uid', 'employerId', 'companyName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'employerId', 'companyName', 'email', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && isValidId(data.employerId)
+        && isStringBounded(data.companyName, 2, 140)
+        && isStringBounded(data.email, 5, 160)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicCompany(data) {
+      return data.keys().hasAll([
+          'id', 'companyName', 'sector', 'city', 'neighborhood', 'description',
+          'verified', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'companyName', 'sector', 'city', 'neighborhood', 'description',
+          'logoUrl', 'profilePhotoUrl', 'verified', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isStringBounded(data.companyName, 2, 140)
+        && isStringBounded(data.sector, 0, 120)
+        && isStringBounded(data.city, 0, 80)
+        && isStringBounded(data.neighborhood, 0, 80)
+        && isStringBounded(data.description, 0, 1500)
+        && isOptionalStringBounded(data, 'logoUrl', 260000)
+        && isOptionalStringBounded(data, 'profilePhotoUrl', 260000)
+        && data.verified is bool
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     function isValidJob(data) {
       return data.keys().hasAll([
           'id', 'title', 'company', 'companySector', 'companyVerified', 'city',
@@ -80,7 +123,8 @@ service cloud.firestore {
           'viewsCount', 'expiresAt', 'createdByUid', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'id', 'title', 'company', 'companySector', 'companyVerified', 'city',
+          'id', 'title', 'company', 'companySector', 'companyVerified',
+          'employerId', 'companyLogoUrl', 'companyProfilePhotoUrl', 'city',
           'neighborhood', 'category', 'contractType', 'modality', 'schedule',
           'salaryMin', 'salaryMax', 'salaryDisplay', 'benefits', 'description',
           'requirements', 'responsibilities', 'status', 'featured', 'planTier',
@@ -92,6 +136,9 @@ service cloud.firestore {
         && isStringBounded(data.company, 2, 120)
         && isStringBounded(data.companySector, 2, 120)
         && data.companyVerified is bool
+        && (!('employerId' in data) || isValidId(data.employerId))
+        && isOptionalStringBounded(data, 'companyLogoUrl', 260000)
+        && isOptionalStringBounded(data, 'companyProfilePhotoUrl', 260000)
         && isStringBounded(data.city, 2, 80)
         && isStringBounded(data.neighborhood, 0, 80)
         && data.category in [
@@ -115,7 +162,7 @@ service cloud.firestore {
         && isStringBounded(data.description, 10, 4000)
         && isStringListBounded(data.requirements, 20)
         && isStringListBounded(data.responsibilities, 20)
-        && data.status in ['Ativa', 'Pausada', 'Encerrada']
+        && data.status in ['Ativa', 'Pausada', 'Preenchida', 'Encerrada']
         && data.featured is bool
         && data.planTier in ['Gratuito', 'Destaque 15d', 'Patrocinado 30d']
         && data.applicantsCount is number && data.applicantsCount >= 0
@@ -231,13 +278,14 @@ service cloud.firestore {
           'appliedAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'ownerUid', 'jobId', 'jobTitle', 'companyName', 'candidateName',
+          'ownerUid', 'jobId', 'jobOwnerUid', 'jobTitle', 'companyName', 'candidateName',
           'candidateEmail', 'candidatePhone', 'candidateCity', 'desiredRole',
           'summary', 'skills', 'coverNote', 'status', 'recruiterNote',
           'appliedAt', 'updatedAt'
         ])
         && isValidId(data.ownerUid)
         && isValidId(data.jobId)
+        && (!('jobOwnerUid' in data) || isValidId(data.jobOwnerUid))
         && isStringBounded(data.jobTitle, 2, 140)
         && isStringBounded(data.companyName, 2, 120)
         && isStringBounded(data.candidateName, 2, 120)
@@ -263,7 +311,8 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'companyName', 'cnpj', 'sector', 'city', 'neighborhood',
           'contactName', 'contactEmail', 'contactPhone', 'description',
-          'verified', 'createdByUid', 'createdAt', 'updatedAt'
+          'logoUrl', 'profilePhotoUrl', 'verified', 'createdByUid',
+          'createdAt', 'updatedAt'
         ])
         && isStringBounded(data.companyName, 2, 140)
         && isStringBounded(data.cnpj, 0, 24)
@@ -274,6 +323,8 @@ service cloud.firestore {
         && isStringBounded(data.contactEmail, 0, 160)
         && isStringBounded(data.contactPhone, 0, 30)
         && isStringBounded(data.description, 0, 1500)
+        && isOptionalStringBounded(data, 'logoUrl', 260000)
+        && isOptionalStringBounded(data, 'profilePhotoUrl', 260000)
         && data.verified is bool
         && isValidId(data.createdByUid)
         && data.createdAt is timestamp
@@ -282,14 +333,15 @@ service cloud.firestore {
 
     function isValidEmployerResumeControl(data) {
       return data.keys().hasAll([
-          'employerId', 'resumeId', 'stage', 'note', 'favorite',
-          'updatedByUid', 'createdAt', 'updatedAt'
+          'employerId', 'employerOwnerUid', 'resumeId', 'stage', 'note',
+          'favorite', 'updatedByUid', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'employerId', 'resumeId', 'stage', 'note', 'favorite',
-          'linkedJobId', 'updatedByUid', 'createdAt', 'updatedAt'
+          'employerId', 'employerOwnerUid', 'resumeId', 'stage', 'note',
+          'favorite', 'linkedJobId', 'updatedByUid', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.employerId)
+        && isValidId(data.employerOwnerUid)
         && isValidId(data.resumeId)
         && data.stage in [
           'Novo',
@@ -352,58 +404,127 @@ service cloud.firestore {
 
     // --- Collection Rules ---
     match /admins/{adminId} {
-      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
-      allow list: if isAdmin();
-      allow create: if isSignedIn()
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isSiteAdmin());
+      allow list: if isSiteAdmin();
+      allow create: if isVerifiedUser()
         && isValidId(adminId)
         && isValidAdmin(incoming())
         && incoming().uid == adminId
         && (
-          (isAdmin() && incoming().addedByUid == request.auth.uid)
-          || (adminId == request.auth.uid && incoming().addedByUid == request.auth.uid)
+          (isSiteAdmin() && incoming().addedByUid == request.auth.uid)
+          || (
+            request.auth.token.email == 'joaquimcdacruz@gmail.com'
+            && adminId == request.auth.uid
+            && incoming().addedByUid == request.auth.uid
+          )
         )
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
-      allow update: if isAdmin()
+      allow update: if isSiteAdmin()
         && isValidId(adminId)
         && isValidAdmin(incoming())
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'name', 'addedByUid', 'updatedAt']);
-      allow delete: if isAdmin() && isValidId(adminId);
+      allow delete: if isSiteAdmin() && isValidId(adminId);
+    }
+
+    match /employerUsers/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isSiteAdmin());
+      allow list: if isSiteAdmin();
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && (isOwner(userId) || isSiteAdmin())
+        && isValidEmployerUser(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && (isOwner(userId) || isSiteAdmin())
+        && isValidEmployerUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'employerId', 'companyName', 'email', 'updatedAt'
+        ]);
+      allow delete: if isSiteAdmin() && isValidId(userId);
+    }
+
+    match /publicCompanies/{companyId} {
+      allow get: if isValidId(companyId);
+      allow list: if true;
+      allow create: if isSignedIn()
+        && isValidId(companyId)
+        && isValidPublicCompany(incoming())
+        && incoming().id == companyId
+        && (incoming().ownerUid == request.auth.uid || isSiteAdmin())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(companyId)
+        && isValidPublicCompany(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().ownerUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'companyName', 'sector', 'city', 'neighborhood', 'description',
+              'logoUrl', 'profilePhotoUrl', 'verified', 'updatedAt'
+            ])
+          )
+          || isSiteAdmin()
+        );
+      allow delete: if isValidId(companyId) && (
+        (isSignedIn() && existing().ownerUid == request.auth.uid) || isSiteAdmin()
+      );
     }
 
     match /jobs/{jobId} {
-      allow get: if isValidId(jobId) && (existing().status == 'Ativa' || isAdmin());
-      allow list: if existing().status == 'Ativa' || isAdmin();
-      allow create: if isAdmin()
+      allow get: if isValidId(jobId) && (
+        existing().status == 'Ativa'
+        || (isSignedIn() && existing().createdByUid == request.auth.uid)
+        || isSiteAdmin()
+      );
+      allow list: if existing().status == 'Ativa'
+        || (isSignedIn() && existing().createdByUid == request.auth.uid)
+        || isSiteAdmin();
+      allow create: if (isSiteAdmin() || isEmployerAccount())
         && isValidId(jobId)
         && isValidJob(incoming())
         && incoming().id == jobId
         && incoming().createdByUid == request.auth.uid
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
-      allow update: if isAdmin()
+      allow update: if isSignedIn()
         && isValidId(jobId)
         && isValidJob(incoming())
         && incoming().id == existing().id
         && incoming().createdByUid == existing().createdByUid
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
+        && (existing().createdByUid == request.auth.uid || isSiteAdmin())
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'title', 'company', 'companySector', 'companyVerified', 'city',
+          'title', 'company', 'companySector', 'companyVerified',
+          'employerId', 'companyLogoUrl', 'companyProfilePhotoUrl', 'city',
           'neighborhood', 'category', 'contractType', 'modality', 'schedule',
           'salaryMin', 'salaryMax', 'salaryDisplay', 'benefits', 'description',
           'requirements', 'responsibilities', 'status', 'featured', 'planTier',
           'applicantsCount', 'viewsCount', 'expiresAt', 'updatedAt'
         ]);
-      allow delete: if isAdmin() && isValidId(jobId);
+      allow delete: if isValidId(jobId) && (
+        (isSignedIn() && existing().createdByUid == request.auth.uid) || isSiteAdmin()
+      );
     }
 
     match /candidates/{candidateId} {
-      allow get: if isValidId(candidateId) && (isOwner(candidateId) || isAdmin());
-      allow list: if (isSignedIn() && existing().ownerUid == request.auth.uid) || isAdmin();
+      allow get: if isValidId(candidateId) && (isOwner(candidateId) || isSiteAdmin());
+      allow list: if (isSignedIn() && existing().ownerUid == request.auth.uid) || isSiteAdmin();
       allow create: if isSignedIn()
         && isValidId(candidateId)
         && isOwner(candidateId)
@@ -429,15 +550,21 @@ service cloud.firestore {
               'notifyEmail', 'notifyWhatsapp', 'updatedAt'
             ])
           )
-          || isAdmin()
+          || isSiteAdmin()
         );
       allow delete: if (isSignedIn() && isValidId(candidateId) && isOwner(candidateId))
-        || (isAdmin() && isValidId(candidateId));
+        || (isSiteAdmin() && isValidId(candidateId));
     }
 
     match /resumes/{resumeId} {
-      allow get: if isSignedIn() && isValidId(resumeId) && (existing().ownerUid == request.auth.uid || isAdmin());
-      allow list: if (isSignedIn() && existing().ownerUid == request.auth.uid) || isAdmin();
+      allow get: if isSignedIn() && isValidId(resumeId) && (
+        existing().ownerUid == request.auth.uid
+        || isSiteAdmin()
+        || (isEmployerAccount() && existing().visibility == 'Público')
+      );
+      allow list: if (isSignedIn() && existing().ownerUid == request.auth.uid)
+        || isSiteAdmin()
+        || (isEmployerAccount() && existing().visibility == 'Público');
       allow create: if isSignedIn()
         && isValidId(resumeId)
         && isValidResume(incoming())
@@ -467,17 +594,26 @@ service cloud.firestore {
               'reviewStatus', 'isDefault', 'updatedAt'
             ])
           )
-          || isAdmin()
+          || isSiteAdmin()
         );
       allow delete: if isValidId(resumeId) && (
-        (isSignedIn() && existing().ownerUid == request.auth.uid) || isAdmin()
+        (isSignedIn() && existing().ownerUid == request.auth.uid) || isSiteAdmin()
       );
     }
 
     match /applications/{applicationId} {
-      allow get: if isSignedIn() && isValidId(applicationId) && (existing().ownerUid == request.auth.uid || isAdmin());
-      allow list: if (isSignedIn() && existing().ownerUid == request.auth.uid) || isAdmin();
-      allow create: if isVerifiedUser()
+      allow get: if isSignedIn() && isValidId(applicationId) && (
+        existing().ownerUid == request.auth.uid
+        || ('jobOwnerUid' in existing() && existing().jobOwnerUid == request.auth.uid)
+        || isSiteAdmin()
+      );
+      allow list: if (
+        isSignedIn() && (
+          existing().ownerUid == request.auth.uid
+          || ('jobOwnerUid' in existing() && existing().jobOwnerUid == request.auth.uid)
+        )
+      ) || isSiteAdmin();
+      allow create: if isSignedIn()
         && isValidId(applicationId)
         && isValidApplication(incoming())
         && incoming().appliedAt == request.time
@@ -485,85 +621,114 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/jobs/$(incoming().jobId))
         && get(/databases/$(database)/documents/jobs/$(incoming().jobId)).data.status == 'Ativa'
         && (
+          !('jobOwnerUid' in incoming())
+          || incoming().jobOwnerUid == get(/databases/$(database)/documents/jobs/$(incoming().jobId)).data.createdByUid
+        )
+        && (
           (
             incoming().ownerUid == request.auth.uid
             && incoming().status == 'Recebido'
             && incoming().recruiterNote == ''
           )
-          || isAdmin()
+          || (
+            isEmployerAccount()
+            && get(/databases/$(database)/documents/jobs/$(incoming().jobId)).data.createdByUid == request.auth.uid
+          )
+          || isSiteAdmin()
         );
-      allow update: if isAdmin()
+      allow update: if isSignedIn()
         && isValidId(applicationId)
         && isValidApplication(incoming())
         && incoming().ownerUid == existing().ownerUid
         && incoming().jobId == existing().jobId
         && incoming().appliedAt == existing().appliedAt
         && incoming().updatedAt == request.time
+        && (
+          ('jobOwnerUid' in existing() && existing().jobOwnerUid == request.auth.uid)
+          || isSiteAdmin()
+        )
         && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'recruiterNote', 'updatedAt']);
       allow delete: if isValidId(applicationId) && (
-        (isVerifiedUser() && existing().ownerUid == request.auth.uid) || isAdmin()
+        (isSignedIn() && existing().ownerUid == request.auth.uid) || isSiteAdmin()
       );
     }
 
     match /employers/{employerId} {
-      allow get: if (isAdmin() || (isSignedIn() && existing().createdByUid == request.auth.uid)) && isValidId(employerId);
-      allow list: if isSignedIn();
+      allow get: if isValidId(employerId) && (
+        (isSignedIn() && existing().createdByUid == request.auth.uid) || isSiteAdmin()
+      );
+      allow list: if (isSignedIn() && existing().createdByUid == request.auth.uid) || isSiteAdmin();
       allow create: if isSignedIn()
         && isValidId(employerId)
         && isValidEmployer(incoming())
         && incoming().createdByUid == request.auth.uid
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
-      allow update: if (isAdmin() || (isSignedIn() && existing().createdByUid == request.auth.uid))
+      allow update: if isSignedIn()
         && isValidId(employerId)
         && isValidEmployer(incoming())
         && incoming().createdByUid == existing().createdByUid
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'companyName', 'cnpj', 'sector', 'city', 'neighborhood',
-          'contactName', 'contactEmail', 'contactPhone', 'description',
-          'verified', 'updatedAt'
-        ]);
-      allow delete: if (isAdmin() || (isSignedIn() && existing().createdByUid == request.auth.uid)) && isValidId(employerId);
+        && (
+          (
+            existing().createdByUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'companyName', 'cnpj', 'sector', 'city', 'neighborhood',
+              'contactName', 'contactEmail', 'contactPhone', 'description',
+              'logoUrl', 'profilePhotoUrl', 'verified', 'updatedAt'
+            ])
+          )
+          || isSiteAdmin()
+        );
+      allow delete: if isValidId(employerId) && (
+        (isSignedIn() && existing().createdByUid == request.auth.uid) || isSiteAdmin()
+      );
     }
 
     match /employerResumeControls/{controlId} {
-      allow get: if isAdmin() && isValidId(controlId);
-      allow list: if isAdmin();
-      allow create: if isAdmin()
+      allow get: if isValidId(controlId) && (
+        (isSignedIn() && existing().employerOwnerUid == request.auth.uid) || isSiteAdmin()
+      );
+      allow list: if (isSignedIn() && existing().employerOwnerUid == request.auth.uid) || isSiteAdmin();
+      allow create: if (isSiteAdmin() || isEmployerAccount())
         && isValidId(controlId)
         && isValidEmployerResumeControl(incoming())
         && incoming().updatedByUid == request.auth.uid
+        && (incoming().employerOwnerUid == request.auth.uid || isSiteAdmin())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && exists(/databases/$(database)/documents/employers/$(incoming().employerId))
+        && (
+          get(/databases/$(database)/documents/employers/$(incoming().employerId)).data.createdByUid == incoming().employerOwnerUid
+          || isSiteAdmin()
+        )
         && exists(/databases/$(database)/documents/resumes/$(incoming().resumeId));
-      allow update: if isAdmin()
+      allow update: if isSignedIn()
         && isValidId(controlId)
         && isValidEmployerResumeControl(incoming())
         && incoming().employerId == existing().employerId
+        && incoming().employerOwnerUid == existing().employerOwnerUid
         && incoming().resumeId == existing().resumeId
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && incoming().updatedByUid == request.auth.uid
+        && (existing().employerOwnerUid == request.auth.uid || isSiteAdmin())
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'stage', 'note', 'favorite', 'linkedJobId', 'updatedByUid', 'updatedAt'
         ]);
-      allow delete: if isAdmin() && isValidId(controlId);
+      allow delete: if isValidId(controlId) && (
+        (isSignedIn() && existing().employerOwnerUid == request.auth.uid) || isSiteAdmin()
+      );
     }
 
     match /notifications/{notificationId} {
       allow get: if isSignedIn() && isValidId(notificationId) && (
-        (existing().recipientRole == 'candidate' && existing().recipientUid == request.auth.uid)
-        || isAdmin()
+        existing().recipientUid == request.auth.uid
+        || isSiteAdmin()
       );
-      allow list: if (
-        isSignedIn()
-        && existing().recipientRole == 'candidate'
-        && existing().recipientUid == request.auth.uid
-      ) || isAdmin();
-      allow create: if isVerifiedUser()
+      allow list: if (isSignedIn() && existing().recipientUid == request.auth.uid) || isSiteAdmin();
+      allow create: if isSignedIn()
         && isValidId(notificationId)
         && isValidNotification(incoming())
         && incoming().id == notificationId
@@ -574,17 +739,20 @@ service cloud.firestore {
         && (
           (
             incoming().recipientRole == 'rh'
-            && incoming().recipientUid == 'rh_team'
             && incoming().recipientEmail == ''
             && incoming().recipientPhone == ''
             && incoming().eventType in ['application_created', 'resume_updated']
+            && 'relatedJobId' in incoming()
+            && exists(/databases/$(database)/documents/jobs/$(incoming().relatedJobId))
+            && incoming().recipientUid == get(/databases/$(database)/documents/jobs/$(incoming().relatedJobId)).data.createdByUid
           )
           || (
             incoming().recipientRole == 'candidate'
             && incoming().recipientUid == request.auth.uid
             && incoming().eventType == 'application_created'
           )
-          || isAdmin()
+          || isEmployerAccount()
+          || isSiteAdmin()
         );
       allow update: if isSignedIn()
         && isValidId(notificationId)
@@ -597,27 +765,21 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          isAdmin()
+          isSiteAdmin()
           || (
-            isVerifiedUser()
-            && existing().recipientRole == 'candidate'
-            && existing().recipientUid == request.auth.uid
+            existing().recipientUid == request.auth.uid
             && incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt'])
           )
           || (
-            isVerifiedUser()
-            && existing().actorUid == request.auth.uid
+            existing().actorUid == request.auth.uid
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'emailStatus', 'whatsappStatus', 'deliveryDetail', 'updatedAt'
             ])
           )
         );
-      allow delete: if (
-        isVerifiedUser()
-        && isValidId(notificationId)
-        && existing().recipientRole == 'candidate'
-        && existing().recipientUid == request.auth.uid
-      ) || (isAdmin() && isValidId(notificationId));
+      allow delete: if isValidId(notificationId) && (
+        (isSignedIn() && existing().recipientUid == request.auth.uid) || isSiteAdmin()
+      );
     }
   }
 }

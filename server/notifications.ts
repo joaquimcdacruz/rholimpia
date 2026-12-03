@@ -88,8 +88,7 @@ export async function verifyFirebaseBearerToken(
 }
 
 export async function checkCallerIsRhAdmin(caller: VerifiedFirebaseCaller): Promise<boolean> {
-  if (!caller.emailVerified) return false;
-  if (caller.email.toLowerCase() === ROOT_ADMIN_EMAIL) {
+  if (caller.email.toLowerCase() === ROOT_ADMIN_EMAIL && caller.emailVerified) {
     return true;
   }
   if (!VALID_ID_REGEX.test(caller.uid)) {
@@ -97,19 +96,36 @@ export async function checkCallerIsRhAdmin(caller: VerifiedFirebaseCaller): Prom
   }
   const cfg = getFirebaseConfig();
   const databaseId = cfg.firestoreDatabaseId || '(default)';
-  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+  const baseDocUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
     cfg.projectId
-  )}/databases/${encodeURIComponent(databaseId)}/documents/admins/${encodeURIComponent(
-    caller.uid
-  )}`;
+  )}/databases/${encodeURIComponent(databaseId)}/documents`;
+
   try {
-    const resp = await fetch(url, {
+    if (caller.emailVerified) {
+      const adminResp = await fetch(`${baseDocUrl}/admins/${encodeURIComponent(caller.uid)}`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${caller.token}`,
+        },
+      });
+      if (adminResp.ok) {
+        const adminDoc = (await adminResp.json().catch(() => null)) as {
+          fields?: { addedByUid?: { stringValue?: string } };
+        } | null;
+        const addedByUid = adminDoc?.fields?.addedByUid?.stringValue ?? '';
+        if (addedByUid && addedByUid !== caller.uid) {
+          return true;
+        }
+      }
+    }
+
+    const empResp = await fetch(`${baseDocUrl}/employerUsers/${encodeURIComponent(caller.uid)}`, {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${caller.token}`,
       },
     });
-    return resp.ok;
+    return empResp.ok;
   } catch {
     return false;
   }

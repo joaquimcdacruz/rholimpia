@@ -26,6 +26,7 @@ import {
 
 interface ResumeControlViewProps {
   candidate: CandidateProfile | null;
+  isAuthenticated?: boolean;
   resumes: ResumeRecord[];
   onCreateResume: (
     payload: Omit<ResumeRecord, 'id' | 'updatedAt'>
@@ -41,6 +42,7 @@ interface ResumeControlViewProps {
 
 export function ResumeControlView({
   candidate,
+  isAuthenticated = false,
   resumes,
   onCreateResume,
   onUpdateResume,
@@ -50,13 +52,15 @@ export function ResumeControlView({
 }: ResumeControlViewProps) {
   // Strictly scope to the authenticated candidate's own resumes
   const myResumes = useMemo(() => {
-    if (!candidate) return [];
-    return resumes.filter(
-      (r) =>
-        r.candidateId === candidate.id ||
-        r.email.trim().toLowerCase() === candidate.email.trim().toLowerCase()
-    );
-  }, [resumes, candidate]);
+    if (candidate) {
+      return resumes.filter(
+        (r) =>
+          r.candidateId === candidate.id ||
+          r.email.trim().toLowerCase() === candidate.email.trim().toLowerCase()
+      );
+    }
+    return isAuthenticated ? resumes : [];
+  }, [resumes, candidate, isAuthenticated]);
 
   const [selectedResumeId, setSelectedResumeId] = useState<string>('');
   const [isCreatingNew, setIsCreatingNew] = useState(false);
@@ -206,14 +210,6 @@ export function ResumeControlView({
     e.preventDefault();
     setSaveMessage(null);
 
-    if (label.trim().length < 2) {
-      setEditorSection('pessoais');
-      setSaveMessage({
-        type: 'error',
-        text: 'Informe o título do currículo (mínimo 2 caracteres).',
-      });
-      return;
-    }
     if (fullName.trim().length < 2) {
       setEditorSection('pessoais');
       setSaveMessage({
@@ -230,29 +226,29 @@ export function ResumeControlView({
       });
       return;
     }
-    if (desiredRole.trim().length < 2) {
-      setEditorSection('objetivo');
-      setSaveMessage({
-        type: 'error',
-        text: 'Informe o cargo ou área desejada.',
-      });
-      return;
+
+    const resolvedLabel =
+      label.trim().length >= 2
+        ? label.trim()
+        : `Currículo — ${desiredRole.trim() || fullName.trim()}`;
+    if (!label.trim()) {
+      setLabel(resolvedLabel);
     }
 
     setSaving(true);
 
     const payload: Omit<ResumeRecord, 'id' | 'candidateId' | 'updatedAt'> = {
-      label: label.trim() || `Currículo — ${desiredRole.trim() || fullName.trim()}`,
-      fullName,
+      label: resolvedLabel,
+      fullName: fullName.trim(),
       birthDate: birthDate.trim() || undefined,
-      email,
-      phone,
+      email: email.trim(),
+      phone: phone.trim(),
       secondaryPhone: secondaryPhone.trim() || undefined,
       zipCode: zipCode.trim() || undefined,
       address: address.trim() || undefined,
       city,
-      neighborhood,
-      desiredRole,
+      neighborhood: neighborhood.trim(),
+      desiredRole: desiredRole.trim(),
       desiredDepartments: desiredDepartments.length > 0 ? desiredDepartments : undefined,
       preferredStoreUnit: preferredStoreUnit.trim() || undefined,
       experienceLevel: experienceLevel || 'Pleno',
@@ -356,12 +352,12 @@ export function ResumeControlView({
             Meu Currículo
           </h1>
           <p className="text-sm text-slate-600 mt-1">
-            Preencha seu currículo completo para participar dos processos seletivos das 23 lojas do
-            Iquegami Supermercados.
+            Mantenha seu currículo atualizado e edite suas informações sempre que precisar para
+            participar das seleções das empresas cadastradas no portal.
           </p>
         </div>
 
-        {!candidate && onOpenCandidateAuth && (
+        {!candidate && !isAuthenticated && onOpenCandidateAuth && (
           <button
             type="button"
             onClick={onOpenCandidateAuth}
@@ -372,15 +368,15 @@ export function ResumeControlView({
         )}
       </div>
 
-      {!candidate && onSignInGoogle && (
+      {!candidate && !isAuthenticated && onSignInGoogle && (
         <div className="bg-blue-50/70 border border-blue-200 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 print:hidden">
           <div>
             <p className="text-sm font-semibold text-slate-900">
-              Entre para salvar e acessar seu currículo em qualquer dispositivo
+              Entre para salvar e editar seu currículo em qualquer dispositivo
             </p>
             <p className="text-xs text-slate-600 mt-0.5">
               Com login Google, o mesmo currículo fica disponível automaticamente no computador e no
-              celular sem perder alterações.
+              celular para você alterar quando precisar.
             </p>
             {authFeedback && (
               <p
@@ -428,7 +424,7 @@ export function ResumeControlView({
           <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-base font-bold text-slate-900">
-                {candidate ? 'Meus currículos' : 'Cadastro rápido'}
+                {candidate || isAuthenticated ? 'Meus currículos' : 'Cadastro rápido'}
               </h2>
               {myResumes.length > 0 && (
                 <button
@@ -445,7 +441,7 @@ export function ResumeControlView({
             {myResumes.length === 0 ? (
               <div className="py-4 space-y-2">
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  {candidate
+                  {candidate || isAuthenticated
                     ? 'Você ainda não cadastrou um currículo nesta conta. Preencha o formulário ao lado para salvar seu currículo.'
                     : 'Preencha os dados ao lado e salve para registrar seu currículo gratuitamente e enviar candidaturas com 1 clique.'}
                 </p>
@@ -534,7 +530,7 @@ export function ResumeControlView({
               <span className="text-slate-400 font-mono tabular-nums">Meta: 100%</span>
             </div>
             <p className="text-xs text-slate-500">
-              Currículos completos facilitam a avaliação pelo RH do Iquegami Supermercados.
+              Currículos completos facilitam a avaliação pelas empresas cadastradas no portal.
             </p>
             {completeness < 100 && (
               <ul className="pt-2 border-t border-slate-100 space-y-1 text-xs text-slate-600">
@@ -578,9 +574,9 @@ export function ResumeControlView({
                   <button
                     type="button"
                     onClick={() => setPreviewMode(false)}
-                    className="px-3.5 py-2 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    className="px-3.5 py-2 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
                   >
-                    Voltar à edição
+                    Editar currículo
                   </button>
                 </div>
               </div>
@@ -812,7 +808,7 @@ export function ResumeControlView({
               <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Disponibilizar para o RH Iquegami
+                    Visibilidade no Banco de Currículos
                   </label>
                   <button
                     type="button"

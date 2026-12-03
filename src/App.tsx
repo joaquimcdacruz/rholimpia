@@ -15,7 +15,7 @@ import { SectorsAndCompanies } from './components/SectorsAndCompanies';
 import { IQUEGAMI_BRAND } from './data/iquegamiStores';
 import { OperationType, auth, db, googleProvider, handleFirestoreError } from './firebase';
 import {
-  checkIsUserAdmin,
+  checkUserPortalRole,
   createApplicationDoc,
   createEmployerDoc,
   createJobDoc,
@@ -34,6 +34,7 @@ import {
   mapEmployerResumeControlDoc,
   mapJobDoc,
   mapNotificationDoc,
+  mapPublicCompanyDoc,
   mapResumeDoc,
   markAllNotificationsReadDoc,
   markNotificationReadDoc,
@@ -49,6 +50,7 @@ import {
   updateJobStatusDoc,
   updateResumeDoc,
   type AdminUserRecord,
+  type PortalUserRole,
 } from './services/firestoreData';
 import type {
   Application,
@@ -62,6 +64,7 @@ import type {
   Job,
   JobStatus,
   NotificationRecord,
+  PublicCompany,
   ResumeRecord,
 } from './types';
 
@@ -103,7 +106,10 @@ export default function App() {
   // Firebase Auth & RBAC state
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [portalRole, setPortalRole] = useState<PortalUserRole>({
+    isSiteAdmin: false,
+    isEmployer: false,
+  });
   const [checkingAdmin, setCheckingAdmin] = useState(true);
 
   const activeTabRef = useRef<ActiveTab>(activeTab);
@@ -124,6 +130,7 @@ export default function App() {
 
   // Core synchronized Firestore states
   const [rawJobs, setRawJobs] = useState<Job[]>([]);
+  const [publicCompanies, setPublicCompanies] = useState<PublicCompany[]>([]);
   const [candidate, setCandidate] = useState<CandidateProfile | null>(null);
   const [resumes, setResumes] = useState<ResumeRecord[]>([]);
   const [employers, setEmployers] = useState<EmployerAccount[]>([]);
@@ -172,7 +179,7 @@ export default function App() {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setFirebaseUser(user);
       if (!user) {
-        setIsAdmin(false);
+        setPortalRole({ isSiteAdmin: false, isEmployer: false });
         setCheckingAdmin(false);
         setCandidate(null);
         setResumes([]);
@@ -191,10 +198,10 @@ export default function App() {
 
       setCheckingAdmin(true);
       try {
-        const adminStatus = await checkIsUserAdmin(user);
-        setIsAdmin(adminStatus);
+        const role = await checkUserPortalRole(user);
+        setPortalRole(role);
       } catch {
-        setIsAdmin(false);
+        setPortalRole({ isSiteAdmin: false, isEmployer: false });
       } finally {
         setCheckingAdmin(false);
         setAuthReady(true);
@@ -204,15 +211,35 @@ export default function App() {
     return () => unsubscribe();
   }, []);
 
-  // Redirect from rh-login automatically once an admin signs in
+  const canAccessRh = portalRole.isSiteAdmin || portalRole.isEmployer;
+
+  // Redirect from rh-login automatically once an admin or company signs in
   useEffect(() => {
-    if (authReady && !checkingAdmin && firebaseUser && isAdmin && activeTab === 'rh-login') {
+    if (authReady && !checkingAdmin && firebaseUser && canAccessRh && activeTab === 'rh-login') {
       setEmployerInitialMode('manage');
       setActiveTab('empresa');
     }
-  }, [authReady, checkingAdmin, firebaseUser, isAdmin, activeTab, setActiveTab]);
+  }, [authReady, checkingAdmin, firebaseUser, canAccessRh, activeTab, setActiveTab]);
 
-  const isRhMode = Boolean(firebaseUser && isAdmin) && activeTab === 'empresa';
+  const isRhMode = Boolean(firebaseUser && canAccessRh) && activeTab === 'empresa';
+
+  // Public companies showcase listener (logos & profile photos, zero PII)
+  useEffect(() => {
+    if (!authReady) return;
+    const unsub = onSnapshot(
+      collection(db, 'publicCompanies'),
+      (snap) => {
+        const list = snap.docs
+          .map((d) => mapPublicCompanyDoc(d.id, d.data()))
+          .sort((a, b) => a.companyName.localeCompare(b.companyName, 'pt-BR'));
+        setPublicCompanies(list);
+      },
+      () => {
+        // ignore if unavailable before initial rules deploy
+      }
+    );
+    return () => unsub();
+  }, [authReady]);
 
   // Real-time Firestore listeners (strictly scoped by role and active view)
   useEffect(() => {
@@ -223,10 +250,15 @@ export default function App() {
     const unsubs: (() => void)[] = [];
 
     if (isRhMode && firebaseUser) {
-      // RH Admin Mode: full synchronized collections
+      const isSiteAdmin = portalRole.isSiteAdmin;
+
+      const jobsRef = isSiteAdmin
+        ? collection(db, 'jobs')
+        : query(collection(db, 'jobs'), where('createdByUid', '==', firebaseUser.uid));
+
       unsubs.push(
         onSnapshot(
-          collection(db, 'jobs'),
+          jobsRef,
           (snap) => {
             const list = snap.docs
               .map((d) => mapJobDoc(d.id, d.data()))
@@ -238,9 +270,13 @@ export default function App() {
         )
       );
 
+      const resumesRef = isSiteAdmin
+        ? collection(db, 'resumes')
+        : query(collection(db, 'resumes'), where('visibility', '==', 'Público'));
+
       unsubs.push(
         onSnapshot(
-          collection(db, 'resumes'),
+          resumesRef,
           (snap) => {
             const list = snap.docs
               .map((d) => mapResumeDoc(d.id, d.data()))
@@ -251,9 +287,13 @@ export default function App() {
         )
       );
 
+      const appsRef = isSiteAdmin
+        ? collection(db, 'applications')
+        : query(collection(db, 'applications'), where('jobOwnerUid', '==', firebaseUser.uid));
+
       unsubs.push(
         onSnapshot(
-          collection(db, 'applications'),
+          appsRef,
           (snap) => {
             const list = snap.docs
               .map((d) => mapApplicationDoc(d.id, d.data()))
@@ -264,9 +304,13 @@ export default function App() {
         )
       );
 
+      const employersRef = isSiteAdmin
+        ? collection(db, 'employers')
+        : query(collection(db, 'employers'), where('createdByUid', '==', firebaseUser.uid));
+
       unsubs.push(
         onSnapshot(
-          collection(db, 'employers'),
+          employersRef,
           (snap) => {
             const list = snap.docs
               .map((d) => mapEmployerDoc(d.id, d.data()))
@@ -280,7 +324,7 @@ export default function App() {
               return userOwned ?? list[0] ?? null;
             });
 
-            if (list.length === 0 && !seededDefaultEmployerRef.current) {
+            if (isSiteAdmin && list.length === 0 && !seededDefaultEmployerRef.current) {
               seededDefaultEmployerRef.current = true;
               void createEmployerDoc(
                 firebaseUser.uid,
@@ -303,9 +347,16 @@ export default function App() {
         )
       );
 
+      const controlsRef = isSiteAdmin
+        ? collection(db, 'employerResumeControls')
+        : query(
+            collection(db, 'employerResumeControls'),
+            where('employerOwnerUid', '==', firebaseUser.uid)
+          );
+
       unsubs.push(
         onSnapshot(
-          collection(db, 'employerResumeControls'),
+          controlsRef,
           (snap) => {
             const list = snap.docs.map((d) => mapEmployerResumeControlDoc(d.id, d.data()));
             setResumeControls(list);
@@ -314,24 +365,32 @@ export default function App() {
         )
       );
 
-      unsubs.push(
-        onSnapshot(
-          collection(db, 'admins'),
-          (snap) => {
-            const list = snap.docs
-              .map((d) => mapAdminUserDoc(d.id, d.data()))
-              .sort((a, b) => a.email.localeCompare(b.email, 'pt-BR'));
-            setAdminUsers(list);
-          },
-          (err) => handleFirestoreError(err, OperationType.LIST, 'admins')
-        )
-      );
+      if (isSiteAdmin) {
+        unsubs.push(
+          onSnapshot(
+            collection(db, 'admins'),
+            (snap) => {
+              const list = snap.docs
+                .map((d) => mapAdminUserDoc(d.id, d.data()))
+                .sort((a, b) => a.email.localeCompare(b.email, 'pt-BR'));
+              setAdminUsers(list);
+            },
+            (err) => handleFirestoreError(err, OperationType.LIST, 'admins')
+          )
+        );
+      } else {
+        setAdminUsers([]);
+      }
 
       notificationsInitializedRef.current = false;
       seenNotificationIdsRef.current.clear();
+      const rhNotificationsRef = isSiteAdmin
+        ? collection(db, 'notifications')
+        : query(collection(db, 'notifications'), where('recipientUid', '==', firebaseUser.uid));
+
       unsubs.push(
         onSnapshot(
-          collection(db, 'notifications'),
+          rhNotificationsRef,
           (snap) => {
             const list = snap.docs
               .map((d) => mapNotificationDoc(d.id, d.data()))
@@ -483,25 +542,48 @@ export default function App() {
     return () => {
       clearSubscriptions();
     };
-  }, [authReady, isRhMode, firebaseUser, clearSubscriptions]);
+    }, [authReady, isRhMode, portalRole.isSiteAdmin, firebaseUser, clearSubscriptions]);
+
+  const publicCompanyByName = useMemo(() => {
+    const map = new Map<string, PublicCompany>();
+    for (const pc of publicCompanies) {
+      map.set(pc.companyName.trim().toLowerCase(), pc);
+    }
+    return map;
+  }, [publicCompanies]);
 
   const allJobs = useMemo(() => {
+    const enrichJobBranding = (job: Job) => {
+      const pc =
+        publicCompanies.find((c) => c.id === job.employerId) ??
+        publicCompanyByName.get(job.company.trim().toLowerCase());
+      return {
+        ...job,
+        companyLogoUrl: job.companyLogoUrl || pc?.logoUrl,
+        companyProfilePhotoUrl: job.companyProfilePhotoUrl || pc?.profilePhotoUrl,
+      };
+    };
+
     if (isRhMode) {
       const appCounts = new Map<string, number>();
       for (const app of applications) {
         appCounts.set(app.jobId, (appCounts.get(app.jobId) ?? 0) + 1);
       }
-      return rawJobs.map((job) => ({
-        ...job,
-        applicantsCount: appCounts.get(job.id) ?? 0,
-      }));
+      return rawJobs.map((job) =>
+        enrichJobBranding({
+          ...job,
+          applicantsCount: appCounts.get(job.id) ?? 0,
+        })
+      );
     }
-    return rawJobs.map((job) => ({
-      ...job,
-      applicantsCount: 0,
-      viewsCount: 0,
-    }));
-  }, [rawJobs, applications, isRhMode]);
+    return rawJobs.map((job) =>
+      enrichJobBranding({
+        ...job,
+        applicantsCount: 0,
+        viewsCount: 0,
+      })
+    );
+  }, [rawJobs, applications, isRhMode, publicCompanies, publicCompanyByName]);
 
   const activePublicJobs = useMemo(
     () => allJobs.filter((job) => job.status === 'Ativa'),
@@ -511,13 +593,19 @@ export default function App() {
   const companies = useMemo<CompanySummary[]>(() => {
     const compMap = new Map<string, CompanySummary>();
     for (const job of activePublicJobs) {
-      const ex = compMap.get(job.company);
+      const key = job.company.trim().toLowerCase();
+      const ex = compMap.get(key);
       if (ex) {
         ex.openJobsCount += 1;
         ex.totalApplicants += job.applicantsCount;
         if (!ex.categories.includes(job.category)) ex.categories.push(job.category);
+        if (!ex.logoUrl && job.companyLogoUrl) ex.logoUrl = job.companyLogoUrl;
+        if (!ex.profilePhotoUrl && job.companyProfilePhotoUrl) {
+          ex.profilePhotoUrl = job.companyProfilePhotoUrl;
+        }
       } else {
-        compMap.set(job.company, {
+        const pc = publicCompanyByName.get(key);
+        compMap.set(key, {
           name: job.company,
           sector: job.companySector,
           city: job.city,
@@ -525,11 +613,13 @@ export default function App() {
           openJobsCount: 1,
           totalApplicants: job.applicantsCount,
           categories: [job.category],
+          logoUrl: job.companyLogoUrl || pc?.logoUrl,
+          profilePhotoUrl: job.companyProfilePhotoUrl || pc?.profilePhotoUrl,
         });
       }
     }
     return Array.from(compMap.values()).sort((a, b) => b.openJobsCount - a.openJobsCount);
-  }, [activePublicJobs]);
+  }, [activePublicJobs, publicCompanyByName]);
 
   const employerStats = useMemo<EmployerStats | null>(() => {
     if (!isRhMode) return null;
@@ -607,8 +697,8 @@ export default function App() {
   }> => {
     try {
       const cred = await signInWithPopup(auth, googleProvider);
-      const adminStatus = await checkIsUserAdmin(cred.user);
-      setIsAdmin(adminStatus);
+      const role = await checkUserPortalRole(cred.user);
+      setPortalRole(role);
       return { ok: true };
     } catch (err) {
       return { ok: false, error: getAuthErrorMessage(err) };
@@ -626,7 +716,7 @@ export default function App() {
 
   const handleNavigate = (tab: ActiveTab) => {
     if (tab === 'empresa') {
-      if (!firebaseUser || !isAdmin) {
+      if (!firebaseUser || !canAccessRh) {
         setActiveTab('rh-login');
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
@@ -641,7 +731,7 @@ export default function App() {
   };
 
   const handleOpenRhAccess = () => {
-    if (firebaseUser && isAdmin) {
+    if (firebaseUser && canAccessRh) {
       setEmployerInitialMode('manage');
       setActiveTab('empresa');
     } else {
@@ -836,6 +926,9 @@ export default function App() {
     contactName?: string;
     contactEmail: string;
     contactPhone?: string;
+    description?: string;
+    logoUrl?: string;
+    profilePhotoUrl?: string;
   }): Promise<{ ok: boolean; error?: string }> => {
     let currentUser = firebaseUser;
 
@@ -844,7 +937,7 @@ export default function App() {
         const cred = await signInWithPopup(auth, googleProvider);
         currentUser = cred.user;
         setFirebaseUser(currentUser);
-      } catch (err) {
+      } catch {
         return {
           ok: false,
           error: 'Conecte sua conta Google para autenticar e vincular a nova empresa.',
@@ -857,7 +950,7 @@ export default function App() {
     }
     try {
       const emp = await registerNewCompanyAccount(currentUser, payload, employers);
-      setIsAdmin(true);
+      setPortalRole((prev) => ({ ...prev, isEmployer: true }));
       setActiveEmployer(emp);
       setEmployers((prev) => [emp, ...prev.filter((e) => e.id !== emp.id)]);
       return { ok: true };
@@ -884,17 +977,22 @@ export default function App() {
   const handleCreateJob = async (
     payload: Parameters<React.ComponentProps<typeof EmployerAreaView>['onCreateJob']>[0]
   ): Promise<{ ok: boolean; error?: string }> => {
-    if (!firebaseUser || !isAdmin) {
-      return { ok: false, error: 'Apenas o RH autorizado pode publicar vagas.' };
+    if (!firebaseUser || !canAccessRh) {
+      return { ok: false, error: 'Apenas empresas cadastradas ou RH autorizado podem publicar vagas.' };
     }
     if (payload.title.trim().length < 2 || payload.company.trim().length < 2) {
-      return { ok: false, error: 'Informe o título da vaga e a unidade.' };
+      return { ok: false, error: 'Informe o título da vaga e o nome da empresa.' };
     }
     if (payload.description.trim().length < 10) {
       return { ok: false, error: 'Descreva a vaga com pelo menos 10 caracteres.' };
     }
     try {
-      await createJobDoc(firebaseUser.uid, payload);
+      await createJobDoc(firebaseUser.uid, {
+        ...payload,
+        employerId: payload.employerId ?? activeEmployer?.id,
+        companyLogoUrl: payload.companyLogoUrl ?? activeEmployer?.logoUrl,
+        companyProfilePhotoUrl: payload.companyProfilePhotoUrl ?? activeEmployer?.profilePhotoUrl,
+      });
       return { ok: true };
     } catch {
       return { ok: false, error: 'Erro ao publicar vaga na nuvem.' };
@@ -927,11 +1025,15 @@ export default function App() {
       linkedJobId?: string;
     }
   ): Promise<{ ok: boolean; error?: string }> => {
-    if (!firebaseUser || !isAdmin) {
-      return { ok: false, error: 'Acesso restrito ao RH.' };
+    if (!firebaseUser || !canAccessRh) {
+      return { ok: false, error: 'Acesso restrito a empresas cadastradas.' };
     }
     try {
-      await saveEmployerResumeControlDoc(firebaseUser.uid, resumeId, patch);
+      await saveEmployerResumeControlDoc(firebaseUser.uid, resumeId, {
+        ...patch,
+        employerOwnerUid: firebaseUser.uid,
+        companyName: activeEmployer?.companyName,
+      });
       return { ok: true };
     } catch {
       return { ok: false, error: 'Erro ao atualizar controle do currículo.' };
@@ -944,8 +1046,8 @@ export default function App() {
     jobId: string;
     note?: string;
   }): Promise<{ ok: boolean; alreadyApplied?: boolean; error?: string }> => {
-    if (!firebaseUser || !isAdmin) {
-      return { ok: false, error: 'Acesso restrito ao RH.' };
+    if (!firebaseUser || !canAccessRh) {
+      return { ok: false, error: 'Acesso restrito a empresas cadastradas.' };
     }
     const resume = resumes.find((r) => r.id === payload.resumeId);
     const job = allJobs.find((j) => j.id === payload.jobId);
@@ -955,6 +1057,7 @@ export default function App() {
     try {
       const res = await inviteResumeToJobDoc(firebaseUser.uid, {
         employerId: payload.employerId,
+        employerOwnerUid: firebaseUser.uid,
         resume,
         job,
         note: payload.note,
@@ -970,8 +1073,8 @@ export default function App() {
     email: string;
     name: string;
   }): Promise<{ ok: boolean; error?: string }> => {
-    if (!firebaseUser || !isAdmin) {
-      return { ok: false, error: 'Apenas administradores autorizados podem incluir novos membros.' };
+    if (!firebaseUser || !portalRole.isSiteAdmin) {
+      return { ok: false, error: 'Apenas o administrador do site pode autorizar novos membros.' };
     }
     if (payload.uid.trim().length < 6 || payload.email.trim().length < 5 || payload.name.trim().length < 2) {
       return { ok: false, error: 'Preencha UID válido, e-mail Google e nome do recrutador.' };
@@ -980,11 +1083,12 @@ export default function App() {
       await grantAdminDoc(firebaseUser.uid, payload.uid, payload.email, payload.name);
       return { ok: true };
     } catch {
-      return { ok: false, error: 'Não foi possível autorizar o membro no RH.' };
+      return { ok: false, error: 'Não foi possível autorizar o membro administrativo.' };
     }
   };
 
   const handleRevokeAdmin = async (uid: string) => {
+    if (!portalRole.isSiteAdmin) return;
     await revokeAdminDoc(uid);
   };
 
@@ -1033,15 +1137,15 @@ export default function App() {
       title: string;
       message: string;
     }): Promise<{ ok: boolean; error?: string }> => {
-      if (!firebaseUser || !isAdmin) {
-        return { ok: false, error: 'Acesso restrito ao RH autorizado.' };
+      if (!firebaseUser || !canAccessRh) {
+        return { ok: false, error: 'Acesso restrito a empresas cadastradas ou RH.' };
       }
       const createdId = await sendTestNotificationDoc(firebaseUser.uid, payload);
       return createdId
         ? { ok: true }
         : { ok: false, error: 'Não foi possível registrar a notificação.' };
     },
-    [firebaseUser, isAdmin]
+    [firebaseUser, canAccessRh]
   );
 
   const handleSendManualWhatsappNotification = useCallback(
@@ -1054,15 +1158,15 @@ export default function App() {
       relatedJobId?: string;
       relatedApplicationId?: string;
     }): Promise<{ ok: boolean; error?: string }> => {
-      if (!firebaseUser || !isAdmin) {
-        return { ok: false, error: 'Acesso restrito ao RH autorizado.' };
+      if (!firebaseUser || !canAccessRh) {
+        return { ok: false, error: 'Acesso restrito a empresas cadastradas ou RH.' };
       }
       const createdId = await sendManualWhatsappNotification(payload);
       return createdId
         ? { ok: true }
         : { ok: false, error: 'Não foi possível disparar a mensagem via WhatsApp.' };
     },
-    [firebaseUser, isAdmin]
+    [firebaseUser, canAccessRh]
   );
 
 
@@ -1095,11 +1199,12 @@ export default function App() {
             onNavigate={(tab) => handleNavigate(tab)}
             onAuthEmployer={handleAuthEmployer}
             employers={employers}
+            publicCompanies={publicCompanies}
             companies={companies}
             onSelectCompany={handleSelectCompany}
             activeEmployer={activeEmployer}
             onSelectEmployer={(emp) => setActiveEmployer(emp)}
-            isAdmin={isAdmin}
+            isAdmin={canAccessRh}
             firebaseUser={firebaseUser}
             onOpenRhAccess={() => handleNavigate('rh-login')}
           />
@@ -1117,6 +1222,7 @@ export default function App() {
 
             <JobsBoard
               jobs={filteredPublicJobs}
+              publicCompanies={publicCompanies}
               totalPortalJobs={activePublicJobs.length}
               loading={loadingJobs}
               searchQuery={searchQuery}
@@ -1145,6 +1251,7 @@ export default function App() {
             <div className="border-t border-slate-200 bg-white">
               <SectorsAndCompanies
                 employers={employers}
+                publicCompanies={publicCompanies}
                 companies={companies}
                 firebaseUser={firebaseUser}
                 onSelectCompany={handleSelectCompany}
@@ -1194,6 +1301,7 @@ export default function App() {
         {activeTab === 'curriculos' && (
           <ResumeControlView
             candidate={candidate}
+            isAuthenticated={Boolean(firebaseUser)}
             resumes={resumes}
             onCreateResume={handleCreateResume}
             onUpdateResume={handleUpdateResume}
@@ -1207,7 +1315,7 @@ export default function App() {
           <RhAccessView
             firebaseUser={firebaseUser}
             authReady={authReady && !checkingAdmin}
-            isAdmin={isAdmin}
+            isAdmin={canAccessRh}
             onSignInGoogle={handleSwitchGoogleAccount}
             onSignOut={handleSignOutAll}
             onBackToPublic={() => handleNavigate('vagas')}
@@ -1220,9 +1328,10 @@ export default function App() {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
               <div className="h-48 bg-white border border-slate-200 rounded-xl animate-pulse" />
             </div>
-          ) : firebaseUser && isAdmin ? (
+          ) : firebaseUser && canAccessRh ? (
             <EmployerAreaView
               initialMode={employerInitialMode}
+              isSiteAdmin={portalRole.isSiteAdmin}
               activeEmployer={activeEmployer}
               employers={employers}
               companiesDirectory={companies}
@@ -1249,15 +1358,15 @@ export default function App() {
               onFilterByCompanyPublic={handleSelectCompany}
               onFilterByCityPublic={handleSelectCity}
               adminUsers={adminUsers}
-              onGrantAdmin={handleGrantAdmin}
-              onRevokeAdmin={handleRevokeAdmin}
+              onGrantAdmin={portalRole.isSiteAdmin ? handleGrantAdmin : undefined}
+              onRevokeAdmin={portalRole.isSiteAdmin ? handleRevokeAdmin : undefined}
               onSendManualWhatsappNotification={handleSendManualWhatsappNotification}
             />
           ) : (
             <RhAccessView
               firebaseUser={firebaseUser}
               authReady={authReady && !checkingAdmin}
-              isAdmin={isAdmin}
+              isAdmin={canAccessRh}
               onSignInGoogle={handleSwitchGoogleAccount}
               onSignOut={handleSignOutAll}
               onBackToPublic={() => handleNavigate('vagas')}

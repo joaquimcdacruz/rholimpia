@@ -193,6 +193,14 @@ export function getJobStatusMeta(status: JobStatus): {
           'bg-amber-50/25 border-amber-200 border-t-2 border-t-amber-500 hover:border-amber-300',
         rowClass: 'bg-amber-50/20 hover:bg-amber-50/40',
       };
+    case 'Preenchida':
+      return {
+        label: 'Preenchida',
+        textClass: 'text-indigo-700 font-semibold',
+        cardClass:
+          'bg-indigo-50/25 border-indigo-200 border-t-2 border-t-indigo-600 hover:border-indigo-300',
+        rowClass: 'bg-indigo-50/20 hover:bg-indigo-50/40',
+      };
     case 'Encerrada':
       return {
         label: 'Concluída',

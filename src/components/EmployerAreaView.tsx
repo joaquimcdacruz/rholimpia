@@ -3,12 +3,14 @@ import {
   Bell,
   Briefcase,
   Building2,
+  Camera,
   CheckCheck,
   CheckCircle2,
   Columns3,
   Download,
   FileText,
   Globe,
+  ImagePlus,
   LayoutGrid,
   List,
   LogIn,
@@ -25,6 +27,7 @@ import {
   ShieldCheck,
   Star,
   Trash2,
+  UserCheck,
   UserPlus,
   Users,
   X,
@@ -32,6 +35,7 @@ import {
 import { IQUEGAMI_BRAND, IQUEGAMI_STORES, PORTAL_BRAND, getCompanyLogo } from '../data/iquegamiStores';
 import type { AdminUserRecord } from '../services/firestoreData';
 import { fetchNotificationChannelStatus } from '../services/notificationsClient';
+import { compressImageFile } from '../utils/imageUpload';
 import type {
   Application,
   ApplicationStatus,
@@ -99,6 +103,7 @@ interface EmployerAreaViewProps {
     message: string;
   }) => Promise<{ ok: boolean; error?: string }>;
   onSelectEmployer: (employer: EmployerAccount) => void;
+  isSiteAdmin?: boolean;
   onAuthEmployer: (payload: {
     companyName: string;
     cnpj?: string;
@@ -107,6 +112,9 @@ interface EmployerAreaViewProps {
     contactName?: string;
     contactEmail: string;
     contactPhone?: string;
+    description?: string;
+    logoUrl?: string;
+    profilePhotoUrl?: string;
   }) => Promise<{ ok: boolean; error?: string }>;
   onUpdateEmployer: (
     id: string,
@@ -130,6 +138,9 @@ interface EmployerAreaViewProps {
     requirements: string[];
     responsibilities: string[];
     planTier: JobPlanTier;
+    employerId?: string;
+    companyLogoUrl?: string;
+    companyProfilePhotoUrl?: string;
   }) => Promise<{ ok: boolean; error?: string }>;
   onUpdateJobStatus: (jobId: string, status: JobStatus) => Promise<void>;
   onDeleteJob: (jobId: string) => Promise<void>;
@@ -198,6 +209,7 @@ export function EmployerAreaView({
   onMarkAllNotificationsRead,
   onDeleteNotification,
   onSendTestNotification,
+  isSiteAdmin = false,
   onSelectEmployer,
   onAuthEmployer,
   onUpdateEmployer,
@@ -222,10 +234,12 @@ export function EmployerAreaView({
   const [newAdminName, setNewAdminName] = useState('');
   const [savingAdmin, setSavingAdmin] = useState(false);
   const [adminMsg, setAdminMsg] = useState<string | null>(null);
-  const [scopeFilter, setScopeFilter] = useState<'company' | 'all'>('all');
+  const [scopeFilter, setScopeFilter] = useState<'company' | 'all'>(isSiteAdmin ? 'all' : 'company');
   const [selectedJobIdForAts, setSelectedJobIdForAts] = useState<string>('all');
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
   const [savingAppId, setSavingAppId] = useState<string | null>(null);
+  const [confirmDeleteJob, setConfirmDeleteJob] = useState<Job | null>(null);
+  const [deletingJob, setDeletingJob] = useState(false);
 
   // WhatsApp manual notification modal states
   const [whatsappModalOpen, setWhatsappModalOpen] = useState(false);
@@ -247,15 +261,16 @@ export function EmployerAreaView({
   const getWhatsappTemplateText = (type: string, name: string, jobTitle: string) => {
     const candidateShortName = name.split(' ')[0] || name;
     const vacancy = jobTitle || 'vaga em aberto';
+    const companyDisplay = activeEmployer?.companyName || PORTAL_BRAND.name;
     switch (type) {
       case 'entrevista':
-        return `Olá ${candidateShortName}, aqui é do RH do Iquegami Supermercados. Convidamos você para uma entrevista referente à vaga de ${vacancy}. Por favor, confirme sua disponibilidade e melhor horário.`;
+        return `Olá ${candidateShortName}, aqui é do RH de ${companyDisplay}. Convidamos você para uma entrevista referente à vaga de ${vacancy}. Por favor, confirme sua disponibilidade e melhor horário.`;
       case 'triagem':
-        return `Olá ${candidateShortName}, seu currículo foi pré-selecionado na triagem do Iquegami Supermercados para a vaga de ${vacancy}. Entraremos em contato com os próximos passos do processo!`;
+        return `Olá ${candidateShortName}, seu currículo foi pré-selecionado na triagem de ${companyDisplay} para a vaga de ${vacancy}. Entraremos em contato com os próximos passos do processo!`;
       case 'teste':
-        return `Olá ${candidateShortName}, convidamos você para realizar um teste prático referente à sua candidatura para ${vacancy} no Iquegami Supermercados.`;
+        return `Olá ${candidateShortName}, convidamos você para realizar um teste prático referente à sua candidatura para ${vacancy} em ${companyDisplay}.`;
       case 'proposta':
-        return `Olá ${candidateShortName}, temos uma excelente notícia! Aprovamos seu processo no Iquegami Supermercados para a vaga de ${vacancy}. Seguem orientações para contratação.`;
+        return `Olá ${candidateShortName}, temos uma excelente notícia! Aprovamos seu processo em ${companyDisplay} para a vaga de ${vacancy}. Seguem orientações para contratação.`;
       default:
         return whatsappCustomMessage;
     }
@@ -289,7 +304,8 @@ export function EmployerAreaView({
       whatsappTarget.candidateName,
       whatsappTarget.jobTitle || ''
     );
-    const title = `WhatsApp do RH - Iquegami (${whatsappTemplateType.toUpperCase()})`;
+    const companyDisplay = activeEmployer?.companyName || PORTAL_BRAND.name;
+    const title = `WhatsApp do RH - ${companyDisplay} (${whatsappTemplateType.toUpperCase()})`;
     const res = await onSendManualWhatsappNotification({
       candidateId: whatsappTarget.candidateId,
       candidateName: whatsappTarget.candidateName,
@@ -356,6 +372,10 @@ export function EmployerAreaView({
   const [profContactEmail, setProfContactEmail] = useState('');
   const [profContactPhone, setProfContactPhone] = useState('');
   const [profDesc, setProfDesc] = useState('');
+  const [profLogoUrl, setProfLogoUrl] = useState('');
+  const [profProfilePhotoUrl, setProfProfilePhotoUrl] = useState('');
+  const [uploadingProfImage, setUploadingProfImage] = useState<'logo' | 'profile' | null>(null);
+  const [profUploadError, setProfUploadError] = useState<string | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileMsg, setProfileMsg] = useState<string | null>(null);
 
@@ -363,8 +383,8 @@ export function EmployerAreaView({
   const [selectedStoreNumber, setSelectedStoreNumber] = useState<string>('');
   const [storeDirectorySearch, setStoreDirectorySearch] = useState('');
   const [title, setTitle] = useState('');
-  const [company, setCompany] = useState<string>(IQUEGAMI_BRAND.name);
-  const [companySector, setCompanySector] = useState('Supermercados e Varejo Alimentício');
+  const [company, setCompany] = useState<string>(activeEmployer?.companyName || PORTAL_BRAND.name);
+  const [companySector, setCompanySector] = useState(activeEmployer?.sector || 'Comércio e Serviços');
   const [city, setCity] = useState('Olímpia');
   const [neighborhood, setNeighborhood] = useState('Centro');
   const [category, setCategory] = useState<JobCategory>('Frente de Caixa');
@@ -389,12 +409,12 @@ export function EmployerAreaView({
   const [channelStatus, setChannelStatus] = useState<NotificationChannelStatusInfo | null>(null);
   const [notifScopeFilter, setNotifScopeFilter] = useState<'all' | 'rh' | 'candidate'>('all');
   const [testTargetRole, setTestTargetRole] = useState<'rh' | 'candidate'>('rh');
-  const [testName, setTestName] = useState('Equipe RH Iquegami');
+  const [testName, setTestName] = useState('Equipe RH');
   const [testEmail, setTestEmail] = useState('');
   const [testPhone, setTestPhone] = useState('');
   const [testTitle, setTestTitle] = useState('Teste de notificação em tempo real');
   const [testMessage, setTestMessage] = useState(
-    'Confirmação automática de envio em tempo real por WhatsApp e E-mail no Portal Iquegami.'
+    'Confirmação automática de envio em tempo real por WhatsApp e E-mail no Portal RH Olímpia.'
   );
   const [sendingTest, setSendingTest] = useState(false);
   const [testFeedback, setTestFeedback] = useState<{
@@ -402,9 +422,24 @@ export function EmployerAreaView({
     text: string;
   } | null>(null);
 
+  const isIquegamiContext =
+    isSiteAdmin || Boolean(activeEmployer?.companyName.toLowerCase().includes('iquegami'));
+
   useEffect(() => {
     setSubTab(initialMode);
   }, [initialMode]);
+
+  useEffect(() => {
+    if (!isSiteAdmin) {
+      setScopeFilter('company');
+    }
+  }, [isSiteAdmin]);
+
+  useEffect(() => {
+    if (subTab === 'diretorio' && !isIquegamiContext) {
+      setSubTab('curriculos');
+    }
+  }, [subTab, isIquegamiContext]);
 
   useEffect(() => {
     if (subTab === 'notificacoes') {
@@ -425,11 +460,14 @@ export function EmployerAreaView({
       setProfContactEmail(activeEmployer.contactEmail);
       setProfContactPhone(activeEmployer.contactPhone);
       setProfDesc(activeEmployer.description);
+      setProfLogoUrl(activeEmployer.logoUrl || '');
+      setProfProfilePhotoUrl(activeEmployer.profilePhotoUrl || '');
 
-      setCompany(activeEmployer.companyName || IQUEGAMI_BRAND.name);
-      setCompanySector(activeEmployer.sector || 'Supermercados e Varejo Alimentício');
+      setCompany(activeEmployer.companyName || PORTAL_BRAND.name);
+      setCompanySector(activeEmployer.sector || 'Comércio e Serviços');
       setCity(activeEmployer.city || 'Olímpia');
       setNeighborhood(activeEmployer.neighborhood || 'Centro');
+      setTestName(`Equipe RH — ${activeEmployer.companyName}`);
     }
   }, [activeEmployer]);
 
@@ -517,13 +555,16 @@ export function EmployerAreaView({
   }, [activeResume?.id, activeResumeControl?.note, activeResumeControl?.linkedJobId]);
 
   const visibleJobs = useMemo(() => {
-    if (scopeFilter === 'company' && activeEmployer) {
+    if ((!isSiteAdmin || scopeFilter === 'company') && activeEmployer) {
       return jobs.filter(
-        (j) => j.company.toLowerCase() === activeEmployer.companyName.toLowerCase()
+        (j) =>
+          (j.employerId && j.employerId === activeEmployer.id) ||
+          j.createdByUid === activeEmployer.createdByUid ||
+          j.company.toLowerCase() === activeEmployer.companyName.toLowerCase()
       );
     }
     return jobs;
-  }, [jobs, scopeFilter, activeEmployer]);
+  }, [jobs, scopeFilter, activeEmployer, isSiteAdmin]);
 
   const filteredManageJobs = useMemo(() => {
     return visibleJobs.filter((job) => {
@@ -578,6 +619,7 @@ export function EmployerAreaView({
       all: visibleJobs.length,
       Ativa: visibleJobs.filter((j) => j.status === 'Ativa').length,
       Pausada: visibleJobs.filter((j) => j.status === 'Pausada').length,
+      Preenchida: visibleJobs.filter((j) => j.status === 'Preenchida').length,
       Encerrada: visibleJobs.filter((j) => j.status === 'Encerrada').length,
     }),
     [visibleJobs]
@@ -640,6 +682,33 @@ export function EmployerAreaView({
     }
   };
 
+  const handleProfileImageUpload = async (file: File | undefined, kind: 'logo' | 'profile') => {
+    if (!file) return;
+    setProfUploadError(null);
+    setUploadingProfImage(kind);
+    try {
+      const result = await compressImageFile(file, {
+        maxDimension: kind === 'logo' ? 320 : 480,
+        preferPng: kind === 'logo',
+      });
+      if (!result.ok) {
+        setProfUploadError(result.error);
+        return;
+      }
+      if (kind === 'logo') {
+        setProfLogoUrl(result.dataUrl);
+      } else {
+        setProfProfilePhotoUrl(result.dataUrl);
+      }
+    } catch (err) {
+      setProfUploadError(
+        err instanceof Error ? err.message : 'Não foi possível processar a imagem enviada.'
+      );
+    } finally {
+      setUploadingProfImage(null);
+    }
+  };
+
   const handleSaveCompanyProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeEmployer) return;
@@ -655,10 +724,12 @@ export function EmployerAreaView({
       contactEmail: profContactEmail,
       contactPhone: profContactPhone,
       description: profDesc,
+      logoUrl: profLogoUrl,
+      profilePhotoUrl: profProfilePhotoUrl,
     });
     setSavingProfile(false);
     setProfileMsg(
-      res.ok ? 'Dados corporativos atualizados com sucesso.' : res.error || 'Erro ao salvar.'
+      res.ok ? 'Dados e imagens da empresa atualizados com sucesso.' : res.error || 'Erro ao salvar.'
     );
   };
 
@@ -812,13 +883,16 @@ export function EmployerAreaView({
       requirements,
       responsibilities,
       planTier,
+      employerId: activeEmployer?.id,
+      companyLogoUrl: activeEmployer?.logoUrl || undefined,
+      companyProfilePhotoUrl: activeEmployer?.profilePhotoUrl || undefined,
     });
 
     setPosting(false);
     if (res.ok) {
       setPostFeedback({
         type: 'success',
-        message: 'Vaga publicada com sucesso no mural Iquegami Supermercados.',
+        message: `Vaga publicada com sucesso para ${company || activeEmployer?.companyName || PORTAL_BRAND.name}.`,
       });
       setTitle('');
       setDescription('');
@@ -874,15 +948,19 @@ export function EmployerAreaView({
     },
     {
       id: 'perfil',
-      label: 'Perfil da Unidade',
+      label: 'Perfil e Logo',
       icon: Building2,
     },
-    {
-      id: 'diretorio',
-      label: 'Unidades da Rede',
-      count: IQUEGAMI_STORES.length,
-      icon: Globe,
-    },
+    ...(isIquegamiContext
+      ? [
+          {
+            id: 'diretorio' as const,
+            label: 'Unidades da Rede',
+            count: IQUEGAMI_STORES.length,
+            icon: Globe,
+          },
+        ]
+      : []),
   ];
 
   const renderResumeDossier = (resume: ResumeRecord) => {
@@ -1256,29 +1334,40 @@ export function EmployerAreaView({
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-7">
       {/* Top Employer Context Bar */}
       <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5 print:hidden">
-        <div className="space-y-1">
-          <div className="flex items-center gap-3">
-            {activeEmployer && getCompanyLogo(activeEmployer.companyName) && (
-              <img
-                src={getCompanyLogo(activeEmployer.companyName) || ''}
-                alt={activeEmployer.companyName}
-                className="h-7 w-auto object-contain"
-              />
-            )}
+        <div className="flex items-start gap-4">
+          {activeEmployer && (activeEmployer.profilePhotoUrl || activeEmployer.logoUrl || getCompanyLogo(activeEmployer.companyName)) && (
+            <div className="flex items-center gap-2.5 shrink-0 pt-0.5">
+              {activeEmployer.profilePhotoUrl && (
+                <img
+                  src={activeEmployer.profilePhotoUrl}
+                  alt={`Foto de perfil de ${activeEmployer.companyName}`}
+                  className="w-12 h-12 rounded-full object-cover border border-slate-200 shadow-xs"
+                />
+              )}
+              {(activeEmployer.logoUrl || getCompanyLogo(activeEmployer.companyName)) && (
+                <img
+                  src={activeEmployer.logoUrl || getCompanyLogo(activeEmployer.companyName) || ''}
+                  alt={`Logo de ${activeEmployer.companyName}`}
+                  className="h-9 max-w-[110px] w-auto object-contain rounded-lg border border-slate-100 bg-slate-50 px-2 py-1"
+                />
+              )}
+            </div>
+          )}
+          <div className="space-y-1">
             <p className="text-xs font-semibold text-teal-700">
-              Área RH · {PORTAL_BRAND.name}
+              {isSiteAdmin ? `Administração Geral · ${PORTAL_BRAND.name}` : `Área da Empresa · ${PORTAL_BRAND.name}`}
+            </p>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+              {activeEmployer
+                ? activeEmployer.companyName
+                : `Portal de Seleção ${PORTAL_BRAND.name}`}
+            </h1>
+            <p className="text-sm text-slate-600">
+              {activeEmployer
+                ? `${activeEmployer.cnpj ? `CNPJ ${activeEmployer.cnpj} · ` : ''}${activeEmployer.sector} · ${activeEmployer.city}, SP`
+                : 'Gerencie suas vagas, triagem de candidatos no Kanban e banco completo de currículos.'}
             </p>
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-            {activeEmployer
-              ? activeEmployer.companyName
-              : `Portal de Seleção ${PORTAL_BRAND.name}`}
-          </h1>
-          <p className="text-sm text-slate-600">
-            {activeEmployer
-              ? `${activeEmployer.cnpj ? `CNPJ ${activeEmployer.cnpj} · ` : ''}${activeEmployer.sector} · ${activeEmployer.city}, SP`
-              : 'Gerencie suas vagas, triagem de candidatos no Kanban e banco completo de currículos.'}
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -1300,14 +1389,14 @@ export function EmployerAreaView({
           >
             Anunciar Nova Vaga
           </button>
-          {activeEmployer && (
+          {activeEmployer && isSiteAdmin && (
             <button
               type="button"
               onClick={() => setShowAuthBox((prev) => !prev)}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <LogIn className="w-4 h-4" aria-hidden="true" />
-              <span>{showAuthBox ? 'Fechar acesso' : 'Trocar / Cadastrar Unidade RH'}</span>
+              <span>{showAuthBox ? 'Fechar seleção' : 'Alternar Empresa'}</span>
             </button>
           )}
         </div>
@@ -1423,14 +1512,14 @@ export function EmployerAreaView({
           </p>
         </div>
         <div>
-          <p className="text-xs text-slate-500">Vagas em aberto / concluídas</p>
+          <p className="text-xs text-slate-500">Vagas ativas / preenchidas</p>
           <div className="flex items-baseline gap-2 mt-1">
             <p className="font-mono text-2xl font-semibold text-emerald-700 tabular-nums">
-              {stats?.activeJobs ?? activePortalJobs.length}
+              {jobStatusCounts.Ativa}
             </p>
-            <span className="text-xs font-semibold text-rose-700 font-mono tabular-nums">
-              / {jobStatusCounts.Encerrada}{' '}
-              {jobStatusCounts.Encerrada === 1 ? 'concluída' : 'concluídas'}
+            <span className="text-xs font-semibold text-indigo-700 font-mono tabular-nums">
+              / {jobStatusCounts.Preenchida}{' '}
+              {jobStatusCounts.Preenchida === 1 ? 'preenchida' : 'preenchidas'}
             </span>
           </div>
         </div>
@@ -2022,7 +2111,7 @@ export function EmployerAreaView({
                       <h2 className="font-display text-base font-bold text-slate-900">
                         Vagas gerenciadas ({filteredManageJobs.length})
                       </h2>
-                      {activeEmployer && (
+                      {activeEmployer && isSiteAdmin && (
                         <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg text-xs">
                           <button
                             type="button"
@@ -2044,7 +2133,7 @@ export function EmployerAreaView({
                                 : 'text-slate-600'
                             }`}
                           >
-                            Só desta unidade
+                            Só desta empresa
                           </button>
                         </div>
                       )}
@@ -2124,6 +2213,14 @@ export function EmployerAreaView({
                                 'border-amber-200 bg-amber-50/60 text-amber-800 hover:bg-amber-100/70',
                             },
                             {
+                              id: 'Preenchida' as const,
+                              label: 'Preenchidas',
+                              count: jobStatusCounts.Preenchida,
+                              activeCls: 'border-indigo-700 bg-indigo-700 text-white',
+                              idleCls:
+                                'border-indigo-200 bg-indigo-50/60 text-indigo-800 hover:bg-indigo-100/70',
+                            },
+                            {
                               id: 'Encerrada' as const,
                               label: 'Concluídas',
                               count: jobStatusCounts.Encerrada,
@@ -2175,6 +2272,7 @@ export function EmployerAreaView({
                           <option value="Todas">Status: Todos</option>
                           <option value="Ativa">Em aberto</option>
                           <option value="Pausada">Pausadas</option>
+                          <option value="Preenchida">Preenchidas</option>
                           <option value="Encerrada">Concluídas</option>
                         </select>
                       </div>
@@ -2230,18 +2328,20 @@ export function EmployerAreaView({
                               <span className="text-[11px] font-semibold text-blue-800">
                                 {job.category}
                               </span>
-                              <span
-                                className={`inline-flex items-center gap-1 text-xs ${statusMeta.textClass}`}
-                              >
-                                {job.status === 'Ativa' ? (
-                                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                                ) : job.status === 'Pausada' ? (
-                                  <Pause className="w-3.5 h-3.5" aria-hidden="true" />
-                                ) : (
-                                  <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                                )}
-                                <span>{statusMeta.label}</span>
-                              </span>
+                                <span
+                                  className={`inline-flex items-center gap-1 text-xs ${statusMeta.textClass}`}
+                                >
+                                  {job.status === 'Ativa' ? (
+                                    <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                  ) : job.status === 'Pausada' ? (
+                                    <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                                  ) : job.status === 'Preenchida' ? (
+                                    <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                                  ) : (
+                                    <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                                  )}
+                                  <span>{statusMeta.label}</span>
+                                </span>
                             </div>
                             <h3 className="font-display text-base font-bold text-slate-900 leading-snug">
                               {job.title}
@@ -2294,12 +2394,27 @@ export function EmployerAreaView({
                                   onClick={() => onUpdateJobStatus(job.id, 'Ativa')}
                                   className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border border-emerald-200 rounded-md bg-white hover:bg-emerald-50 text-emerald-700 cursor-pointer"
                                 >
-                                  {job.status === 'Encerrada' ? (
+                                  {job.status === 'Encerrada' || job.status === 'Preenchida' ? (
                                     <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                                   ) : (
                                     <Play className="w-3.5 h-3.5" aria-hidden="true" />
                                   )}
-                                  <span>{job.status === 'Encerrada' ? 'Reabrir' : 'Ativar'}</span>
+                                  <span>
+                                    {job.status === 'Encerrada' || job.status === 'Preenchida'
+                                      ? 'Reabrir'
+                                      : 'Ativar'}
+                                  </span>
+                                </button>
+                              )}
+
+                              {job.status !== 'Preenchida' && (
+                                <button
+                                  type="button"
+                                  onClick={() => onUpdateJobStatus(job.id, 'Preenchida')}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border border-indigo-200 rounded-md bg-white hover:bg-indigo-50 text-indigo-700 cursor-pointer"
+                                >
+                                  <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <span>Preenchida</span>
                                 </button>
                               )}
 
@@ -2316,11 +2431,12 @@ export function EmployerAreaView({
 
                               <button
                                 type="button"
-                                onClick={() => onDeleteJob(job.id)}
+                                onClick={() => setConfirmDeleteJob(job)}
                                 aria-label={`Excluir vaga ${job.title}`}
-                                className="p-1.5 text-slate-400 hover:text-red-700 rounded-md cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-slate-200 rounded-md bg-white text-slate-500 hover:text-red-700 hover:border-red-200 hover:bg-red-50 cursor-pointer"
                               >
-                                <Trash2 className="w-4 h-4" />
+                                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>Excluir</span>
                               </button>
                             </div>
                           </div>
@@ -2365,6 +2481,8 @@ export function EmployerAreaView({
                                     <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                                   ) : job.status === 'Pausada' ? (
                                     <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                                  ) : job.status === 'Preenchida' ? (
+                                    <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
                                   ) : (
                                     <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
                                   )}
@@ -2404,12 +2522,27 @@ export function EmployerAreaView({
                                       onClick={() => onUpdateJobStatus(job.id, 'Ativa')}
                                       className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border border-emerald-200 rounded-md bg-white hover:bg-emerald-50 text-emerald-700 cursor-pointer"
                                     >
-                                      {job.status === 'Encerrada' ? (
+                                      {job.status === 'Encerrada' || job.status === 'Preenchida' ? (
                                         <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                                       ) : (
                                         <Play className="w-3.5 h-3.5" aria-hidden="true" />
                                       )}
-                                      <span>{job.status === 'Encerrada' ? 'Reabrir' : 'Ativar'}</span>
+                                      <span>
+                                        {job.status === 'Encerrada' || job.status === 'Preenchida'
+                                          ? 'Reabrir'
+                                          : 'Ativar'}
+                                      </span>
+                                    </button>
+                                  )}
+
+                                  {job.status !== 'Preenchida' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onUpdateJobStatus(job.id, 'Preenchida')}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border border-indigo-200 rounded-md bg-white hover:bg-indigo-50 text-indigo-700 cursor-pointer"
+                                    >
+                                      <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                                      <span>Preenchida</span>
                                     </button>
                                   )}
 
@@ -2426,7 +2559,7 @@ export function EmployerAreaView({
 
                                   <button
                                     type="button"
-                                    onClick={() => onDeleteJob(job.id)}
+                                    onClick={() => setConfirmDeleteJob(job)}
                                     aria-label={`Excluir vaga ${job.title}`}
                                     className="p-1.5 text-slate-400 hover:text-red-700 rounded-md cursor-pointer"
                                   >
@@ -2601,10 +2734,10 @@ export function EmployerAreaView({
             >
               <div className="pb-4 border-b border-slate-200">
                 <h2 className="font-display text-xl font-bold text-slate-900">
-                  Publicar Nova Oportunidade Iquegami
+                  Publicar Nova Oportunidade
                 </h2>
                 <p className="text-sm text-slate-600 mt-1">
-                  Selecione a loja de destino e publique imediatamente no mural oficial.
+                  Preencha os detalhes da vaga para publicar imediatamente no mural do portal.
                 </p>
               </div>
 
@@ -2635,32 +2768,34 @@ export function EmployerAreaView({
                 </div>
               )}
 
-              <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Preenchimento rápido por Unidade / Loja Iquegami (opcional)
-                </label>
-                <select
-                  value={selectedStoreNumber}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setSelectedStoreNumber(val);
-                    const store = IQUEGAMI_STORES.find((s) => String(s.number) === val);
-                    if (store) {
-                      setCompany(IQUEGAMI_BRAND.name);
-                      setCity(store.city);
-                      setNeighborhood(`Loja ${store.number} · ${store.neighborhood}`);
-                    }
-                  }}
-                  className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600 cursor-pointer"
-                >
-                  <option value="">Selecionar uma das 23 lojas ou preencher manualmente...</option>
-                  {IQUEGAMI_STORES.map((store) => (
-                    <option key={store.number} value={String(store.number)}>
-                      {store.name} — {store.neighborhood} ({store.address})
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {isIquegamiContext && (
+                <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Preenchimento rápido por Unidade / Loja Iquegami (opcional)
+                  </label>
+                  <select
+                    value={selectedStoreNumber}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSelectedStoreNumber(val);
+                      const store = IQUEGAMI_STORES.find((s) => String(s.number) === val);
+                      if (store) {
+                        setCompany(IQUEGAMI_BRAND.name);
+                        setCity(store.city);
+                        setNeighborhood(`Loja ${store.number} · ${store.neighborhood}`);
+                      }
+                    }}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600 cursor-pointer"
+                  >
+                    <option value="">Selecionar uma das 23 lojas ou preencher manualmente...</option>
+                    {IQUEGAMI_STORES.map((store) => (
+                      <option key={store.number} value={String(store.number)}>
+                        {store.name} — {store.neighborhood} ({store.address})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -3104,12 +3239,16 @@ export function EmployerAreaView({
                     Histórico em Tempo Real ({filteredEmployerNotifications.length})
                   </h3>
                   <div className="inline-flex items-center p-0.5 bg-slate-100 border border-slate-200 rounded-lg">
-                    {(
-                      [
-                        { id: 'all', label: 'Todas' },
-                        { id: 'rh', label: 'Para o RH' },
-                        { id: 'candidate', label: 'Para Candidatos' },
-                      ] as const
+                    {(isSiteAdmin
+                      ? ([
+                          { id: 'all', label: 'Todas' },
+                          { id: 'rh', label: 'Para o RH' },
+                          { id: 'candidate', label: 'Para Candidatos' },
+                        ] as const)
+                      : ([
+                          { id: 'all', label: 'Todas' },
+                          { id: 'rh', label: 'Para a Empresa' },
+                        ] as const)
                     ).map((opt) => (
                       <button
                         key={opt.id}
@@ -3264,6 +3403,121 @@ export function EmployerAreaView({
                       <span>{profileMsg}</span>
                     </div>
                   )}
+
+                  {profUploadError && (
+                    <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-800">
+                      {profUploadError}
+                    </div>
+                  )}
+
+                  {/* Company Logo & Profile Photo Section */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 border border-slate-200 rounded-xl p-4">
+                    <div className="space-y-2.5">
+                      <div>
+                        <p className="text-xs font-bold text-slate-900">Logo da Empresa</p>
+                        <p className="text-[11px] text-slate-500">
+                          Exibida nos cards de vagas e na vitrine de empresas parceiras.
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <div className="w-16 h-16 rounded-xl border border-slate-200 bg-white flex items-center justify-center overflow-hidden shrink-0">
+                          {profLogoUrl ? (
+                            <img
+                              src={profLogoUrl}
+                              alt="Logo da empresa"
+                              className="w-full h-full object-contain p-1.5"
+                            />
+                          ) : (
+                            <ImagePlus className="w-5 h-5 text-slate-400" aria-hidden="true" />
+                          )}
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg cursor-pointer">
+                            <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>
+                              {uploadingProfImage === 'logo'
+                                ? 'Enviando...'
+                                : profLogoUrl
+                                  ? 'Trocar logo'
+                                  : 'Enviar logo'}
+                            </span>
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp,image/gif"
+                              className="sr-only"
+                              disabled={uploadingProfImage !== null}
+                              onChange={(e) => {
+                                void handleProfileImageUpload(e.target.files?.[0], 'logo');
+                                e.target.value = '';
+                              }}
+                            />
+                          </label>
+                          {profLogoUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setProfLogoUrl('')}
+                              className="px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 border border-red-200 rounded-lg cursor-pointer"
+                            >
+                              Remover
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      <div>
+                        <p className="text-xs font-bold text-slate-900">Foto de Perfil da Empresa</p>
+                        <p className="text-[11px] text-slate-500">
+                          Imagem do perfil institucional exibida no cabeçalho e anúncios.
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <div className="w-16 h-16 rounded-full border border-slate-200 bg-white flex items-center justify-center overflow-hidden shrink-0">
+                          {profProfilePhotoUrl ? (
+                            <img
+                              src={profProfilePhotoUrl}
+                              alt="Foto de perfil da empresa"
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <Camera className="w-5 h-5 text-slate-400" aria-hidden="true" />
+                          )}
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg cursor-pointer">
+                            <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>
+                              {uploadingProfImage === 'profile'
+                                ? 'Enviando...'
+                                : profProfilePhotoUrl
+                                  ? 'Trocar foto'
+                                  : 'Enviar foto'}
+                            </span>
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp,image/gif"
+                              className="sr-only"
+                              disabled={uploadingProfImage !== null}
+                              onChange={(e) => {
+                                void handleProfileImageUpload(e.target.files?.[0], 'profile');
+                                e.target.value = '';
+                              }}
+                            />
+                          </label>
+                          {profProfilePhotoUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setProfProfilePhotoUrl('')}
+                              className="px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 border border-red-200 rounded-lg cursor-pointer"
+                            >
+                              Remover
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
@@ -3717,6 +3971,80 @@ export function EmployerAreaView({
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>{sendingWhatsapp ? 'Enviando...' : 'Enviar WhatsApp'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {confirmDeleteJob && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-delete-job-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+        >
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-red-100 text-red-700 flex items-center justify-center shrink-0">
+                  <Trash2 className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <div>
+                  <h3
+                    id="confirm-delete-job-title"
+                    className="font-display text-base font-bold text-slate-900"
+                  >
+                    Excluir Vaga
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">{confirmDeleteJob.company}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={deletingJob}
+                onClick={() => setConfirmDeleteJob(null)}
+                aria-label="Fechar confirmação"
+                className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-sm text-slate-700 leading-relaxed">
+              Tem certeza que deseja excluir permanentemente a vaga{' '}
+              <strong className="text-slate-900">{confirmDeleteJob.title}</strong>? Caso queira
+              apenas encerrar novas candidaturas mantendo o histórico, você pode marcá-la como{' '}
+              <strong className="text-indigo-700">Preenchida</strong>.
+            </p>
+
+            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                disabled={deletingJob}
+                onClick={() => setConfirmDeleteJob(null)}
+                className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={deletingJob}
+                onClick={async () => {
+                  setDeletingJob(true);
+                  try {
+                    await onDeleteJob(confirmDeleteJob.id);
+                    if (selectedJobIdForAts === confirmDeleteJob.id) {
+                      setSelectedJobIdForAts('all');
+                    }
+                    setConfirmDeleteJob(null);
+                  } finally {
+                    setDeletingJob(false);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 disabled:opacity-60 rounded-xl cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{deletingJob ? 'Excluindo...' : 'Confirmar exclusão'}</span>
               </button>
             </div>
           </div>

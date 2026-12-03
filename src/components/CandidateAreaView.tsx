@@ -297,7 +297,7 @@ export function CandidateAreaView({
         </div>
       </div>
 
-      {/* Resume Onboarding Prompt if logged in and 0 resumes */}
+      {/* Resume Onboarding or Quick Edit Prompt */}
       {candidate && resumesCount === 0 && (
         <div className="bg-blue-50 border border-blue-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
@@ -305,8 +305,8 @@ export function CandidateAreaView({
               Complete seu cadastro criando seu currículo digital
             </h2>
             <p className="text-xs text-slate-600">
-              Com um currículo público no portal, a equipe de RH das 23 lojas do Iquegami
-              Supermercados pode encontrar seu perfil diretamente e convidá-lo para entrevistas.
+              Com um currículo público no portal, as empresas cadastradas em Olímpia e região
+              podem encontrar seu perfil diretamente e convidá-lo para entrevistas.
             </p>
           </div>
           <button
@@ -315,6 +315,28 @@ export function CandidateAreaView({
             className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
           >
             Criar meu currículo
+          </button>
+        </div>
+      )}
+
+      {candidate && resumesCount > 0 && (
+        <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <h2 className="font-display text-sm font-bold text-slate-900">
+              Seu currículo digital está ativo ({resumesCount}{' '}
+              {resumesCount === 1 ? 'versão salva' : 'versões salvas'})
+            </h2>
+            <p className="text-xs text-slate-600">
+              Você pode atualizar seus dados, experiências, telefone ou visibilidade a qualquer
+              momento.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenResumeControl}
+            className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            Editar meu currículo
           </button>
         </div>
       )}
@@ -708,8 +730,8 @@ export function CandidateAreaView({
                 Dados da Conta e Alertas de Vagas
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Controle suas informações de contato e os departamentos do Iquegami Supermercados de
-                seu interesse nas 12 cidades atendidas.
+                Controle suas informações de contato e os setores de seu interesse para vagas nas
+                empresas da região.
               </p>
             </div>
 

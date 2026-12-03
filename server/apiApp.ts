@@ -367,7 +367,7 @@ export function createApiApp(): express.Express {
 
   app.patch('/api/jobs/:id', requireRhAuth, (req, res) => {
     const body = req.body ?? {};
-    const validStatuses: JobStatus[] = ['Ativa', 'Pausada', 'Encerrada'];
+    const validStatuses: JobStatus[] = ['Ativa', 'Pausada', 'Preenchida', 'Encerrada'];
     if (body.status && !validStatuses.includes(body.status)) {
       res.status(400).json({ error: 'Status de vaga inválido.' });
       return;

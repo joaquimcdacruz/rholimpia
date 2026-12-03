@@ -31,11 +31,17 @@ import type {
   JobStatus,
   NotificationEventType,
   NotificationRecord,
+  PublicCompany,
   ResumeRecord,
   WorkModality,
 } from '../types';
 
 export const ROOT_ADMIN_EMAIL = 'joaquimcdacruz@gmail.com';
+
+export interface PortalUserRole {
+  isSiteAdmin: boolean;
+  isEmployer: boolean;
+}
 
 export interface AdminUserRecord {
   uid: string;
@@ -85,6 +91,13 @@ export function mapJobDoc(id: string, data: DocumentData): Job {
     company: String(data.company ?? ''),
     companySector: String(data.companySector ?? ''),
     companyVerified: Boolean(data.companyVerified),
+    employerId: typeof data.employerId === 'string' ? data.employerId : undefined,
+    companyLogoUrl: typeof data.companyLogoUrl === 'string' && data.companyLogoUrl ? data.companyLogoUrl : undefined,
+    companyProfilePhotoUrl:
+      typeof data.companyProfilePhotoUrl === 'string' && data.companyProfilePhotoUrl
+        ? data.companyProfilePhotoUrl
+        : undefined,
+    createdByUid: typeof data.createdByUid === 'string' ? data.createdByUid : undefined,
     city: String(data.city ?? ''),
     neighborhood: String(data.neighborhood ?? ''),
     category: data.category as JobCategory,
@@ -190,6 +203,7 @@ export function mapApplicationDoc(id: string, data: DocumentData): Application {
   return {
     id,
     jobId: String(data.jobId ?? ''),
+    jobOwnerUid: typeof data.jobOwnerUid === 'string' ? data.jobOwnerUid : undefined,
     jobTitle: String(data.jobTitle ?? ''),
     companyName: String(data.companyName ?? ''),
     candidateName: String(data.candidateName ?? ''),
@@ -220,9 +234,33 @@ export function mapEmployerDoc(id: string, data: DocumentData): EmployerAccount 
     contactEmail: String(data.contactEmail ?? ''),
     contactPhone: String(data.contactPhone ?? ''),
     description: String(data.description ?? ''),
+    logoUrl: typeof data.logoUrl === 'string' && data.logoUrl ? data.logoUrl : undefined,
+    profilePhotoUrl:
+      typeof data.profilePhotoUrl === 'string' && data.profilePhotoUrl
+        ? data.profilePhotoUrl
+        : undefined,
     verified: Boolean(data.verified),
     updatedAt: timestampToIso(data.updatedAt),
     createdByUid: String(data.createdByUid ?? ''),
+  };
+}
+
+export function mapPublicCompanyDoc(id: string, data: DocumentData): PublicCompany {
+  return {
+    id,
+    companyName: String(data.companyName ?? ''),
+    sector: String(data.sector ?? ''),
+    city: String(data.city ?? 'Olímpia'),
+    neighborhood: String(data.neighborhood ?? ''),
+    description: String(data.description ?? ''),
+    logoUrl: typeof data.logoUrl === 'string' && data.logoUrl ? data.logoUrl : undefined,
+    profilePhotoUrl:
+      typeof data.profilePhotoUrl === 'string' && data.profilePhotoUrl
+        ? data.profilePhotoUrl
+        : undefined,
+    verified: Boolean(data.verified),
+    ownerUid: String(data.ownerUid ?? ''),
+    updatedAt: timestampToIso(data.updatedAt),
   };
 }
 
@@ -230,6 +268,7 @@ export function mapEmployerResumeControlDoc(id: string, data: DocumentData): Emp
   return {
     id,
     employerId: String(data.employerId ?? ''),
+    employerOwnerUid: typeof data.employerOwnerUid === 'string' ? data.employerOwnerUid : undefined,
     resumeId: String(data.resumeId ?? ''),
     stage: (data.stage as EmployerResumeStage) || 'Novo',
     note: String(data.note ?? ''),
@@ -280,36 +319,178 @@ export function mapNotificationDoc(id: string, data: DocumentData): Notification
   };
 }
 
-export async function checkIsUserAdmin(user: User | null): Promise<boolean> {
-  if (!user) return false;
-  if (user.email?.trim().toLowerCase() === ROOT_ADMIN_EMAIL) {
-    return true;
-  }
-  const path = `admins/${user.uid}`;
+async function ensureEmployerUserDoc(
+  uid: string,
+  employerId: string,
+  companyName: string,
+  email: string
+): Promise<void> {
+  const safeUid = safeId(uid);
+  const ref = doc(db, 'employerUsers', safeUid);
   try {
-    const snap = await getDoc(doc(db, 'admins', user.uid));
-    if (snap.exists()) return true;
-
-    // Check if user has registered an employer/company
-    const empSnap = await getDocs(
-      query(collection(db, 'employers'), where('createdByUid', '==', user.uid))
-    );
-    if (!empSnap.empty) {
-      await setDoc(doc(db, 'admins', user.uid), {
-        uid: user.uid,
-        email: clip(user.email || '', 160),
-        name: clip(user.displayName || 'Gestor RH', 120),
-        addedByUid: user.uid,
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+      await updateDoc(ref, {
+        employerId: safeId(employerId),
+        companyName: clip(companyName, 140) || 'Empresa Cadastrada',
+        email: clip(email || 'empresa@rholimpia.com.br', 160),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ref, {
+        uid: safeUid,
+        employerId: safeId(employerId),
+        companyName: clip(companyName, 140) || 'Empresa Cadastrada',
+        email: clip(email || 'empresa@rholimpia.com.br', 160),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-      }).catch(() => {});
-      return true;
+      });
     }
-    return false;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.GET, path);
-    return false;
+  } catch {
+    // non-fatal helper
   }
+}
+
+export async function syncPublicCompanyDoc(company: {
+  id: string;
+  companyName: string;
+  sector: string;
+  city: string;
+  neighborhood: string;
+  description: string;
+  logoUrl?: string;
+  profilePhotoUrl?: string;
+  verified: boolean;
+  ownerUid: string;
+}): Promise<void> {
+  const companyId = safeId(company.id);
+  const ref = doc(db, 'publicCompanies', companyId);
+  const payload: Record<string, unknown> = {
+    id: companyId,
+    companyName: clip(company.companyName, 140),
+    sector: clip(company.sector || 'Comércio e Serviços', 120),
+    city: clip(company.city || 'Olímpia', 80),
+    neighborhood: clip(company.neighborhood || 'Centro', 80),
+    description: clip(company.description, 1500),
+    verified: Boolean(company.verified),
+    ownerUid: safeId(company.ownerUid),
+    updatedAt: serverTimestamp(),
+  };
+  if (company.logoUrl) payload.logoUrl = company.logoUrl.slice(0, 260000);
+  if (company.profilePhotoUrl) payload.profilePhotoUrl = company.profilePhotoUrl.slice(0, 260000);
+
+  try {
+    const existingSnap = await getDoc(ref);
+    if (existingSnap.exists()) {
+      await setDoc(
+        ref,
+        {
+          ...payload,
+          logoUrl: company.logoUrl ? company.logoUrl.slice(0, 260000) : '',
+          profilePhotoUrl: company.profilePhotoUrl
+            ? company.profilePhotoUrl.slice(0, 260000)
+            : '',
+          createdAt: existingSnap.data().createdAt ?? serverTimestamp(),
+        },
+        { merge: true }
+      );
+    } else {
+      await setDoc(ref, {
+        ...payload,
+        logoUrl: company.logoUrl ? company.logoUrl.slice(0, 260000) : '',
+        profilePhotoUrl: company.profilePhotoUrl
+          ? company.profilePhotoUrl.slice(0, 260000)
+          : '',
+        createdAt: serverTimestamp(),
+      });
+    }
+  } catch {
+    // ignore non-fatal public showcase sync errors
+  }
+}
+
+export async function checkUserPortalRole(user: User | null): Promise<PortalUserRole> {
+  if (!user) return { isSiteAdmin: false, isEmployer: false };
+  const emailNorm = user.email?.trim().toLowerCase() ?? '';
+  const isRootAdmin = emailNorm === ROOT_ADMIN_EMAIL;
+
+  let isSiteAdmin = isRootAdmin;
+  let isEmployer = false;
+
+  if (isRootAdmin) {
+    try {
+      const adminRef = doc(db, 'admins', user.uid);
+      const snap = await getDoc(adminRef);
+      if (!snap.exists()) {
+        await setDoc(adminRef, {
+          uid: user.uid,
+          email: clip(user.email || ROOT_ADMIN_EMAIL, 160),
+          name: clip(user.displayName || 'Administrador do Site', 120),
+          addedByUid: user.uid,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        }).catch(() => {});
+      }
+    } catch {
+      // ignore if rule blocks during propagation
+    }
+  } else {
+    try {
+      const adminSnap = await getDoc(doc(db, 'admins', user.uid));
+      if (adminSnap.exists()) {
+        const data = adminSnap.data();
+        if (data.addedByUid && data.addedByUid !== user.uid) {
+          isSiteAdmin = true;
+        }
+      }
+    } catch {
+      // not an admin
+    }
+  }
+
+  try {
+    const empUserSnap = await getDoc(doc(db, 'employerUsers', user.uid));
+    if (empUserSnap.exists()) {
+      isEmployer = true;
+    } else {
+      const empSnap = await getDocs(
+        query(collection(db, 'employers'), where('createdByUid', '==', user.uid))
+      );
+      if (!empSnap.empty) {
+        isEmployer = true;
+        const firstEmp = empSnap.docs[0];
+        const empData = firstEmp.data();
+        await ensureEmployerUserDoc(
+          user.uid,
+          firstEmp.id,
+          String(empData.companyName ?? 'Minha Empresa'),
+          String(empData.contactEmail ?? user.email ?? '')
+        );
+        await syncPublicCompanyDoc({
+          id: firstEmp.id,
+          companyName: String(empData.companyName ?? 'Minha Empresa'),
+          sector: String(empData.sector ?? ''),
+          city: String(empData.city ?? 'Olímpia'),
+          neighborhood: String(empData.neighborhood ?? 'Centro'),
+          description: String(empData.description ?? ''),
+          logoUrl: typeof empData.logoUrl === 'string' ? empData.logoUrl : undefined,
+          profilePhotoUrl:
+            typeof empData.profilePhotoUrl === 'string' ? empData.profilePhotoUrl : undefined,
+          verified: Boolean(empData.verified),
+          ownerUid: user.uid,
+        });
+      }
+    }
+  } catch {
+    // ignore lookup failure
+  }
+
+  return { isSiteAdmin, isEmployer: isEmployer || isSiteAdmin };
+}
+
+export async function checkIsUserAdmin(user: User | null): Promise<boolean> {
+  const role = await checkUserPortalRole(user);
+  return role.isSiteAdmin || role.isEmployer;
 }
 
 export async function ensureCandidateProfileDoc(
@@ -659,9 +840,11 @@ export async function createApplicationDoc(
       return { ok: false, error: 'Esta vaga não está mais recebendo candidaturas.' };
     }
 
+    const jobOwnerUid = clip(jobData.createdByUid, 128);
     await setDoc(doc(db, 'applications', appId), {
       ownerUid,
       jobId: payload.jobId,
+      ...(jobOwnerUid ? { jobOwnerUid } : {}),
       jobTitle: clip(jobData.title, 140),
       companyName: clip(jobData.company, 120),
       candidateName: clip(payload.candidateName, 120),
@@ -681,7 +864,23 @@ export async function createApplicationDoc(
     const jobTitle = clip(jobData.title, 140);
     const companyName = clip(jobData.company, 120);
 
-
+    if (jobOwnerUid) {
+      void createAndDispatchNotification({
+        actorUid: ownerUid,
+        recipientRole: 'rh',
+        recipientUid: jobOwnerUid,
+        recipientName: companyName,
+        recipientEmail: '',
+        recipientPhone: '',
+        eventType: 'application_created',
+        title: `Nova candidatura: ${jobTitle}`,
+        message: `${clip(payload.candidateName, 120)} se candidatou para "${jobTitle}" (${companyName}).`,
+        relatedJobId: payload.jobId,
+        relatedApplicationId: appId,
+        allowEmail: false,
+        allowWhatsapp: false,
+      });
+    }
 
     return { ok: true };
   } catch (error) {
@@ -726,6 +925,9 @@ export async function createJobDoc(
     title: string;
     company: string;
     companySector: string;
+    employerId?: string;
+    companyLogoUrl?: string;
+    companyProfilePhotoUrl?: string;
     city: string;
     neighborhood: string;
     category: JobCategory;
@@ -747,11 +949,11 @@ export async function createJobDoc(
   try {
     const durationDays = input.planTier === 'Destaque 15d' ? 15 : 30;
     const expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString();
-    await setDoc(doc(db, 'jobs', jobId), {
+    const docData: Record<string, unknown> = {
       id: jobId,
       title: clip(input.title, 140),
       company: clip(input.company, 120),
-      companySector: clip(input.companySector || 'Supermercados e Varejo Alimentício', 120),
+      companySector: clip(input.companySector || 'Comércio e Serviços', 120),
       companyVerified: true,
       city: clip(input.city, 80),
       neighborhood: clip(input.neighborhood || 'Centro', 80),
@@ -775,9 +977,14 @@ export async function createJobDoc(
       createdByUid: adminUid,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-    });
+    };
+    if (input.employerId) docData.employerId = safeId(input.employerId);
+    if (input.companyLogoUrl) docData.companyLogoUrl = input.companyLogoUrl.slice(0, 260000);
+    if (input.companyProfilePhotoUrl) {
+      docData.companyProfilePhotoUrl = input.companyProfilePhotoUrl.slice(0, 260000);
+    }
 
-
+    await setDoc(doc(db, 'jobs', jobId), docData);
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
@@ -787,12 +994,10 @@ export async function updateJobStatusDoc(jobId: string, status: JobStatus): Prom
   const path = `jobs/${jobId}`;
   try {
     const jobRef = doc(db, 'jobs', jobId);
-    const snap = await getDoc(jobRef);
     await updateDoc(jobRef, {
       status,
       updatedAt: serverTimestamp(),
     });
-
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
@@ -808,7 +1013,7 @@ export async function deleteJobDoc(jobId: string): Promise<void> {
 }
 
 export async function createEmployerDoc(
-  adminUid: string,
+  ownerUid: string,
   payload: {
     companyName: string;
     cnpj?: string;
@@ -817,6 +1022,9 @@ export async function createEmployerDoc(
     contactName?: string;
     contactEmail: string;
     contactPhone?: string;
+    description?: string;
+    logoUrl?: string;
+    profilePhotoUrl?: string;
   },
   existingEmployers: EmployerAccount[]
 ): Promise<EmployerAccount> {
@@ -824,46 +1032,81 @@ export async function createEmployerDoc(
   const cnpjNorm = (payload.cnpj ?? '').replace(/\D/g, '');
   const existing = existingEmployers.find(
     (e) =>
-      e.contactEmail.trim().toLowerCase() === emailNorm ||
-      (cnpjNorm.length >= 11 &&
-        cnpjNorm !== '00000000000100' &&
-        e.cnpj.replace(/\D/g, '') === cnpjNorm)
+      e.createdByUid === ownerUid &&
+      (e.contactEmail.trim().toLowerCase() === emailNorm ||
+        (cnpjNorm.length >= 11 &&
+          cnpjNorm !== '00000000000100' &&
+          e.cnpj.replace(/\D/g, '') === cnpjNorm))
   );
   if (existing) {
+    await ensureEmployerUserDoc(
+      ownerUid,
+      existing.id,
+      existing.companyName,
+      existing.contactEmail
+    );
     return existing;
   }
 
   const empId = safeId(`emp-${Date.now()}`);
   const path = `employers/${empId}`;
   try {
-    const docData = {
+    const docData: Record<string, unknown> = {
       companyName: clip(payload.companyName, 140),
       cnpj: clip(payload.cnpj || '00.000.000/0001-00', 24),
-      sector: clip(payload.sector || 'Supermercados e Varejo Alimentício', 120),
+      sector: clip(payload.sector || 'Comércio e Serviços', 120),
       city: clip(payload.city || 'Olímpia', 80),
       neighborhood: 'Centro',
-      contactName: clip(payload.contactName || 'RH / Recrutamento Iquegami', 120),
+      contactName: clip(payload.contactName || 'RH / Recrutamento', 120),
       contactEmail: clip(payload.contactEmail, 160),
       contactPhone: clip(payload.contactPhone, 30),
-      description: 'Unidade cadastrada no Portal de Carreiras Iquegami Supermercados.',
+      description: clip(
+        payload.description || 'Empresa cadastrada no Portal RH Olímpia.',
+        1500
+      ),
+      logoUrl: payload.logoUrl ? payload.logoUrl.slice(0, 260000) : '',
+      profilePhotoUrl: payload.profilePhotoUrl ? payload.profilePhotoUrl.slice(0, 260000) : '',
       verified: true,
-      createdByUid: adminUid,
+      createdByUid: ownerUid,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
     await setDoc(doc(db, 'employers', empId), docData);
+
+    await ensureEmployerUserDoc(
+      ownerUid,
+      empId,
+      String(docData.companyName),
+      String(docData.contactEmail)
+    );
+    await syncPublicCompanyDoc({
+      id: empId,
+      companyName: String(docData.companyName),
+      sector: String(docData.sector),
+      city: String(docData.city),
+      neighborhood: String(docData.neighborhood),
+      description: String(docData.description),
+      logoUrl: payload.logoUrl,
+      profilePhotoUrl: payload.profilePhotoUrl,
+      verified: true,
+      ownerUid,
+    });
+
     return {
       id: empId,
-      companyName: docData.companyName,
-      cnpj: docData.cnpj,
-      sector: docData.sector,
-      city: docData.city,
-      neighborhood: docData.neighborhood,
-      contactName: docData.contactName,
-      contactEmail: docData.contactEmail,
-      contactPhone: docData.contactPhone,
-      description: docData.description,
+      companyName: String(docData.companyName),
+      cnpj: String(docData.cnpj),
+      sector: String(docData.sector),
+      city: String(docData.city),
+      neighborhood: String(docData.neighborhood),
+      contactName: String(docData.contactName),
+      contactEmail: String(docData.contactEmail),
+      contactPhone: String(docData.contactPhone),
+      description: String(docData.description),
+      logoUrl: payload.logoUrl || undefined,
+      profilePhotoUrl: payload.profilePhotoUrl || undefined,
       verified: true,
+      createdByUid: ownerUid,
       updatedAt: new Date().toISOString(),
     };
   } catch (error) {
@@ -881,37 +1124,15 @@ export async function registerNewCompanyAccount(
     contactName?: string;
     contactEmail: string;
     contactPhone?: string;
+    description?: string;
+    logoUrl?: string;
+    profilePhotoUrl?: string;
   },
   existingEmployers: EmployerAccount[]
 ): Promise<EmployerAccount> {
-  const adminRef = doc(db, 'admins', user.uid);
-  try {
-    const adminSnap = await getDoc(adminRef);
-    if (!adminSnap.exists()) {
-      await setDoc(adminRef, {
-        uid: user.uid,
-        email: clip(user.email || payload.contactEmail, 160),
-        name: clip(payload.contactName || user.displayName || payload.companyName, 120),
-        addedByUid: user.uid,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-  } catch (err) {
-    // Continue even if admins read fails (rule allows self-create)
-    await setDoc(adminRef, {
-      uid: user.uid,
-      email: clip(user.email || payload.contactEmail, 160),
-      name: clip(payload.contactName || user.displayName || payload.companyName, 120),
-      addedByUid: user.uid,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    }).catch(() => {});
-  }
-
+  // Never add companies into /admins — companies stay strictly isolated in employers + employerUsers
   return createEmployerDoc(user.uid, payload, existingEmployers);
 }
-
 
 export async function updateEmployerDoc(
   id: string,
@@ -919,6 +1140,10 @@ export async function updateEmployerDoc(
 ): Promise<void> {
   const path = `employers/${id}`;
   try {
+    const ref = doc(db, 'employers', id);
+    const snap = await getDoc(ref);
+    const prev = snap.exists() ? snap.data() : {};
+
     const clean: Record<string, unknown> = { updatedAt: serverTimestamp() };
     if (patch.companyName !== undefined) clean.companyName = clip(patch.companyName, 140);
     if (patch.cnpj !== undefined) clean.cnpj = clip(patch.cnpj, 24);
@@ -929,8 +1154,40 @@ export async function updateEmployerDoc(
     if (patch.contactEmail !== undefined) clean.contactEmail = clip(patch.contactEmail, 160);
     if (patch.contactPhone !== undefined) clean.contactPhone = clip(patch.contactPhone, 30);
     if (patch.description !== undefined) clean.description = clip(patch.description, 1500);
+    if (patch.logoUrl !== undefined) clean.logoUrl = patch.logoUrl.slice(0, 260000);
+    if (patch.profilePhotoUrl !== undefined) {
+      clean.profilePhotoUrl = patch.profilePhotoUrl.slice(0, 260000);
+    }
     if (typeof patch.verified === 'boolean') clean.verified = patch.verified;
-    await updateDoc(doc(db, 'employers', id), clean);
+    await updateDoc(ref, clean);
+
+    const mergedOwnerUid = String(prev.createdByUid ?? auth.currentUser?.uid ?? '');
+    if (mergedOwnerUid) {
+      await syncPublicCompanyDoc({
+        id,
+        companyName: String(clean.companyName ?? prev.companyName ?? ''),
+        sector: String(clean.sector ?? prev.sector ?? 'Comércio e Serviços'),
+        city: String(clean.city ?? prev.city ?? 'Olímpia'),
+        neighborhood: String(clean.neighborhood ?? prev.neighborhood ?? 'Centro'),
+        description: String(clean.description ?? prev.description ?? ''),
+        logoUrl:
+          patch.logoUrl !== undefined
+            ? patch.logoUrl || undefined
+            : typeof prev.logoUrl === 'string' && prev.logoUrl
+              ? prev.logoUrl
+              : undefined,
+        profilePhotoUrl:
+          patch.profilePhotoUrl !== undefined
+            ? patch.profilePhotoUrl || undefined
+            : typeof prev.profilePhotoUrl === 'string' && prev.profilePhotoUrl
+              ? prev.profilePhotoUrl
+              : undefined,
+        verified: Boolean(
+          typeof patch.verified === 'boolean' ? patch.verified : prev.verified ?? true
+        ),
+        ownerUid: mergedOwnerUid,
+      });
+    }
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
@@ -941,6 +1198,8 @@ export async function saveEmployerResumeControlDoc(
   resumeId: string,
   patch: {
     employerId: string;
+    employerOwnerUid?: string;
+    companyName?: string;
     stage?: EmployerResumeStage;
     note?: string;
     favorite?: boolean;
@@ -953,6 +1212,21 @@ export async function saveEmployerResumeControlDoc(
     const ref = doc(db, 'employerResumeControls', controlId);
     const snap = await getDoc(ref);
     const previousStage = snap.exists() ? (snap.data().stage as EmployerResumeStage) : 'Novo';
+
+    let employerOwnerUid = patch.employerOwnerUid ? safeId(patch.employerOwnerUid) : '';
+    let companyName = patch.companyName ?? '';
+    if (!employerOwnerUid || !companyName) {
+      try {
+        const empSnap = await getDoc(doc(db, 'employers', safeId(patch.employerId)));
+        if (empSnap.exists()) {
+          if (!employerOwnerUid) employerOwnerUid = safeId(String(empSnap.data().createdByUid ?? adminUid));
+          if (!companyName) companyName = String(empSnap.data().companyName ?? '');
+        }
+      } catch {
+        // fallback to adminUid
+      }
+    }
+    if (!employerOwnerUid) employerOwnerUid = safeId(adminUid);
 
     if (snap.exists()) {
       const updatePayload: Record<string, unknown> = {
@@ -967,6 +1241,7 @@ export async function saveEmployerResumeControlDoc(
     } else {
       const createPayload: Record<string, unknown> = {
         employerId: safeId(patch.employerId),
+        employerOwnerUid,
         resumeId: safeId(resumeId),
         stage: patch.stage ?? 'Novo',
         note: clip(patch.note, 1500),
@@ -999,6 +1274,7 @@ export async function saveEmployerResumeControlDoc(
             }
           }
           if (candidateUid) {
+            const actorLabel = companyName || 'a empresa';
             void createAndDispatchNotification({
               actorUid: adminUid,
               recipientRole: 'candidate',
@@ -1008,7 +1284,7 @@ export async function saveEmployerResumeControlDoc(
               recipientPhone: String(rData.phone ?? ''),
               eventType: 'resume_stage',
               title: `Atualização do seu currículo no RH: ${patch.stage}`,
-              message: `O RH do Iquegami Supermercados moveu seu currículo para a etapa "${patch.stage}".`,
+              message: `O RH de ${actorLabel} moveu seu currículo para a etapa "${patch.stage}".`,
               relatedResumeId: resumeId,
               allowEmail,
               allowWhatsapp,
@@ -1028,6 +1304,7 @@ export async function inviteResumeToJobDoc(
   adminUid: string,
   payload: {
     employerId: string;
+    employerOwnerUid?: string;
     resume: ResumeRecord;
     job: Job;
     note?: string;
@@ -1036,6 +1313,9 @@ export async function inviteResumeToJobDoc(
   const controlId = safeId(`${payload.employerId}_${payload.resume.id}`);
   const appId = safeId(`${payload.resume.candidateId}_${payload.job.id}`);
   try {
+    const employerOwnerUid = safeId(payload.employerOwnerUid || adminUid);
+    const jobOwnerUid = safeId(payload.job.createdByUid || adminUid);
+
     const ctrlRef = doc(db, 'employerResumeControls', controlId);
     const ctrlSnap = await getDoc(ctrlRef);
     const currentStage = ctrlSnap.exists() ? (ctrlSnap.data().stage as EmployerResumeStage) : 'Novo';
@@ -1053,6 +1333,7 @@ export async function inviteResumeToJobDoc(
     } else {
       await setDoc(ctrlRef, {
         employerId: safeId(payload.employerId),
+        employerOwnerUid,
         resumeId: safeId(payload.resume.id),
         stage: 'Pré-selecionado',
         note: clip(payload.note, 1500),
@@ -1073,6 +1354,7 @@ export async function inviteResumeToJobDoc(
       await setDoc(appRef, {
         ownerUid: safeId(payload.resume.candidateId),
         jobId: safeId(payload.job.id),
+        jobOwnerUid,
         jobTitle: clip(payload.job.title, 140),
         companyName: clip(payload.job.company, 120),
         candidateName: clip(payload.resume.fullName, 120),
@@ -1111,7 +1393,7 @@ export async function inviteResumeToJobDoc(
       recipientPhone: payload.resume.phone,
       eventType: 'resume_invited',
       title: `Convite do RH para a vaga ${payload.job.title}`,
-      message: `Você foi pré-selecionado pelo RH do Iquegami Supermercados para a vaga "${payload.job.title}" (${payload.job.company} · ${payload.job.city}).`,
+      message: `Você foi pré-selecionado pelo RH de ${payload.job.company} para a vaga "${payload.job.title}" (${payload.job.city}).`,
       relatedJobId: payload.job.id,
       relatedApplicationId: appId,
       relatedResumeId: payload.resume.id,
@@ -1197,6 +1479,7 @@ export async function sendTestNotificationDoc(
   adminUid: string,
   payload: {
     targetRole: 'candidate' | 'rh';
+    recipientUid?: string;
     recipientName: string;
     recipientEmail: string;
     recipientPhone: string;
@@ -1207,7 +1490,7 @@ export async function sendTestNotificationDoc(
   return createAndDispatchNotification({
     actorUid: adminUid,
     recipientRole: payload.targetRole,
-    recipientUid: payload.targetRole === 'rh' ? 'rh_team' : adminUid,
+    recipientUid: payload.recipientUid || adminUid,
     recipientName: payload.recipientName,
     recipientEmail: payload.recipientEmail,
     recipientPhone: payload.recipientPhone,

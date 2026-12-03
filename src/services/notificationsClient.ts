@@ -129,8 +129,8 @@ export async function createAndDispatchNotification(params: {
 
   const isCandidateToRh =
     params.recipientRole === 'rh' &&
-    params.recipientUid === 'rh_team' &&
-    (params.eventType === 'application_created' || params.eventType === 'resume_updated');
+    (params.eventType === 'application_created' || params.eventType === 'resume_updated') &&
+    (!params.recipientEmail || params.recipientUid === 'rh_team');
 
   const docData: Record<string, unknown> = {
     id: notificationId,

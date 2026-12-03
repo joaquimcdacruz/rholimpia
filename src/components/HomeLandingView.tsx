@@ -15,7 +15,7 @@ import {
 import { PORTAL_BRAND } from '../data/iquegamiStores';
 import { CompanyRegistrationModal } from './CompanyRegistrationModal';
 import { PartnerCompaniesSection } from './PartnerCompaniesSection';
-import type { CompanySummary, EmployerAccount } from '../types';
+import type { CompanySummary, EmployerAccount, PublicCompany } from '../types';
 
 interface HomeLandingViewProps {
   onNavigate: (tab: 'vagas' | 'curriculos' | 'candidato' | 'empresa' | 'rh-login') => void;
@@ -27,8 +27,12 @@ interface HomeLandingViewProps {
     contactName?: string;
     contactEmail: string;
     contactPhone?: string;
+    description?: string;
+    logoUrl?: string;
+    profilePhotoUrl?: string;
   }) => Promise<{ ok: boolean; error?: string }>;
   employers: EmployerAccount[];
+  publicCompanies?: PublicCompany[];
   companies?: CompanySummary[];
   onSelectCompany?: (companyName: string) => void;
   activeEmployer: EmployerAccount | null;
@@ -42,6 +46,7 @@ export function HomeLandingView({
   onNavigate,
   onAuthEmployer,
   employers,
+  publicCompanies = [],
   companies = [],
   onSelectCompany,
   firebaseUser,
@@ -141,6 +146,7 @@ export function HomeLandingView({
       {/* Showcase of Registered Companies & Founding Partners */}
       <PartnerCompaniesSection
         employers={employers}
+        publicCompanies={publicCompanies}
         companies={companies}
         onSelectCompany={onSelectCompany}
         onFallbackExploreJobs={() => onNavigate('vagas')}

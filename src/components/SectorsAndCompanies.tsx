@@ -2,10 +2,11 @@ import { useState } from 'react';
 import type { User } from 'firebase/auth';
 import { CompanyRegistrationModal } from './CompanyRegistrationModal';
 import { PartnerCompaniesSection } from './PartnerCompaniesSection';
-import type { CompanySummary, EmployerAccount } from '../types';
+import type { CompanySummary, EmployerAccount, PublicCompany } from '../types';
 
 interface SectorsAndCompaniesProps {
   employers?: EmployerAccount[];
+  publicCompanies?: PublicCompany[];
   companies: CompanySummary[];
   firebaseUser?: User | null;
   onSelectCompany: (companyName: string) => void;
@@ -18,11 +19,15 @@ interface SectorsAndCompaniesProps {
     contactName?: string;
     contactEmail: string;
     contactPhone?: string;
+    description?: string;
+    logoUrl?: string;
+    profilePhotoUrl?: string;
   }) => Promise<{ ok: boolean; error?: string }>;
 }
 
 export function SectorsAndCompanies({
   employers = [],
+  publicCompanies = [],
   companies,
   firebaseUser,
   onSelectCompany,
@@ -35,6 +40,7 @@ export function SectorsAndCompanies({
     <div className="py-12">
       <PartnerCompaniesSection
         employers={employers}
+        publicCompanies={publicCompanies}
         companies={companies}
         onSelectCompany={onSelectCompany}
         onFallbackExploreJobs={() => {
