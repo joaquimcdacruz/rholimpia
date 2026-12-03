@@ -98,7 +98,8 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'id', 'companyName', 'sector', 'city', 'neighborhood', 'description',
-          'logoUrl', 'profilePhotoUrl', 'stores', 'verified', 'ownerUid', 'createdAt', 'updatedAt'
+          'logoUrl', 'profilePhotoUrl', 'bannerUrl', 'slug', 'accentColor',
+          'stores', 'verified', 'ownerUid', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
         && isStringBounded(data.companyName, 2, 140)
@@ -108,6 +109,9 @@ service cloud.firestore {
         && isStringBounded(data.description, 0, 1500)
         && isOptionalStringBounded(data, 'logoUrl', 260000)
         && isOptionalStringBounded(data, 'profilePhotoUrl', 260000)
+        && isOptionalStringBounded(data, 'bannerUrl', 260000)
+        && isOptionalStringBounded(data, 'slug', 100)
+        && isOptionalStringBounded(data, 'accentColor', 40)
         && (!('stores' in data) || isMapListBounded(data.stores, 50))
         && data.verified is bool
         && isValidId(data.ownerUid)
@@ -313,7 +317,8 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'companyName', 'cnpj', 'sector', 'city', 'neighborhood',
           'contactName', 'contactEmail', 'contactPhone', 'description',
-          'logoUrl', 'profilePhotoUrl', 'stores', 'verified', 'createdByUid',
+          'logoUrl', 'profilePhotoUrl', 'bannerUrl', 'slug', 'accentColor',
+          'stores', 'verified', 'createdByUid',
           'createdAt', 'updatedAt'
         ])
         && isStringBounded(data.companyName, 2, 140)
@@ -327,6 +332,9 @@ service cloud.firestore {
         && isStringBounded(data.description, 0, 1500)
         && isOptionalStringBounded(data, 'logoUrl', 260000)
         && isOptionalStringBounded(data, 'profilePhotoUrl', 260000)
+        && isOptionalStringBounded(data, 'bannerUrl', 260000)
+        && isOptionalStringBounded(data, 'slug', 100)
+        && isOptionalStringBounded(data, 'accentColor', 40)
         && (!('stores' in data) || isMapListBounded(data.stores, 50))
         && data.verified is bool
         && isValidId(data.createdByUid)
@@ -479,7 +487,8 @@ service cloud.firestore {
             existing().ownerUid == request.auth.uid
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'companyName', 'sector', 'city', 'neighborhood', 'description',
-              'logoUrl', 'profilePhotoUrl', 'stores', 'updatedAt'
+              'logoUrl', 'profilePhotoUrl', 'bannerUrl', 'slug', 'accentColor',
+              'stores', 'updatedAt'
             ])
           )
           || isSiteAdmin()
@@ -681,7 +690,8 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'companyName', 'cnpj', 'sector', 'city', 'neighborhood',
               'contactName', 'contactEmail', 'contactPhone', 'description',
-              'logoUrl', 'profilePhotoUrl', 'stores', 'updatedAt'
+              'logoUrl', 'profilePhotoUrl', 'bannerUrl', 'slug', 'accentColor',
+              'stores', 'updatedAt'
             ])
           )
           || isSiteAdmin()
