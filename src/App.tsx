@@ -1144,11 +1144,12 @@ export default function App() {
 
             <div className="border-t border-slate-200 bg-white">
               <SectorsAndCompanies
-                jobs={activePublicJobs}
+                employers={employers}
                 companies={companies}
-                mode="preview"
-                onSelectCity={handleSelectCity}
+                firebaseUser={firebaseUser}
                 onSelectCompany={handleSelectCompany}
+                onNavigate={(tab) => handleNavigate(tab)}
+                onAuthEmployer={handleAuthEmployer}
               />
             </div>
           </>
