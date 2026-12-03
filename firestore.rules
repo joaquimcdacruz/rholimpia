@@ -491,12 +491,12 @@ service cloud.firestore {
 
     match /jobs/{jobId} {
       allow get: if isValidId(jobId) && (
-        existing().status == 'Ativa'
-        || (isSignedIn() && existing().createdByUid == request.auth.uid)
+        resource.data.status == 'Ativa'
+        || (isSignedIn() && resource.data.createdByUid == request.auth.uid)
         || isSiteAdmin()
       );
-      allow list: if existing().status == 'Ativa'
-        || (isSignedIn() && existing().createdByUid == request.auth.uid)
+      allow list: if resource.data.status == 'Ativa'
+        || (isSignedIn() && resource.data.createdByUid == request.auth.uid)
         || isSiteAdmin();
       allow create: if (isSiteAdmin() || isEmployerAccount())
         && isValidId(jobId)
@@ -528,7 +528,7 @@ service cloud.firestore {
 
     match /candidates/{candidateId} {
       allow get: if isValidId(candidateId) && (isOwner(candidateId) || isSiteAdmin());
-      allow list: if (isSignedIn() && existing().ownerUid == request.auth.uid) || isSiteAdmin();
+      allow list: if (isSignedIn() && resource.data.ownerUid == request.auth.uid) || isSiteAdmin();
       allow create: if isSignedIn()
         && isValidId(candidateId)
         && isOwner(candidateId)
@@ -562,13 +562,13 @@ service cloud.firestore {
 
     match /resumes/{resumeId} {
       allow get: if isSignedIn() && isValidId(resumeId) && (
-        existing().ownerUid == request.auth.uid
+        resource.data.ownerUid == request.auth.uid
         || isSiteAdmin()
-        || (isEmployerAccount() && existing().visibility == 'Público')
+        || (isEmployerAccount() && resource.data.visibility == 'Público')
       );
-      allow list: if (isSignedIn() && existing().ownerUid == request.auth.uid)
+      allow list: if (isSignedIn() && resource.data.ownerUid == request.auth.uid)
         || isSiteAdmin()
-        || (isEmployerAccount() && existing().visibility == 'Público');
+        || (isEmployerAccount() && resource.data.visibility == 'Público');
       allow create: if isSignedIn()
         && isValidId(resumeId)
         && isValidResume(incoming())
@@ -607,14 +607,14 @@ service cloud.firestore {
 
     match /applications/{applicationId} {
       allow get: if isSignedIn() && isValidId(applicationId) && (
-        existing().ownerUid == request.auth.uid
-        || ('jobOwnerUid' in existing() && existing().jobOwnerUid == request.auth.uid)
+        resource.data.ownerUid == request.auth.uid
+        || ('jobOwnerUid' in resource.data && resource.data.jobOwnerUid == request.auth.uid)
         || isSiteAdmin()
       );
       allow list: if (
         isSignedIn() && (
-          existing().ownerUid == request.auth.uid
-          || ('jobOwnerUid' in existing() && existing().jobOwnerUid == request.auth.uid)
+          resource.data.ownerUid == request.auth.uid
+          || ('jobOwnerUid' in resource.data && resource.data.jobOwnerUid == request.auth.uid)
         )
       ) || isSiteAdmin();
       allow create: if isSignedIn()
@@ -659,9 +659,9 @@ service cloud.firestore {
 
     match /employers/{employerId} {
       allow get: if isValidId(employerId) && (
-        (isSignedIn() && existing().createdByUid == request.auth.uid) || isSiteAdmin()
+        (isSignedIn() && resource.data.createdByUid == request.auth.uid) || isSiteAdmin()
       );
-      allow list: if (isSignedIn() && existing().createdByUid == request.auth.uid) || isSiteAdmin();
+      allow list: if isSiteAdmin() || (isSignedIn() && resource.data.createdByUid == request.auth.uid);
       allow create: if isSignedIn()
         && isValidId(employerId)
         && isValidEmployer(incoming())
@@ -693,9 +693,9 @@ service cloud.firestore {
 
     match /employerResumeControls/{controlId} {
       allow get: if isValidId(controlId) && (
-        (isSignedIn() && existing().employerOwnerUid == request.auth.uid) || isSiteAdmin()
+        (isSignedIn() && resource.data.employerOwnerUid == request.auth.uid) || isSiteAdmin()
       );
-      allow list: if (isSignedIn() && existing().employerOwnerUid == request.auth.uid) || isSiteAdmin();
+      allow list: if isSiteAdmin() || (isSignedIn() && resource.data.employerOwnerUid == request.auth.uid);
       allow create: if (isSiteAdmin() || isEmployerAccount())
         && isValidId(controlId)
         && isValidEmployerResumeControl(incoming())
@@ -729,10 +729,10 @@ service cloud.firestore {
 
     match /notifications/{notificationId} {
       allow get: if isSignedIn() && isValidId(notificationId) && (
-        existing().recipientUid == request.auth.uid
+        resource.data.recipientUid == request.auth.uid
         || isSiteAdmin()
       );
-      allow list: if (isSignedIn() && existing().recipientUid == request.auth.uid) || isSiteAdmin();
+      allow list: if isSiteAdmin() || (isSignedIn() && resource.data.recipientUid == request.auth.uid);
       allow create: if isSignedIn()
         && isValidId(notificationId)
         && isValidNotification(incoming())
