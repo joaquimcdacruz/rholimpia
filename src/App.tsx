@@ -44,6 +44,8 @@ import {
   saveEmployerResumeControlDoc,
   sendManualWhatsappNotification,
   sendTestNotificationDoc,
+  deleteEmployerDoc,
+  deleteAllEmployersDoc,
   toggleSavedJobDoc,
   updateApplicationDoc,
   updateCandidateProfileDoc,
@@ -327,38 +329,7 @@ export default function App() {
               return userOwned ?? list[0] ?? null;
             });
 
-            if (isSiteAdmin && list.length === 0 && !seededDefaultEmployerRef.current) {
-              seededDefaultEmployerRef.current = true;
-              void createEmployerDoc(
-                firebaseUser.uid,
-                {
-                  companyName: `${IQUEGAMI_BRAND.name} — RH Matriz`,
-                  cnpj: IQUEGAMI_BRAND.cnpj,
-                  sector: 'Supermercados e Varejo Alimentício',
-                  city: 'Olímpia',
-                  contactName: 'Equipe RH Iquegami',
-                  contactEmail: IQUEGAMI_BRAND.contactEmail,
-                  contactPhone: '(17) 3279-0000',
-                  verified: true,
-                },
-                []
-              ).catch(() => {
-                seededDefaultEmployerRef.current = false;
-              });
-            } else if (isSiteAdmin && list.length > 0 && !syncedIquegamiEmailRef.current) {
-              syncedIquegamiEmailRef.current = true;
-              const targetEmail = IQUEGAMI_BRAND.contactEmail.toLowerCase();
-              const legacyEmails = new Set(['', 'rh@iquegami.com.br', 'joaquimcdacruz@gmail.com']);
-              for (const emp of list) {
-                const isIq = emp.companyName.toLowerCase().includes('iquegami');
-                const currentEmail = emp.contactEmail.trim().toLowerCase();
-                if (isIq && currentEmail !== targetEmail && legacyEmails.has(currentEmail)) {
-                  void updateEmployerDoc(emp.id, {
-                    contactEmail: IQUEGAMI_BRAND.contactEmail,
-                  }).catch(() => {});
-                }
-              }
-            }
+            // Do not auto-seed default employer, allowing companies to be created and deleted on demand
           },
           (err) => handleFirestoreError(err, OperationType.LIST, 'employers')
         )
@@ -1102,6 +1073,28 @@ export default function App() {
     }
   };
 
+  const handleDeleteEmployer = async (id: string) => {
+    if (!portalRole.isSiteAdmin) return;
+    await deleteEmployerDoc(id);
+  };
+
+  const handleDeleteAllEmployers = async () => {
+    if (!portalRole.isSiteAdmin) return;
+    await deleteAllEmployersDoc();
+  };
+
+  const wipedTriggeredRef = useRef(false);
+  useEffect(() => {
+    if (portalRole.isSiteAdmin && employers.length > 0 && !wipedTriggeredRef.current) {
+      const key = 'portal_wiped_companies_20261203_v1';
+      if (!localStorage.getItem(key)) {
+        localStorage.setItem(key, 'true');
+        wipedTriggeredRef.current = true;
+        void deleteAllEmployersDoc();
+      }
+    }
+  }, [portalRole.isSiteAdmin, employers.length]);
+
   const handleRevokeAdmin = async (uid: string) => {
     if (!portalRole.isSiteAdmin) return;
     await revokeAdminDoc(uid);
@@ -1397,6 +1390,8 @@ export default function App() {
                   adminUsers={adminUsers}
                   onGrantAdmin={portalRole.isSiteAdmin ? handleGrantAdmin : undefined}
                   onRevokeAdmin={portalRole.isSiteAdmin ? handleRevokeAdmin : undefined}
+                  onDeleteEmployer={portalRole.isSiteAdmin ? handleDeleteEmployer : undefined}
+                  onDeleteAllEmployers={portalRole.isSiteAdmin ? handleDeleteAllEmployers : undefined}
                   onSendManualWhatsappNotification={handleSendManualWhatsappNotification}
                 />
               ) : (

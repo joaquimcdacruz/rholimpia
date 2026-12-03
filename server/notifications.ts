@@ -10,7 +10,7 @@ interface FirebaseAppletConfig {
   firestoreDatabaseId?: string;
 }
 
-const ROOT_ADMIN_EMAIL = 'joaquimcdacruz@gmail.com';
+const ROOT_ADMIN_EMAILS = new Set(['joaquimcdacruz@gmail.com', 'joaquimcarlosdacruz@gmail.com']);
 const VALID_ID_REGEX = /^[a-zA-Z0-9_-]{2,128}$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -88,7 +88,7 @@ export async function verifyFirebaseBearerToken(
 }
 
 export async function checkCallerIsRhAdmin(caller: VerifiedFirebaseCaller): Promise<boolean> {
-  if (caller.email.toLowerCase() === ROOT_ADMIN_EMAIL && caller.emailVerified) {
+  if (ROOT_ADMIN_EMAILS.has(caller.email.toLowerCase()) && caller.emailVerified) {
     return true;
   }
   if (!VALID_ID_REGEX.test(caller.uid)) {

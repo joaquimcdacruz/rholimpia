@@ -37,7 +37,11 @@ import type {
   WorkModality,
 } from '../types';
 
-export const ROOT_ADMIN_EMAIL = 'joaquimcdacruz@gmail.com';
+export const ROOT_ADMIN_EMAILS = [
+  'joaquimcdacruz@gmail.com',
+  'joaquimcarlosdacruz@gmail.com',
+];
+export const ROOT_ADMIN_EMAIL = 'joaquimcarlosdacruz@gmail.com';
 
 export interface PortalUserRole {
   isSiteAdmin: boolean;
@@ -453,7 +457,7 @@ export async function syncPublicCompanyDoc(company: {
 export async function checkUserPortalRole(user: User | null): Promise<PortalUserRole> {
   if (!user) return { isSiteAdmin: false, isEmployer: false };
   const emailNorm = user.email?.trim().toLowerCase() ?? '';
-  const isRootAdmin = emailNorm === ROOT_ADMIN_EMAIL;
+  const isRootAdmin = ROOT_ADMIN_EMAILS.includes(emailNorm);
 
   let isSiteAdmin = isRootAdmin;
   let isEmployer = false;
@@ -1638,4 +1642,38 @@ export async function sendManualWhatsappNotification(params: {
     allowWhatsapp: true,
   });
 }
+
+export async function deleteEmployerDoc(id: string): Promise<void> {
+  const path = `employers/${id}`;
+  try {
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'employers', id));
+    batch.delete(doc(db, 'publicCompanies', id));
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
+export async function deleteAllEmployersDoc(): Promise<void> {
+  try {
+    const empSnap = await getDocs(collection(db, 'employers'));
+    const pubSnap = await getDocs(collection(db, 'publicCompanies'));
+    const empUserSnap = await getDocs(collection(db, 'employerUsers'));
+    const batch = writeBatch(db);
+    for (const d of empSnap.docs) {
+      batch.delete(d.ref);
+    }
+    for (const d of pubSnap.docs) {
+      batch.delete(d.ref);
+    }
+    for (const d of empUserSnap.docs) {
+      batch.delete(d.ref);
+    }
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, 'employers');
+  }
+}
+
 

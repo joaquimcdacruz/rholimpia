@@ -32,10 +32,14 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == uid;
     }
 
-    // Root site admin (joaquimcdacruz@gmail.com) + delegated admins explicitly added by another site admin
+    // Root site admin (joaquimcdacruz@gmail.com & joaquimcarlosdacruz@gmail.com) + delegated admins
+    function isRootAdminEmail(email) {
+      return email == 'joaquimcdacruz@gmail.com' || email == 'joaquimcarlosdacruz@gmail.com';
+    }
+
     function isSiteAdmin() {
       return isVerifiedUser() && (
-        request.auth.token.email == 'joaquimcdacruz@gmail.com' ||
+        isRootAdminEmail(request.auth.token.email) ||
         (
           exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
           get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.addedByUid != request.auth.uid
@@ -424,7 +428,7 @@ service cloud.firestore {
         && (
           (isSiteAdmin() && incoming().addedByUid == request.auth.uid)
           || (
-            request.auth.token.email == 'joaquimcdacruz@gmail.com'
+            isRootAdminEmail(request.auth.token.email)
             && adminId == request.auth.uid
             && incoming().addedByUid == request.auth.uid
           )

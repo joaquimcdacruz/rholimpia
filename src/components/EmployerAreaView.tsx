@@ -179,6 +179,8 @@ interface EmployerAreaViewProps {
     name: string;
   }) => Promise<{ ok: boolean; error?: string }>;
   onRevokeAdmin?: (uid: string) => Promise<void>;
+  onDeleteEmployer?: (id: string) => Promise<void>;
+  onDeleteAllEmployers?: () => Promise<void>;
   onSendManualWhatsappNotification?: (payload: {
     candidateId: string;
     candidateName: string;
@@ -229,6 +231,8 @@ export function EmployerAreaView({
   adminUsers = [],
   onGrantAdmin,
   onRevokeAdmin,
+  onDeleteEmployer,
+  onDeleteAllEmployers,
   onSendManualWhatsappNotification,
 }: EmployerAreaViewProps) {
   const [subTab, setSubTab] = useState<EmployerSubTab>(initialMode);
@@ -245,6 +249,10 @@ export function EmployerAreaView({
   const [savingAppId, setSavingAppId] = useState<string | null>(null);
   const [confirmDeleteJob, setConfirmDeleteJob] = useState<Job | null>(null);
   const [deletingJob, setDeletingJob] = useState(false);
+  const [confirmDeleteEmployer, setConfirmDeleteEmployer] = useState<EmployerAccount | null>(null);
+  const [deletingEmployerId, setDeletingEmployerId] = useState<string | null>(null);
+  const [showConfirmDeleteAll, setShowConfirmDeleteAll] = useState(false);
+  const [deletingAllEmployers, setDeletingAllEmployers] = useState(false);
 
   // WhatsApp manual notification modal states
   const [whatsappModalOpen, setWhatsappModalOpen] = useState(false);
@@ -3895,11 +3903,35 @@ export function EmployerAreaView({
                   </div>
                 </div>
 
-                {employers.length > 0 && (
-                  <div className="space-y-3 pt-2">
+                <div className="space-y-3 pt-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <h3 className="text-sm font-bold text-slate-900">
                       Empresas no portal ({employers.length})
                     </h3>
+                    {isSiteAdmin && employers.length > 0 && onDeleteAllEmployers && (
+                      <button
+                        type="button"
+                        disabled={deletingAllEmployers}
+                        onClick={() => setShowConfirmDeleteAll(true)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg cursor-pointer transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Excluir Todas as Empresas</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {employers.length === 0 ? (
+                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-8 text-center space-y-2">
+                      <Building2 className="w-8 h-8 text-slate-400 mx-auto" />
+                      <p className="text-sm font-semibold text-slate-700">
+                        Nenhuma empresa cadastrada no momento.
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        Todas as empresas cadastradas foram excluídas ou ainda não foram criadas.
+                      </p>
+                    </div>
+                  ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       {employers.map((emp) => {
                         const empJobsCount = jobs.filter(
@@ -3987,13 +4019,25 @@ export function EmployerAreaView({
                               >
                                 {isSelected ? 'Selecionada' : 'Gerenciar'}
                               </button>
+                              {isSiteAdmin && onDeleteEmployer && (
+                                <button
+                                  type="button"
+                                  disabled={deletingEmployerId === emp.id}
+                                  onClick={() => setConfirmDeleteEmployer(emp)}
+                                  className="px-2.5 py-1.5 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg shrink-0 cursor-pointer transition-colors inline-flex items-center gap-1"
+                                  title={`Excluir empresa ${emp.companyName}`}
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <span>Excluir</span>
+                                </button>
+                              )}
                             </div>
                           </div>
                         );
                       })}
                     </div>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
 
               {onGrantAdmin && (
@@ -4583,6 +4627,148 @@ export function EmployerAreaView({
               >
                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{deletingJob ? 'Excluindo...' : 'Confirmar exclusão'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {confirmDeleteEmployer && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-delete-employer-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+        >
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-red-100 text-red-700 flex items-center justify-center shrink-0">
+                  <Trash2 className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <div>
+                  <h3
+                    id="confirm-delete-employer-title"
+                    className="font-display text-base font-bold text-slate-900"
+                  >
+                    Excluir Empresa
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">{confirmDeleteEmployer.companyName}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={Boolean(deletingEmployerId)}
+                onClick={() => setConfirmDeleteEmployer(null)}
+                aria-label="Fechar confirmação"
+                className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-sm text-slate-700 leading-relaxed">
+              Tem certeza que deseja excluir permanentemente a empresa{' '}
+              <strong className="text-slate-900">{confirmDeleteEmployer.companyName}</strong>? Todas as
+              lojas e dados públicos associados a ela serão removidos do portal.
+            </p>
+
+            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                disabled={Boolean(deletingEmployerId)}
+                onClick={() => setConfirmDeleteEmployer(null)}
+                className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(deletingEmployerId)}
+                onClick={async () => {
+                  if (!onDeleteEmployer) return;
+                  setDeletingEmployerId(confirmDeleteEmployer.id);
+                  try {
+                    await onDeleteEmployer(confirmDeleteEmployer.id);
+                    setConfirmDeleteEmployer(null);
+                  } finally {
+                    setDeletingEmployerId(null);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 disabled:opacity-60 rounded-xl cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{deletingEmployerId ? 'Excluindo...' : 'Confirmar exclusão'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showConfirmDeleteAll && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-delete-all-employers-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+        >
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-red-100 text-red-700 flex items-center justify-center shrink-0">
+                  <Trash2 className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <div>
+                  <h3
+                    id="confirm-delete-all-employers-title"
+                    className="font-display text-base font-bold text-slate-900"
+                  >
+                    Excluir Todas as Empresas
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">Ação administrativa irreversível</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={deletingAllEmployers}
+                onClick={() => setShowConfirmDeleteAll(false)}
+                aria-label="Fechar confirmação"
+                className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-sm text-slate-700 leading-relaxed">
+              Tem certeza que deseja excluir <strong className="text-red-700">todas as {employers.length} empresas cadastradas</strong> no portal?
+              Todos os cadastros empresariais, lojas e perfis públicos serão apagados permanentemente da nuvem.
+            </p>
+
+            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                disabled={deletingAllEmployers}
+                onClick={() => setShowConfirmDeleteAll(false)}
+                className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={deletingAllEmployers}
+                onClick={async () => {
+                  if (!onDeleteAllEmployers) return;
+                  setDeletingAllEmployers(true);
+                  try {
+                    await onDeleteAllEmployers();
+                    setShowConfirmDeleteAll(false);
+                  } finally {
+                    setDeletingAllEmployers(false);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 disabled:opacity-60 rounded-xl cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{deletingAllEmployers ? 'Excluindo todas...' : 'Confirmar exclusão de todas'}</span>
               </button>
             </div>
           </div>
