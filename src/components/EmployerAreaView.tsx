@@ -18,6 +18,7 @@ import {
   MapPin,
   MessageCircle,
   Pause,
+  Pencil,
   Play,
   PlusCircle,
   Printer,
@@ -26,6 +27,7 @@ import {
   Send,
   ShieldCheck,
   Star,
+  Store,
   Trash2,
   UserCheck,
   UserPlus,
@@ -44,6 +46,7 @@ import type {
   EmployerAccount,
   EmployerResumeControl,
   EmployerResumeStage,
+  EmployerStore,
   EmployerStats,
   Job,
   JobCategory,
@@ -235,6 +238,7 @@ export function EmployerAreaView({
   const [newAdminName, setNewAdminName] = useState('');
   const [savingAdmin, setSavingAdmin] = useState(false);
   const [adminMsg, setAdminMsg] = useState<string | null>(null);
+  const [togglingVerifyId, setTogglingVerifyId] = useState<string | null>(null);
   const [scopeFilter, setScopeFilter] = useState<'company' | 'all'>(isSiteAdmin ? 'all' : 'company');
   const [selectedJobIdForAts, setSelectedJobIdForAts] = useState<string>('all');
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
@@ -380,6 +384,21 @@ export function EmployerAreaView({
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileMsg, setProfileMsg] = useState<string | null>(null);
 
+  // Company Stores / Units CRUD State
+  const [editingStoreId, setEditingStoreId] = useState<string | null>(null);
+  const [storeName, setStoreName] = useState('');
+  const [storeCity, setStoreCity] = useState('Olímpia');
+  const [storeNeighborhood, setStoreNeighborhood] = useState('');
+  const [storeAddress, setStoreAddress] = useState('');
+  const [storeCep, setStoreCep] = useState('');
+  const [storePhone, setStorePhone] = useState('');
+  const [savingStore, setSavingStore] = useState(false);
+  const [deletingStoreId, setDeletingStoreId] = useState<string | null>(null);
+  const [storeFeedback, setStoreFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
   // New Job Form State
   const [selectedStoreNumber, setSelectedStoreNumber] = useState<string>('');
   const [storeDirectorySearch, setStoreDirectorySearch] = useState('');
@@ -437,13 +456,10 @@ export function EmployerAreaView({
   }, [isSiteAdmin]);
 
   useEffect(() => {
-    if (subTab === 'diretorio' && !isIquegamiContext) {
-      setSubTab('curriculos');
-    }
     if (subTab === 'admin' && !isSiteAdmin) {
       setSubTab('curriculos');
     }
-  }, [subTab, isIquegamiContext, isSiteAdmin]);
+  }, [subTab, isSiteAdmin]);
 
   useEffect(() => {
     if (subTab === 'notificacoes') {
@@ -471,6 +487,7 @@ export function EmployerAreaView({
       setCompanySector(activeEmployer.sector || 'Comércio e Serviços');
       setCity(activeEmployer.city || 'Olímpia');
       setNeighborhood(activeEmployer.neighborhood || 'Centro');
+      setStoreCity(activeEmployer.city || 'Olímpia');
       setTestName(`Equipe RH — ${activeEmployer.companyName}`);
     }
   }, [activeEmployer]);
@@ -737,6 +754,102 @@ export function EmployerAreaView({
     );
   };
 
+  const resetStoreForm = () => {
+    setEditingStoreId(null);
+    setStoreName('');
+    setStoreCity(activeEmployer?.city || 'Olímpia');
+    setStoreNeighborhood('');
+    setStoreAddress('');
+    setStoreCep('');
+    setStorePhone('');
+  };
+
+  const handleEditStore = (store: EmployerStore) => {
+    setEditingStoreId(store.id);
+    setStoreName(store.name);
+    setStoreCity(store.city || activeEmployer?.city || 'Olímpia');
+    setStoreNeighborhood(store.neighborhood || '');
+    setStoreAddress(store.address || '');
+    setStoreCep(store.cep || '');
+    setStorePhone(store.phone || '');
+    setStoreFeedback(null);
+  };
+
+  const handleSaveStore = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeEmployer) return;
+    const cleanName = storeName.trim();
+    if (cleanName.length < 2) {
+      setStoreFeedback({
+        type: 'error',
+        text: 'Informe o nome ou identificação da loja/unidade (mínimo 2 caracteres).',
+      });
+      return;
+    }
+
+    const currentStores = activeEmployer.stores ?? [];
+    if (!editingStoreId && currentStores.length >= 50) {
+      setStoreFeedback({
+        type: 'error',
+        text: 'Limite de 50 lojas cadastradas por empresa atingido.',
+      });
+      return;
+    }
+
+    const nextStore: EmployerStore = {
+      id: editingStoreId || `loja-${Date.now()}`,
+      name: cleanName,
+      city: storeCity || 'Olímpia',
+      neighborhood: storeNeighborhood.trim(),
+      address: storeAddress.trim(),
+      ...(storeCep.trim() ? { cep: storeCep.trim() } : {}),
+      ...(storePhone.trim() ? { phone: storePhone.trim() } : {}),
+    };
+
+    const nextStores = editingStoreId
+      ? currentStores.map((item) => (item.id === editingStoreId ? nextStore : item))
+      : [...currentStores, nextStore];
+
+    setSavingStore(true);
+    setStoreFeedback(null);
+    const res = await onUpdateEmployer(activeEmployer.id, { stores: nextStores });
+    setSavingStore(false);
+    if (res.ok) {
+      setStoreFeedback({
+        type: 'success',
+        text: editingStoreId
+          ? `Unidade "${cleanName}" atualizada com sucesso.`
+          : `Unidade "${cleanName}" cadastrada com sucesso.`,
+      });
+      resetStoreForm();
+    } else {
+      setStoreFeedback({
+        type: 'error',
+        text: res.error || 'Não foi possível salvar esta loja/unidade.',
+      });
+    }
+  };
+
+  const handleDeleteStore = async (storeId: string) => {
+    if (!activeEmployer) return;
+    const nextStores = (activeEmployer.stores ?? []).filter((s) => s.id !== storeId);
+    setDeletingStoreId(storeId);
+    setStoreFeedback(null);
+    const res = await onUpdateEmployer(activeEmployer.id, { stores: nextStores });
+    setDeletingStoreId(null);
+    if (res.ok) {
+      if (editingStoreId === storeId) {
+        resetStoreForm();
+      }
+      setStoreFeedback({ type: 'success', text: 'Loja/unidade removida com sucesso.' });
+    } else {
+      setStoreFeedback({
+        type: 'error',
+        text: res.error || 'Não foi possível remover esta loja/unidade.',
+      });
+    }
+  };
+
   const handleSaveApplication = async (app: Application, newStatus: ApplicationStatus) => {
     setSavingAppId(app.id);
     await onUpdateApplication(app.id, newStatus, noteDrafts[app.id] ?? app.recruiterNote);
@@ -955,6 +1068,17 @@ export function EmployerAreaView({
       label: 'Perfil e Logo',
       icon: Building2,
     },
+    {
+      id: 'diretorio',
+      label: 'Minhas Lojas / Unidades',
+      count:
+        (activeEmployer?.stores?.length ?? 0) > 0
+          ? activeEmployer!.stores!.length
+          : isIquegamiContext
+            ? IQUEGAMI_STORES.length
+            : 0,
+      icon: Store,
+    },
     ...(isSiteAdmin
       ? [
           {
@@ -962,16 +1086,6 @@ export function EmployerAreaView({
             label: 'Painel Admin',
             count: employers.length,
             icon: ShieldCheck,
-          },
-        ]
-      : []),
-    ...(isIquegamiContext
-      ? [
-          {
-            id: 'diretorio' as const,
-            label: 'Unidades da Rede',
-            count: IQUEGAMI_STORES.length,
-            icon: Globe,
           },
         ]
       : []),
@@ -990,22 +1104,30 @@ export function EmployerAreaView({
       <div className="space-y-6">
         {/* Candidate Dossier Header */}
         <div className="pb-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <h3 className="font-display text-xl font-bold text-slate-900">{resume.fullName}</h3>
-              <span aria-hidden="true" className="text-slate-300">
-                ·
-              </span>
-              <span className={`text-xs ${stageMeta.textClass}`}>{stageMeta.label}</span>
-              <span aria-hidden="true" className="text-slate-300">
-                ·
-              </span>
-              <span
-                className={`font-mono text-xs font-bold tabular-nums ${completenessMeta.textClass}`}
-              >
-                {completeness}% preenchido
-              </span>
-            </div>
+          <div className="flex items-start gap-4 min-w-0">
+            {resume.photoUrl && (
+              <img
+                src={resume.photoUrl}
+                alt={`Foto de ${resume.fullName}`}
+                className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border border-slate-200 shrink-0 shadow-xs"
+              />
+            )}
+            <div className="space-y-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <h3 className="font-display text-xl font-bold text-slate-900">{resume.fullName}</h3>
+                <span aria-hidden="true" className="text-slate-300">
+                  ·
+                </span>
+                <span className={`text-xs ${stageMeta.textClass}`}>{stageMeta.label}</span>
+                <span aria-hidden="true" className="text-slate-300">
+                  ·
+                </span>
+                <span
+                  className={`font-mono text-xs font-bold tabular-nums ${completenessMeta.textClass}`}
+                >
+                  {completeness}% preenchido
+                </span>
+              </div>
             <div className="flex items-center gap-2.5 pt-1 max-w-xs">
               <div
                 className={`flex-1 h-1.5 ${completenessMeta.trackClass} rounded-full overflow-hidden`}
@@ -1043,6 +1165,7 @@ export function EmployerAreaView({
             {resume.linkedinOrPortfolio && (
               <p className="text-xs text-blue-800 pt-0.5">{resume.linkedinOrPortfolio}</p>
             )}
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0 print:hidden">
@@ -1476,7 +1599,7 @@ export function EmployerAreaView({
               required
               value={authEmail}
               onChange={(e) => setAuthEmail(e.target.value)}
-              placeholder="E-mail do RH (ex: rh@iquegami.com.br) *"
+              placeholder={`E-mail do RH (ex: ${IQUEGAMI_BRAND.contactEmail}) *`}
               className="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
             />
             <select
@@ -1872,14 +1995,23 @@ export function EmployerAreaView({
                                           setSelectedResumeId(r.id);
                                           setDossierModalOpen(true);
                                         }}
-                                        className="flex-1 text-left min-w-0 cursor-pointer"
+                                        className="flex-1 flex items-center gap-2.5 text-left min-w-0 cursor-pointer"
                                       >
-                                        <p className="font-display text-sm font-bold text-slate-900 truncate hover:text-red-700 transition-colors">
-                                          {r.fullName}
-                                        </p>
-                                        <p className="text-xs font-medium text-blue-800 truncate mt-0.5">
-                                          {r.desiredRole || r.label}
-                                        </p>
+                                        {r.photoUrl && (
+                                          <img
+                                            src={r.photoUrl}
+                                            alt={`Foto de ${r.fullName}`}
+                                            className="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0"
+                                          />
+                                        )}
+                                        <div className="min-w-0 flex-1">
+                                          <p className="font-display text-sm font-bold text-slate-900 truncate hover:text-red-700 transition-colors">
+                                            {r.fullName}
+                                          </p>
+                                          <p className="text-xs font-medium text-blue-800 truncate mt-0.5">
+                                            {r.desiredRole || r.label}
+                                          </p>
+                                        </div>
                                       </button>
 
                                       <button
@@ -2018,12 +2150,23 @@ export function EmployerAreaView({
                               }}
                               className="flex-1 text-left min-w-0 cursor-pointer"
                             >
-                              <h3 className="font-display text-sm sm:text-base font-bold text-slate-900 truncate">
-                                {r.fullName}
-                              </h3>
-                              <p className="text-xs sm:text-sm font-medium text-blue-800 mt-0.5 truncate">
-                                {r.desiredRole || r.label}
-                              </p>
+                              <div className="flex items-center gap-3">
+                                {r.photoUrl && (
+                                  <img
+                                    src={r.photoUrl}
+                                    alt={`Foto de ${r.fullName}`}
+                                    className="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0"
+                                  />
+                                )}
+                                <div className="min-w-0 flex-1">
+                                  <h3 className="font-display text-sm sm:text-base font-bold text-slate-900 truncate">
+                                    {r.fullName}
+                                  </h3>
+                                  <p className="text-xs sm:text-sm font-medium text-blue-800 mt-0.5 truncate">
+                                    {r.desiredRole || r.label}
+                                  </p>
+                                </div>
+                              </div>
                               <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
                                 <span>
                                   {r.city}, SP{r.neighborhood ? ` · ${r.neighborhood}` : ''}
@@ -2782,31 +2925,62 @@ export function EmployerAreaView({
                 </div>
               )}
 
-              {isIquegamiContext && (
+              {((activeEmployer?.stores?.length ?? 0) > 0 || isIquegamiContext) && (
                 <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Preenchimento rápido por Unidade / Loja Iquegami (opcional)
+                    Preenchimento rápido por Loja / Unidade cadastrada (opcional)
                   </label>
                   <select
                     value={selectedStoreNumber}
                     onChange={(e) => {
                       const val = e.target.value;
                       setSelectedStoreNumber(val);
-                      const store = IQUEGAMI_STORES.find((s) => String(s.number) === val);
-                      if (store) {
-                        setCompany(IQUEGAMI_BRAND.name);
-                        setCity(store.city);
-                        setNeighborhood(`Loja ${store.number} · ${store.neighborhood}`);
+                      if (val.startsWith('custom:')) {
+                        const storeId = val.slice('custom:'.length);
+                        const store = (activeEmployer?.stores ?? []).find((s) => s.id === storeId);
+                        if (store) {
+                          if (activeEmployer?.companyName) {
+                            setCompany(activeEmployer.companyName);
+                          }
+                          setCity(store.city || 'Olímpia');
+                          setNeighborhood(
+                            store.neighborhood
+                              ? `${store.name} · ${store.neighborhood}`
+                              : store.name
+                          );
+                        }
+                      } else if (val.startsWith('iq:')) {
+                        const num = val.slice('iq:'.length);
+                        const store = IQUEGAMI_STORES.find((s) => String(s.number) === num);
+                        if (store) {
+                          setCompany(IQUEGAMI_BRAND.name);
+                          setCity(store.city);
+                          setNeighborhood(`Loja ${store.number} · ${store.neighborhood}`);
+                        }
                       }
                     }}
                     className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600 cursor-pointer"
                   >
-                    <option value="">Selecionar uma das 23 lojas ou preencher manualmente...</option>
-                    {IQUEGAMI_STORES.map((store) => (
-                      <option key={store.number} value={String(store.number)}>
-                        {store.name} — {store.neighborhood} ({store.address})
-                      </option>
-                    ))}
+                    <option value="">Selecionar uma loja cadastrada ou preencher manualmente...</option>
+                    {(activeEmployer?.stores?.length ?? 0) > 0 && (
+                      <optgroup label={`Lojas de ${activeEmployer?.companyName || 'Minha Empresa'}`}>
+                        {(activeEmployer?.stores ?? []).map((store) => (
+                          <option key={store.id} value={`custom:${store.id}`}>
+                            {store.name} — {store.city}
+                            {store.neighborhood ? ` (${store.neighborhood})` : ''}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    {isIquegamiContext && (
+                      <optgroup label="Rede Iquegami Supermercados (23 lojas)">
+                        {IQUEGAMI_STORES.map((store) => (
+                          <option key={store.number} value={`iq:${store.number}`}>
+                            {store.name} — {store.neighborhood} ({store.address})
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
                   </select>
                 </div>
               )}
@@ -3176,7 +3350,7 @@ export function EmployerAreaView({
                         type="email"
                         value={testEmail}
                         onChange={(e) => setTestEmail(e.target.value)}
-                        placeholder={activeEmployer?.contactEmail || 'rh@iquegami.com.br'}
+                        placeholder={activeEmployer?.contactEmail || IQUEGAMI_BRAND.contactEmail}
                         className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
                       />
                     </div>
@@ -3646,6 +3820,32 @@ export function EmployerAreaView({
                   </button>
                 </form>
               )}
+
+              {activeEmployer && (
+                <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 border border-teal-200 flex items-center justify-center shrink-0">
+                      <Store className="w-5 h-5" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <h3 className="font-display text-sm font-bold text-slate-900">
+                        Lojas e Unidades da Empresa ({activeEmployer.stores?.length ?? 0})
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Cadastre filiais e lojas em Olímpia, São José do Rio Preto, Barretos e região para preenchimento rápido ao anunciar vagas.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSubTab('diretorio')}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Store className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Cadastrar / Gerenciar Lojas</span>
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
@@ -3730,28 +3930,64 @@ export function EmployerAreaView({
                                 </div>
                               )}
                               <div className="min-w-0">
-                                <p className="text-sm font-bold text-slate-900 truncate">
-                                  {emp.companyName}
-                                </p>
-                                <p className="text-xs text-slate-500 truncate">
-                                  {emp.city} · {empJobsCount} {empJobsCount === 1 ? 'vaga' : 'vagas'}
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <p className="text-sm font-bold text-slate-900 truncate">
+                                    {emp.companyName}
+                                  </p>
+                                  {emp.verified ? (
+                                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                                      <ShieldCheck className="w-3 h-3" aria-hidden="true" />
+                                      <span>Verificada</span>
+                                    </span>
+                                  ) : (
+                                    <span className="text-[10px] font-medium text-slate-500 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full">
+                                      Não verificada
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-xs text-slate-500 truncate mt-0.5">
+                                  {emp.city} · {(emp.stores?.length ?? 0)}{' '}
+                                  {(emp.stores?.length ?? 0) === 1 ? 'loja' : 'lojas'} ·{' '}
+                                  {empJobsCount} {empJobsCount === 1 ? 'vaga' : 'vagas'}
                                 </p>
                               </div>
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                onSelectEmployer(emp);
-                                setSubTab('manage');
-                              }}
-                              className={`px-3 py-1.5 text-xs font-semibold rounded-lg border shrink-0 cursor-pointer ${
-                                isSelected
-                                  ? 'border-teal-700 bg-teal-700 text-white'
-                                  : 'border-slate-300 bg-white hover:bg-slate-50 text-slate-800'
-                              }`}
-                            >
-                              {isSelected ? 'Selecionada' : 'Gerenciar'}
-                            </button>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                disabled={togglingVerifyId === emp.id}
+                                onClick={async () => {
+                                  setTogglingVerifyId(emp.id);
+                                  await onUpdateEmployer(emp.id, { verified: !emp.verified });
+                                  setTogglingVerifyId(null);
+                                }}
+                                className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border cursor-pointer disabled:opacity-60 ${
+                                  emp.verified
+                                    ? 'border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800'
+                                    : 'border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800'
+                                }`}
+                              >
+                                {togglingVerifyId === emp.id
+                                  ? 'Salvando...'
+                                  : emp.verified
+                                    ? 'Remover selo'
+                                    : 'Verificar empresa'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onSelectEmployer(emp);
+                                  setSubTab('manage');
+                                }}
+                                className={`px-3 py-1.5 text-xs font-semibold rounded-lg border shrink-0 cursor-pointer ${
+                                  isSelected
+                                    ? 'border-teal-700 bg-teal-700 text-white'
+                                    : 'border-slate-300 bg-white hover:bg-slate-50 text-slate-800'
+                                }`}
+                              >
+                                {isSelected ? 'Selecionada' : 'Gerenciar'}
+                              </button>
+                            </div>
                           </div>
                         );
                       })}
@@ -3864,89 +4100,264 @@ export function EmployerAreaView({
             </div>
           )}
 
-          {/* Sub-tab: 23 Stores & Registered Units Directory */}
+          {/* Sub-tab: Company Stores Manager + Partner Network Directory */}
           {subTab === 'diretorio' && (
             <div className="space-y-6">
-              <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h2 className="font-display text-lg font-bold text-slate-900">
-                    Unidades Iquegami Supermercados ({IQUEGAMI_STORES.length} lojas)
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Rede presente em {IQUEGAMI_BRAND.citiesCount} cidades do interior paulista.
-                  </p>
+              {!activeEmployer ? (
+                <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-sm text-slate-600">
+                  Cadastre ou selecione uma empresa para registrar e gerenciar suas lojas e unidades.
                 </div>
-                <input
-                  type="text"
-                  value={storeDirectorySearch}
-                  onChange={(e) => setStoreDirectorySearch(e.target.value)}
-                  placeholder="Filtrar por loja, cidade ou bairro..."
-                  className="sm:w-72 px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {IQUEGAMI_STORES.filter((store) => {
-                  if (!storeDirectorySearch.trim()) return true;
-                  const q = storeDirectorySearch.trim().toLowerCase();
-                  return (
-                    store.name.toLowerCase().includes(q) ||
-                    store.city.toLowerCase().includes(q) ||
-                    store.neighborhood.toLowerCase().includes(q) ||
-                    store.address.toLowerCase().includes(q)
-                  );
-                }).map((store) => {
-                  const cityOpenJobs = activePortalJobs.filter(
-                    (j) => j.city.toLowerCase() === store.city.toLowerCase()
-                  ).length;
-
-                  return (
-                    <div
-                      key={store.number}
-                      className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-3"
-                    >
+              ) : (
+                <>
+                  <form
+                    onSubmit={handleSaveStore}
+                    className="bg-white border border-slate-200 rounded-xl p-6 space-y-4"
+                  >
+                    <div className="pb-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div>
-                        <div className="flex items-start justify-between gap-2">
-                          <h3 className="font-display text-base font-bold text-slate-900">
-                            {store.name}
-                          </h3>
-                          <ShieldCheck
-                            className="w-4 h-4 text-blue-800 shrink-0 mt-0.5"
-                            aria-label="Unidade Iquegami verificada"
-                          />
-                        </div>
-                        <p className="text-xs text-slate-600 mt-1.5">
-                          {store.address} · {store.neighborhood}
+                        <h2 className="font-display text-lg font-bold text-slate-900">
+                          {editingStoreId
+                            ? 'Editar Loja / Unidade'
+                            : `Cadastrar Loja / Unidade — ${activeEmployer.companyName}`}
+                        </h2>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          Registre suas lojas em Olímpia, São José do Rio Preto, Barretos e demais cidades atendidas.
                         </p>
-                        <div className="mt-2.5 flex items-center gap-2 text-xs text-slate-500">
-                          <MapPin className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-                          <span>
-                            {store.city}, SP · CEP {store.cep}
-                          </span>
-                        </div>
                       </div>
-
-                      <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                        <span className="text-xs text-slate-500 tabular-nums">
-                          {cityOpenJobs} {cityOpenJobs === 1 ? 'vaga aberta' : 'vagas abertas'} em{' '}
-                          {store.city}
-                        </span>
+                      {editingStoreId && (
                         <button
                           type="button"
-                          onClick={() =>
-                            onFilterByCityPublic
-                              ? onFilterByCityPublic(store.city)
-                              : onViewPublicBoard()
-                          }
-                          className="text-xs font-semibold text-red-700 hover:text-red-800 whitespace-nowrap cursor-pointer"
+                          onClick={resetStoreForm}
+                          className="text-xs font-semibold text-slate-600 hover:text-slate-900 underline underline-offset-2 self-start cursor-pointer"
                         >
-                          Ver vagas da cidade
+                          Cancelar edição
                         </button>
+                      )}
+                    </div>
+
+                    {storeFeedback && (
+                      <div
+                        role="status"
+                        className={`p-3 rounded-lg text-xs font-medium border ${
+                          storeFeedback.type === 'error'
+                            ? 'bg-red-50 border-red-200 text-red-800'
+                            : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        }`}
+                      >
+                        {storeFeedback.text}
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                      <div>
+                        <label className="block text-xs font-medium text-slate-700 mb-1">
+                          Nome / Número da Loja *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={storeName}
+                          onChange={(e) => setStoreName(e.target.value)}
+                          placeholder="Ex.: Loja Centro / Unidade Rio Preto"
+                          className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-slate-700 mb-1">
+                          Cidade *
+                        </label>
+                        <select
+                          value={storeCity}
+                          onChange={(e) => setStoreCity(e.target.value)}
+                          className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600"
+                        >
+                          {CITY_OPTIONS.filter((c) => c !== 'Todas').map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-slate-700 mb-1">
+                          Bairro
+                        </label>
+                        <input
+                          type="text"
+                          value={storeNeighborhood}
+                          onChange={(e) => setStoreNeighborhood(e.target.value)}
+                          placeholder="Ex.: Centro, Redentora, América"
+                          className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                        />
+                      </div>
+                      <div className="sm:col-span-2 lg:col-span-2">
+                        <label className="block text-xs font-medium text-slate-700 mb-1">
+                          Endereço
+                        </label>
+                        <input
+                          type="text"
+                          value={storeAddress}
+                          onChange={(e) => setStoreAddress(e.target.value)}
+                          placeholder="Ex.: Av. Alberto Andaló, nº 1500"
+                          className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-slate-700 mb-1">
+                          CEP / Telefone (opcional)
+                        </label>
+                        <div className="grid grid-cols-2 gap-2">
+                          <input
+                            type="text"
+                            value={storeCep}
+                            onChange={(e) => setStoreCep(e.target.value)}
+                            placeholder="CEP"
+                            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                          />
+                          <input
+                            type="tel"
+                            value={storePhone}
+                            onChange={(e) => setStorePhone(e.target.value)}
+                            placeholder="Telefone"
+                            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                          />
+                        </div>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
+
+                    <div className="flex items-center justify-end gap-3 pt-1">
+                      <button
+                        type="submit"
+                        disabled={savingStore}
+                        className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                      >
+                        <PlusCircle className="w-4 h-4" aria-hidden="true" />
+                        <span>
+                          {savingStore
+                            ? 'Salvando...'
+                            : editingStoreId
+                              ? 'Atualizar loja'
+                              : 'Cadastrar loja'}
+                        </span>
+                      </button>
+                    </div>
+                  </form>
+
+                  <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <h3 className="font-display text-base font-bold text-slate-900">
+                          Lojas Cadastradas ({(activeEmployer.stores ?? []).length})
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          Cada unidade fica disponível para seleção rápida na publicação de vagas.
+                        </p>
+                      </div>
+                      <input
+                        type="text"
+                        value={storeDirectorySearch}
+                        onChange={(e) => setStoreDirectorySearch(e.target.value)}
+                        placeholder="Filtrar por loja, cidade ou bairro..."
+                        className="sm:w-72 px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                      />
+                    </div>
+
+                    {(activeEmployer.stores ?? []).length === 0 ? (
+                      <p className="py-8 text-center text-sm text-slate-500 border border-dashed border-slate-200 rounded-xl">
+                        Nenhuma loja cadastrada ainda para {activeEmployer.companyName}. Use o formulário acima para cadastrar sua primeira unidade.
+                      </p>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {(activeEmployer.stores ?? [])
+                          .filter((store) => {
+                            if (!storeDirectorySearch.trim()) return true;
+                            const q = storeDirectorySearch.trim().toLowerCase();
+                            return (
+                              store.name.toLowerCase().includes(q) ||
+                              store.city.toLowerCase().includes(q) ||
+                              store.neighborhood.toLowerCase().includes(q) ||
+                              store.address.toLowerCase().includes(q)
+                            );
+                          })
+                          .map((store) => (
+                            <div
+                              key={store.id}
+                              className="border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-3 bg-slate-50/40"
+                            >
+                              <div>
+                                <div className="flex items-start justify-between gap-2">
+                                  <h4 className="font-display text-sm font-bold text-slate-900">
+                                    {store.name}
+                                  </h4>
+                                  <span className="text-[11px] font-semibold text-teal-700 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-full shrink-0">
+                                    {store.city}
+                                  </span>
+                                </div>
+                                {(store.address || store.neighborhood) && (
+                                  <p className="text-xs text-slate-600 mt-1.5">
+                                    {store.address}
+                                    {store.address && store.neighborhood ? ' · ' : ''}
+                                    {store.neighborhood}
+                                  </p>
+                                )}
+                                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                                  <span className="inline-flex items-center gap-1">
+                                    <MapPin className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                                    <span>{store.city}, SP</span>
+                                  </span>
+                                  {store.cep && <span>CEP {store.cep}</span>}
+                                  {store.phone && <span className="font-mono">{store.phone}</span>}
+                                </div>
+                              </div>
+
+                              <div className="pt-3 border-t border-slate-200/80 flex items-center justify-between gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedStoreNumber(`custom:${store.id}`);
+                                    setCompany(activeEmployer.companyName);
+                                    setCity(store.city || 'Olímpia');
+                                    setNeighborhood(
+                                      store.neighborhood
+                                        ? `${store.name} · ${store.neighborhood}`
+                                        : store.name
+                                    );
+                                    setSubTab('post');
+                                  }}
+                                  className="text-xs font-semibold text-red-700 hover:text-red-800 cursor-pointer"
+                                >
+                                  Publicar vaga nesta loja →
+                                </button>
+                                <div className="flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleEditStore(store)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 rounded-lg cursor-pointer"
+                                  >
+                                    <Pencil className="w-3 h-3" aria-hidden="true" />
+                                    <span>Editar</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={deletingStoreId === store.id}
+                                    onClick={() => void handleDeleteStore(store.id)}
+                                    aria-label={`Remover ${store.name}`}
+                                    className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium border border-red-200 bg-white hover:bg-red-50 text-red-700 rounded-lg disabled:opacity-50 cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3 h-3" aria-hidden="true" />
+                                    <span>{deletingStoreId === store.id ? '...' : 'Excluir'}</span>
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+
+
 
               {companiesDirectory.length > 0 && (
                 <div className="space-y-4">

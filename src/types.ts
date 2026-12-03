@@ -131,6 +131,7 @@ export interface ResumeRecord {
   candidateId: string;
   label: string;
   fullName: string;
+  photoUrl?: string;
   email: string;
   phone: string;
   secondaryPhone?: string;
@@ -178,6 +179,16 @@ export interface EmployerResumeControl {
   updatedAt: string;
 }
 
+export interface EmployerStore {
+  id: string;
+  name: string;
+  city: string;
+  neighborhood: string;
+  address: string;
+  cep?: string;
+  phone?: string;
+}
+
 export interface EmployerAccount {
   id: string;
   companyName: string;
@@ -191,6 +202,10 @@ export interface EmployerAccount {
   description: string;
   logoUrl?: string;
   profilePhotoUrl?: string;
+  bannerUrl?: string;
+  slug?: string;
+  accentColor?: string;
+  stores?: EmployerStore[];
   verified: boolean;
   updatedAt: string;
   createdByUid?: string;
@@ -205,6 +220,10 @@ export interface PublicCompany {
   description: string;
   logoUrl?: string;
   profilePhotoUrl?: string;
+  bannerUrl?: string;
+  slug?: string;
+  accentColor?: string;
+  stores?: EmployerStore[];
   verified: boolean;
   ownerUid: string;
   updatedAt: string;

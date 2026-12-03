@@ -19,6 +19,7 @@ export const IQUEGAMI_BRAND = {
   name: 'Iquegami Supermercados',
   legalName: 'Supermercado Iquegami Ltda.',
   cnpj: '01.915.625/0001-46',
+  contactEmail: 'joaquimcarlosdacruz@gmail.com',
   slogan: 'Tudo aqui é feito para você!',
   foundedYear: 1965,
   employeesCount: '2.700+',

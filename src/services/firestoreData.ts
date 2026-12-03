@@ -25,6 +25,7 @@ import type {
   EmployerAccount,
   EmployerResumeControl,
   EmployerResumeStage,
+  EmployerStore,
   Job,
   JobCategory,
   JobPlanTier,
@@ -69,6 +70,28 @@ function clipList(arr: unknown, maxItems: number, maxItemLen: number): string[] 
 function safeId(raw: string): string {
   const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
   return cleaned.length >= 2 ? cleaned : `id_${Date.now()}`;
+}
+
+function sanitizeEmployerStoresList(arr: unknown): EmployerStore[] {
+  if (!Array.isArray(arr)) return [];
+  return arr
+    .filter((item) => item && typeof item === 'object')
+    .slice(0, 50)
+    .map((item, idx) => {
+      const x = item as Record<string, unknown>;
+      const cep = clip(x.cep, 20);
+      const phone = clip(x.phone, 30);
+      return {
+        id: clip(x.id || `loja-${idx + 1}`, 80) || `loja-${idx + 1}`,
+        name: clip(x.name, 120),
+        city: clip(x.city || 'Olímpia', 80) || 'Olímpia',
+        neighborhood: clip(x.neighborhood, 80),
+        address: clip(x.address, 200),
+        ...(cep ? { cep } : {}),
+        ...(phone ? { phone } : {}),
+      };
+    })
+    .filter((store) => store.name.length > 0);
 }
 
 export function timestampToIso(val: unknown): string {
@@ -154,6 +177,7 @@ export function mapResumeDoc(id: string, data: DocumentData): ResumeRecord {
     candidateId: String(data.candidateId ?? data.ownerUid ?? ''),
     label: String(data.label ?? ''),
     fullName: String(data.fullName ?? ''),
+    photoUrl: typeof data.photoUrl === 'string' && data.photoUrl ? data.photoUrl : undefined,
     email: String(data.email ?? ''),
     phone: String(data.phone ?? ''),
     secondaryPhone: typeof data.secondaryPhone === 'string' ? data.secondaryPhone : undefined,
@@ -239,6 +263,10 @@ export function mapEmployerDoc(id: string, data: DocumentData): EmployerAccount 
       typeof data.profilePhotoUrl === 'string' && data.profilePhotoUrl
         ? data.profilePhotoUrl
         : undefined,
+    bannerUrl: typeof data.bannerUrl === 'string' && data.bannerUrl ? data.bannerUrl : undefined,
+    slug: typeof data.slug === 'string' && data.slug ? data.slug : undefined,
+    accentColor: typeof data.accentColor === 'string' && data.accentColor ? data.accentColor : undefined,
+    stores: sanitizeEmployerStoresList(data.stores),
     verified: Boolean(data.verified),
     updatedAt: timestampToIso(data.updatedAt),
     createdByUid: String(data.createdByUid ?? ''),
@@ -258,6 +286,10 @@ export function mapPublicCompanyDoc(id: string, data: DocumentData): PublicCompa
       typeof data.profilePhotoUrl === 'string' && data.profilePhotoUrl
         ? data.profilePhotoUrl
         : undefined,
+    bannerUrl: typeof data.bannerUrl === 'string' && data.bannerUrl ? data.bannerUrl : undefined,
+    slug: typeof data.slug === 'string' && data.slug ? data.slug : undefined,
+    accentColor: typeof data.accentColor === 'string' && data.accentColor ? data.accentColor : undefined,
+    stores: sanitizeEmployerStoresList(data.stores),
     verified: Boolean(data.verified),
     ownerUid: String(data.ownerUid ?? ''),
     updatedAt: timestampToIso(data.updatedAt),
@@ -360,11 +392,16 @@ export async function syncPublicCompanyDoc(company: {
   description: string;
   logoUrl?: string;
   profilePhotoUrl?: string;
+  bannerUrl?: string;
+  slug?: string;
+  accentColor?: string;
+  stores?: EmployerStore[];
   verified: boolean;
   ownerUid: string;
 }): Promise<void> {
   const companyId = safeId(company.id);
   const ref = doc(db, 'publicCompanies', companyId);
+  const baseSlug = company.slug || company.companyName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const payload: Record<string, unknown> = {
     id: companyId,
     companyName: clip(company.companyName, 140),
@@ -372,12 +409,16 @@ export async function syncPublicCompanyDoc(company: {
     city: clip(company.city || 'Olímpia', 80),
     neighborhood: clip(company.neighborhood || 'Centro', 80),
     description: clip(company.description, 1500),
+    slug: clip(baseSlug, 100),
+    accentColor: clip(company.accentColor || 'red', 40),
+    stores: sanitizeEmployerStoresList(company.stores),
     verified: Boolean(company.verified),
     ownerUid: safeId(company.ownerUid),
     updatedAt: serverTimestamp(),
   };
   if (company.logoUrl) payload.logoUrl = company.logoUrl.slice(0, 260000);
   if (company.profilePhotoUrl) payload.profilePhotoUrl = company.profilePhotoUrl.slice(0, 260000);
+  if (company.bannerUrl) payload.bannerUrl = company.bannerUrl.slice(0, 260000);
 
   try {
     const existingSnap = await getDoc(ref);
@@ -476,6 +517,10 @@ export async function checkUserPortalRole(user: User | null): Promise<PortalUser
           logoUrl: typeof empData.logoUrl === 'string' ? empData.logoUrl : undefined,
           profilePhotoUrl:
             typeof empData.profilePhotoUrl === 'string' ? empData.profilePhotoUrl : undefined,
+          bannerUrl: typeof empData.bannerUrl === 'string' ? empData.bannerUrl : undefined,
+          slug: typeof empData.slug === 'string' ? empData.slug : undefined,
+          accentColor: typeof empData.accentColor === 'string' ? empData.accentColor : undefined,
+          stores: sanitizeEmployerStoresList(empData.stores),
           verified: Boolean(empData.verified),
           ownerUid: user.uid,
         });
@@ -674,6 +719,7 @@ function buildSanitizedResumeFields(
   return {
     label: rawLabel.length >= 2 ? rawLabel : 'Meu Currículo',
     fullName: clip(payload.fullName, 120),
+    photoUrl: typeof payload.photoUrl === 'string' ? payload.photoUrl.slice(0, 260000) : '',
     email: clip(payload.email, 160),
     phone: clip(payload.phone, 30),
     secondaryPhone: clip(payload.secondaryPhone, 30),
@@ -925,6 +971,7 @@ export async function createJobDoc(
     title: string;
     company: string;
     companySector: string;
+    companyVerified?: boolean;
     employerId?: string;
     companyLogoUrl?: string;
     companyProfilePhotoUrl?: string;
@@ -954,7 +1001,7 @@ export async function createJobDoc(
       title: clip(input.title, 140),
       company: clip(input.company, 120),
       companySector: clip(input.companySector || 'Comércio e Serviços', 120),
-      companyVerified: true,
+      companyVerified: Boolean(input.companyVerified),
       city: clip(input.city, 80),
       neighborhood: clip(input.neighborhood || 'Centro', 80),
       category: input.category,
@@ -1025,6 +1072,11 @@ export async function createEmployerDoc(
     description?: string;
     logoUrl?: string;
     profilePhotoUrl?: string;
+    bannerUrl?: string;
+    slug?: string;
+    accentColor?: string;
+    stores?: EmployerStore[];
+    verified?: boolean;
   },
   existingEmployers: EmployerAccount[]
 ): Promise<EmployerAccount> {
@@ -1050,6 +1102,9 @@ export async function createEmployerDoc(
 
   const empId = safeId(`emp-${Date.now()}`);
   const path = `employers/${empId}`;
+  const isVerified = Boolean(payload.verified);
+  const cleanStores = sanitizeEmployerStoresList(payload.stores);
+  const baseSlug = payload.slug || payload.companyName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   try {
     const docData: Record<string, unknown> = {
       companyName: clip(payload.companyName, 140),
@@ -1066,7 +1121,11 @@ export async function createEmployerDoc(
       ),
       logoUrl: payload.logoUrl ? payload.logoUrl.slice(0, 260000) : '',
       profilePhotoUrl: payload.profilePhotoUrl ? payload.profilePhotoUrl.slice(0, 260000) : '',
-      verified: true,
+      bannerUrl: payload.bannerUrl ? payload.bannerUrl.slice(0, 260000) : '',
+      slug: clip(baseSlug, 100),
+      accentColor: clip(payload.accentColor || 'red', 40),
+      stores: cleanStores,
+      verified: isVerified,
       createdByUid: ownerUid,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -1088,7 +1147,11 @@ export async function createEmployerDoc(
       description: String(docData.description),
       logoUrl: payload.logoUrl,
       profilePhotoUrl: payload.profilePhotoUrl,
-      verified: true,
+      bannerUrl: payload.bannerUrl,
+      slug: String(docData.slug),
+      accentColor: String(docData.accentColor),
+      stores: cleanStores,
+      verified: isVerified,
       ownerUid,
     });
 
@@ -1105,7 +1168,11 @@ export async function createEmployerDoc(
       description: String(docData.description),
       logoUrl: payload.logoUrl || undefined,
       profilePhotoUrl: payload.profilePhotoUrl || undefined,
-      verified: true,
+      bannerUrl: payload.bannerUrl || undefined,
+      slug: String(docData.slug),
+      accentColor: String(docData.accentColor),
+      stores: cleanStores,
+      verified: isVerified,
       createdByUid: ownerUid,
       updatedAt: new Date().toISOString(),
     };
@@ -1127,6 +1194,7 @@ export async function registerNewCompanyAccount(
     description?: string;
     logoUrl?: string;
     profilePhotoUrl?: string;
+    stores?: EmployerStore[];
   },
   existingEmployers: EmployerAccount[]
 ): Promise<EmployerAccount> {
@@ -1158,6 +1226,20 @@ export async function updateEmployerDoc(
     if (patch.profilePhotoUrl !== undefined) {
       clean.profilePhotoUrl = patch.profilePhotoUrl.slice(0, 260000);
     }
+    if (patch.bannerUrl !== undefined) {
+      clean.bannerUrl = patch.bannerUrl.slice(0, 260000);
+    }
+    if (patch.slug !== undefined) {
+      clean.slug = clip(patch.slug || String(prev.companyName || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), 100);
+    }
+    if (patch.accentColor !== undefined) {
+      clean.accentColor = clip(patch.accentColor, 40);
+    }
+    const cleanStores =
+      patch.stores !== undefined ? sanitizeEmployerStoresList(patch.stores) : undefined;
+    if (cleanStores !== undefined) {
+      clean.stores = cleanStores;
+    }
     if (typeof patch.verified === 'boolean') clean.verified = patch.verified;
     await updateDoc(ref, clean);
 
@@ -1182,11 +1264,40 @@ export async function updateEmployerDoc(
             : typeof prev.profilePhotoUrl === 'string' && prev.profilePhotoUrl
               ? prev.profilePhotoUrl
               : undefined,
+        bannerUrl:
+          patch.bannerUrl !== undefined
+            ? patch.bannerUrl || undefined
+            : typeof prev.bannerUrl === 'string' && prev.bannerUrl
+              ? prev.bannerUrl
+              : undefined,
+        slug: String(clean.slug ?? prev.slug ?? ''),
+        accentColor: String(clean.accentColor ?? prev.accentColor ?? 'red'),
+        stores: cleanStores ?? sanitizeEmployerStoresList(prev.stores),
         verified: Boolean(
-          typeof patch.verified === 'boolean' ? patch.verified : prev.verified ?? true
+          typeof patch.verified === 'boolean' ? patch.verified : prev.verified ?? false
         ),
         ownerUid: mergedOwnerUid,
       });
+    }
+
+    if (typeof patch.verified === 'boolean') {
+      try {
+        const jobsSnap = await getDocs(
+          query(collection(db, 'jobs'), where('employerId', '==', id))
+        );
+        if (!jobsSnap.empty) {
+          const batch = writeBatch(db);
+          jobsSnap.docs.forEach((jobDoc) => {
+            batch.update(jobDoc.ref, {
+              companyVerified: patch.verified,
+              updatedAt: serverTimestamp(),
+            });
+          });
+          await batch.commit();
+        }
+      } catch {
+        // non-fatal job sync
+      }
     }
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);

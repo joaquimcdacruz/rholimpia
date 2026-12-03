@@ -300,6 +300,10 @@
           "minLength": 2,
           "maxLength": 120
         },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 260000
+        },
         "email": {
           "type": "string",
           "minLength": 5,
@@ -604,6 +608,9 @@
           "type": "string",
           "maxLength": 260000
         },
+        "stores": {
+          "type": "array"
+        },
         "verified": {
           "type": "boolean"
         },
@@ -901,6 +908,9 @@
         "profilePhotoUrl": {
           "type": "string",
           "maxLength": 260000
+        },
+        "stores": {
+          "type": "array"
         },
         "verified": {
           "type": "boolean"

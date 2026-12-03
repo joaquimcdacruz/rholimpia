@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { Building2, Camera, CheckCircle2, ImagePlus, ShieldCheck, Trash2 } from 'lucide-react';
+import { CITY_OPTIONS } from '../utils/formatters';
 import { compressImageFile } from '../utils/imageUpload';
 
 interface CompanyRegistrationModalProps {
@@ -302,13 +303,17 @@ export function CompanyRegistrationModal({
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Cidade Principal
               </label>
-              <input
-                type="text"
+              <select
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                placeholder="Olímpia, SP"
-                className="w-full px-3.5 py-2.5 text-xs border border-slate-300 rounded-xl focus:outline-none focus:border-red-600"
-              />
+                className="w-full px-3.5 py-2.5 text-xs border border-slate-300 rounded-xl bg-white focus:outline-none focus:border-red-600"
+              >
+                {CITY_OPTIONS.filter((c) => c !== 'Todas').map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 

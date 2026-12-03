@@ -16,6 +16,7 @@ import type {
 export const CITY_OPTIONS = [
   'Todas',
   'Olímpia',
+  'Barretos',
   'Bebedouro',
   'Catanduva',
   'Guaraci',
@@ -24,6 +25,7 @@ export const CITY_OPTIONS = [
   'Monte Azul Paulista',
   'Pirangi',
   'Santa Adélia',
+  'São José do Rio Preto',
   'Severínia',
   'Taquaritinga',
   'Viradouro',

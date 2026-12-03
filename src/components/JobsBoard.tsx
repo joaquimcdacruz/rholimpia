@@ -167,6 +167,7 @@ export function JobsBoard({
     return {
       logoUrl: job.companyLogoUrl || pc?.logoUrl || getCompanyLogo(job.company),
       profilePhotoUrl: job.companyProfilePhotoUrl || pc?.profilePhotoUrl || null,
+      verified: pc ? pc.verified : job.companyVerified,
     };
   };
 
@@ -293,21 +294,21 @@ export function JobsBoard({
                           className="h-5 w-auto object-contain shrink-0"
                         />
                       )}
+                      <span className="font-semibold text-slate-900">{job.company}</span>
+                      {brand.verified && (
+                        <>
+                          <span aria-hidden="true" className="text-slate-300">
+                            ·
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-xs text-emerald-700 font-medium">
+                            <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                            Empresa verificada
+                          </span>
+                        </>
+                      )}
                     </>
                   );
                 })()}
-                <span className="font-semibold text-slate-900">{job.company}</span>
-                {job.companyVerified && (
-                  <>
-                    <span aria-hidden="true" className="text-slate-300">
-                      ·
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-xs text-blue-800 font-medium">
-                      <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                      Empresa verificada
-                    </span>
-                  </>
-                )}
               </div>
             </div>
 

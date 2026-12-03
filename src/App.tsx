@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import { CandidateAreaView } from './components/CandidateAreaView';
+import { CompanyCareerPageView } from './components/CompanyCareerPageView';
 import { EmployerAreaView } from './components/EmployerAreaView';
 import { Footer } from './components/Footer';
 import { Header, type ActiveTab } from './components/Header';
@@ -117,6 +118,7 @@ export default function App() {
   const unsubsRef = useRef<(() => void)[]>([]);
   const ensuredCandidateUidsRef = useRef<Set<string>>(new Set());
   const seededDefaultEmployerRef = useRef(false);
+  const syncedIquegamiEmailRef = useRef(false);
   const seenNotificationIdsRef = useRef<Set<string>>(new Set());
   const notificationsInitializedRef = useRef(false);
 
@@ -149,6 +151,7 @@ export default function App() {
   const [selectedContract, setSelectedContract] = useState('Todos');
   const [selectedModality, setSelectedModality] = useState('Todas');
   const [selectedCompanyFilter, setSelectedCompanyFilter] = useState<string | null>(null);
+  const [selectedCareerCompany, setSelectedCareerCompany] = useState<string | null>(null);
 
   const clearSubscriptions = useCallback(() => {
     for (const unsub of unsubsRef.current) {
@@ -334,13 +337,27 @@ export default function App() {
                   sector: 'Supermercados e Varejo Alimentício',
                   city: 'Olímpia',
                   contactName: 'Equipe RH Iquegami',
-                  contactEmail: firebaseUser.email || 'rh@iquegami.com.br',
+                  contactEmail: IQUEGAMI_BRAND.contactEmail,
                   contactPhone: '(17) 3279-0000',
+                  verified: true,
                 },
                 []
               ).catch(() => {
                 seededDefaultEmployerRef.current = false;
               });
+            } else if (isSiteAdmin && list.length > 0 && !syncedIquegamiEmailRef.current) {
+              syncedIquegamiEmailRef.current = true;
+              const targetEmail = IQUEGAMI_BRAND.contactEmail.toLowerCase();
+              const legacyEmails = new Set(['', 'rh@iquegami.com.br', 'joaquimcdacruz@gmail.com']);
+              for (const emp of list) {
+                const isIq = emp.companyName.toLowerCase().includes('iquegami');
+                const currentEmail = emp.contactEmail.trim().toLowerCase();
+                if (isIq && currentEmail !== targetEmail && legacyEmails.has(currentEmail)) {
+                  void updateEmployerDoc(emp.id, {
+                    contactEmail: IQUEGAMI_BRAND.contactEmail,
+                  }).catch(() => {});
+                }
+              }
             }
           },
           (err) => handleFirestoreError(err, OperationType.LIST, 'employers')
@@ -715,6 +732,7 @@ export default function App() {
   }, [clearSubscriptions]);
 
   const handleNavigate = (tab: ActiveTab) => {
+    setSelectedCareerCompany(null);
     if (tab === 'empresa') {
       if (!firebaseUser || !canAccessRh) {
         setActiveTab('rh-login');
@@ -731,6 +749,7 @@ export default function App() {
   };
 
   const handleOpenRhAccess = () => {
+    setSelectedCareerCompany(null);
     if (firebaseUser && canAccessRh) {
       setEmployerInitialMode('manage');
       setActiveTab('empresa');
@@ -742,6 +761,7 @@ export default function App() {
 
   const handleExitRh = async () => {
     clearSubscriptions();
+    setSelectedCareerCompany(null);
     setActiveTab('vagas');
     await handleSignOutAll();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -752,12 +772,14 @@ export default function App() {
   };
 
   const handleHeroSearch = (queryText: string, cityVal: string) => {
+    setSelectedCareerCompany(null);
     setSearchQuery(queryText);
     setSelectedCity(cityVal);
     setSelectedCompanyFilter(null);
   };
 
   const handleSelectCity = (cityVal: string) => {
+    setSelectedCareerCompany(null);
     setSelectedCity(cityVal);
     setSelectedCompanyFilter(null);
     setActiveTab('vagas');
@@ -767,16 +789,8 @@ export default function App() {
   };
 
   const handleSelectCompany = (companyName: string) => {
-    setSelectedCompanyFilter(companyName);
-    setSelectedCategory('Todas');
-    setSelectedCity('Todas');
-    setSelectedContract('Todos');
-    setSelectedModality('Todas');
-    setSearchQuery('');
-    setActiveTab('vagas');
-    setTimeout(() => {
-      document.getElementById('mural-vagas')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 50);
+    setSelectedCareerCompany(companyName);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleResetFilters = () => {
@@ -989,6 +1003,7 @@ export default function App() {
     try {
       await createJobDoc(firebaseUser.uid, {
         ...payload,
+        companyVerified: Boolean(activeEmployer?.verified),
         employerId: payload.employerId ?? activeEmployer?.id,
         companyLogoUrl: payload.companyLogoUrl ?? activeEmployer?.logoUrl,
         companyProfilePhotoUrl: payload.companyProfilePhotoUrl ?? activeEmployer?.profilePhotoUrl,
@@ -1196,185 +1211,207 @@ export default function App() {
       />
 
       <main className="flex-1">
-        {activeTab === 'inicio' && (
-          <HomeLandingView
-            onNavigate={(tab) => handleNavigate(tab)}
-            onAuthEmployer={handleAuthEmployer}
+        {selectedCareerCompany ? (
+          <CompanyCareerPageView
+            companyName={selectedCareerCompany}
             employers={employers}
             publicCompanies={publicCompanies}
-            companies={companies}
-            onSelectCompany={handleSelectCompany}
-            activeEmployer={activeEmployer}
-            onSelectEmployer={(emp) => setActiveEmployer(emp)}
-            isAdmin={canAccessRh}
-            firebaseUser={firebaseUser}
-            onOpenRhAccess={() => handleNavigate('rh-login')}
+            jobs={activePublicJobs}
+            onBack={() => setSelectedCareerCompany(null)}
+            onSelectJob={(job) => {
+              setSelectedCareerCompany(null);
+              setSelectedCompanyFilter(job.company);
+              setActiveTab('vagas');
+            }}
+            onApplyJob={(job) => {
+              setSelectedCareerCompany(null);
+              setSelectedCompanyFilter(job.company);
+              setActiveTab('vagas');
+            }}
           />
-        )}
-
-        {activeTab === 'vagas' && (
-          <>
-            <HeroSection
-              searchQuery={searchQuery}
-              selectedCity={selectedCity}
-              onSearchSubmit={handleHeroSearch}
-              openJobsCount={activePublicJobs.length}
-              companiesCount={companies.length}
-            />
-
-            <JobsBoard
-              jobs={filteredPublicJobs}
-              publicCompanies={publicCompanies}
-              totalPortalJobs={activePublicJobs.length}
-              loading={loadingJobs}
-              searchQuery={searchQuery}
-              selectedCity={selectedCity}
-              selectedCategory={selectedCategory}
-              selectedContract={selectedContract}
-              selectedModality={selectedModality}
-              selectedCompanyFilter={selectedCompanyFilter}
-              onQueryChange={setSearchQuery}
-              onCityChange={setSelectedCity}
-              onCategoryChange={setSelectedCategory}
-              onContractChange={setSelectedContract}
-              onModalityChange={setSelectedModality}
-              onClearCompanyFilter={() => setSelectedCompanyFilter(null)}
-              onResetAllFilters={handleResetFilters}
-              candidate={candidate}
-              applications={applications}
-              onSubmitApplication={handleSubmitApplication}
-              onGoToResume={() => handleNavigate('candidato')}
-              onGoToResumes={() => handleNavigate('curriculos')}
-              onToggleSaveJob={handleToggleSaveJob}
-              onSignInGoogle={handleSignInGoogle}
-              candidateResumes={candidateResumes}
-            />
-
-            <div className="border-t border-slate-200 bg-white">
-              <SectorsAndCompanies
+        ) : (
+          <div>
+            {activeTab === 'inicio' && (
+              <HomeLandingView
+                onNavigate={(tab) => handleNavigate(tab)}
+                onAuthEmployer={handleAuthEmployer}
                 employers={employers}
                 publicCompanies={publicCompanies}
                 companies={companies}
-                firebaseUser={firebaseUser}
                 onSelectCompany={handleSelectCompany}
-                onNavigate={(tab) => handleNavigate(tab)}
-                onAuthEmployer={handleAuthEmployer}
+                activeEmployer={activeEmployer}
+                onSelectEmployer={(emp) => setActiveEmployer(emp)}
+                isAdmin={canAccessRh}
+                firebaseUser={firebaseUser}
+                onOpenRhAccess={() => handleNavigate('rh-login')}
               />
-            </div>
-          </>
-        )}
+            )}
 
-        {activeTab === 'candidato' && (
-          <CandidateAreaView
-            candidate={candidate}
-            applications={applications}
-            jobs={activePublicJobs}
-            resumesCount={candidateResumes.length}
-            notifications={notifications}
-            initialSubTab={candidateInitialSubTab}
-            onMarkNotificationRead={handleMarkNotificationRead}
-            onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
-            onDeleteNotification={handleDeleteNotification}
-            onSignInGoogle={handleSignInGoogle}
-            onSaveProfile={handleSaveProfile}
-            onWithdrawApplication={handleWithdrawApplication}
-            onToggleSaveJob={handleToggleSaveJob}
-            onApplySavedJob={async (job) => {
-              if (!candidate) return { ok: false, error: 'Entre com sua conta Google primeiro.' };
-              const defResume = candidateResumes.find((r) => r.isDefault) ?? candidateResumes[0];
-              return handleSubmitApplication({
-                jobId: job.id,
-                candidateName: candidate.fullName,
-                candidateEmail: candidate.email,
-                candidatePhone: candidate.phone,
-                candidateCity: candidate.city,
-                desiredRole: defResume?.desiredRole || candidate.desiredRole || job.title,
-                summary: defResume?.summary || candidate.summary,
-                skills: defResume?.skills || candidate.skills,
-                coverNote: '',
-              });
-            }}
-            onExploreJobs={() => handleNavigate('vagas')}
-            onOpenResumeControl={() => handleNavigate('curriculos')}
-            onLogoutCandidate={handleLogoutCandidate}
-          />
-        )}
+            {activeTab === 'vagas' && (
+              <>
+                <HeroSection
+                  searchQuery={searchQuery}
+                  selectedCity={selectedCity}
+                  onSearchSubmit={handleHeroSearch}
+                  openJobsCount={activePublicJobs.length}
+                  companiesCount={companies.length}
+                />
 
-        {activeTab === 'curriculos' && (
-          <ResumeControlView
-            candidate={candidate}
-            isAuthenticated={Boolean(firebaseUser)}
-            resumes={resumes}
-            onCreateResume={handleCreateResume}
-            onUpdateResume={handleUpdateResume}
-            onDeleteResume={handleDeleteResume}
-            onOpenCandidateAuth={() => handleNavigate('candidato')}
-            onSignInGoogle={handleSignInGoogle}
-          />
-        )}
+                <JobsBoard
+                  jobs={filteredPublicJobs}
+                  publicCompanies={publicCompanies}
+                  totalPortalJobs={activePublicJobs.length}
+                  loading={loadingJobs}
+                  searchQuery={searchQuery}
+                  selectedCity={selectedCity}
+                  selectedCategory={selectedCategory}
+                  selectedContract={selectedContract}
+                  selectedModality={selectedModality}
+                  selectedCompanyFilter={selectedCompanyFilter}
+                  onQueryChange={setSearchQuery}
+                  onCityChange={setSelectedCity}
+                  onCategoryChange={setSelectedCategory}
+                  onContractChange={setSelectedContract}
+                  onModalityChange={setSelectedModality}
+                  onClearCompanyFilter={() => setSelectedCompanyFilter(null)}
+                  onResetAllFilters={handleResetFilters}
+                  candidate={candidate}
+                  applications={applications}
+                  onSubmitApplication={handleSubmitApplication}
+                  onGoToResume={() => handleNavigate('candidato')}
+                  onGoToResumes={() => handleNavigate('curriculos')}
+                  onToggleSaveJob={handleToggleSaveJob}
+                  onSignInGoogle={handleSignInGoogle}
+                  candidateResumes={candidateResumes}
+                />
 
-        {activeTab === 'rh-login' && (
-          <RhAccessView
-            firebaseUser={firebaseUser}
-            authReady={authReady && !checkingAdmin}
-            isAdmin={canAccessRh}
-            onSignInGoogle={handleSwitchGoogleAccount}
-            onSignOut={handleSignOutAll}
-            onBackToPublic={() => handleNavigate('vagas')}
-            onRegisterCompany={() => handleNavigate('inicio')}
-          />
-        )}
+                <div className="border-t border-slate-200 bg-white">
+                  <SectorsAndCompanies
+                    employers={employers}
+                    publicCompanies={publicCompanies}
+                    companies={companies}
+                    firebaseUser={firebaseUser}
+                    onSelectCompany={handleSelectCompany}
+                    onNavigate={(tab) => handleNavigate(tab)}
+                    onAuthEmployer={handleAuthEmployer}
+                  />
+                </div>
+              </>
+            )}
 
-        {activeTab === 'empresa' &&
-          (!authReady || checkingAdmin ? (
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-              <div className="h-48 bg-white border border-slate-200 rounded-xl animate-pulse" />
-            </div>
-          ) : firebaseUser && canAccessRh ? (
-            <EmployerAreaView
-              initialMode={employerInitialMode}
-              isSiteAdmin={portalRole.isSiteAdmin}
-              activeEmployer={activeEmployer}
-              employers={employers}
-              companiesDirectory={companies}
-              jobs={allJobs}
-              applications={applications}
-              resumes={resumes}
-              resumeControls={resumeControls}
-              stats={employerStats}
-              notifications={notifications}
-              onMarkNotificationRead={handleMarkNotificationRead}
-              onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
-              onDeleteNotification={handleDeleteNotification}
-              onSendTestNotification={handleSendTestNotification}
-              onSelectEmployer={(emp) => setActiveEmployer(emp)}
-              onAuthEmployer={handleAuthEmployer}
-              onUpdateEmployer={handleUpdateEmployer}
-              onCreateJob={handleCreateJob}
-              onUpdateJobStatus={handleUpdateJobStatus}
-              onDeleteJob={handleDeleteJob}
-              onUpdateApplication={handleUpdateApplication}
-              onSaveResumeControl={handleSaveEmployerResumeControl}
-              onInviteResumeToJob={handleInviteResumeToJob}
-              onViewPublicBoard={() => handleNavigate('vagas')}
-              onFilterByCompanyPublic={handleSelectCompany}
-              onFilterByCityPublic={handleSelectCity}
-              adminUsers={adminUsers}
-              onGrantAdmin={portalRole.isSiteAdmin ? handleGrantAdmin : undefined}
-              onRevokeAdmin={portalRole.isSiteAdmin ? handleRevokeAdmin : undefined}
-              onSendManualWhatsappNotification={handleSendManualWhatsappNotification}
-            />
-          ) : (
-            <RhAccessView
-              firebaseUser={firebaseUser}
-              authReady={authReady && !checkingAdmin}
-              isAdmin={canAccessRh}
-              onSignInGoogle={handleSwitchGoogleAccount}
-              onSignOut={handleSignOutAll}
-              onBackToPublic={() => handleNavigate('vagas')}
-              onRegisterCompany={() => handleNavigate('inicio')}
-            />
-          ))}
+            {activeTab === 'candidato' && (
+              <CandidateAreaView
+                candidate={candidate}
+                applications={applications}
+                jobs={activePublicJobs}
+                resumesCount={candidateResumes.length}
+                notifications={notifications}
+                initialSubTab={candidateInitialSubTab}
+                onMarkNotificationRead={handleMarkNotificationRead}
+                onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
+                onDeleteNotification={handleDeleteNotification}
+                onSignInGoogle={handleSignInGoogle}
+                onSaveProfile={handleSaveProfile}
+                onWithdrawApplication={handleWithdrawApplication}
+                onToggleSaveJob={handleToggleSaveJob}
+                onApplySavedJob={async (job) => {
+                  if (!candidate) return { ok: false, error: 'Entre com sua conta Google primeiro.' };
+                  const defResume = candidateResumes.find((r) => r.isDefault) ?? candidateResumes[0];
+                  return handleSubmitApplication({
+                    jobId: job.id,
+                    candidateName: candidate.fullName,
+                    candidateEmail: candidate.email,
+                    candidatePhone: candidate.phone,
+                    candidateCity: candidate.city,
+                    desiredRole: defResume?.desiredRole || candidate.desiredRole || job.title,
+                    summary: defResume?.summary || candidate.summary,
+                    skills: defResume?.skills || candidate.skills,
+                    coverNote: '',
+                  });
+                }}
+                onExploreJobs={() => handleNavigate('vagas')}
+                onOpenResumeControl={() => handleNavigate('curriculos')}
+                onLogoutCandidate={handleLogoutCandidate}
+              />
+            )}
+
+            {activeTab === 'curriculos' && (
+              <ResumeControlView
+                candidate={candidate}
+                isAuthenticated={Boolean(firebaseUser)}
+                resumes={resumes}
+                onCreateResume={handleCreateResume}
+                onUpdateResume={handleUpdateResume}
+                onDeleteResume={handleDeleteResume}
+                onOpenCandidateAuth={() => handleNavigate('candidato')}
+                onSignInGoogle={handleSignInGoogle}
+              />
+            )}
+
+            {activeTab === 'rh-login' && (
+              <RhAccessView
+                firebaseUser={firebaseUser}
+                authReady={authReady && !checkingAdmin}
+                isAdmin={canAccessRh}
+                onSignInGoogle={handleSwitchGoogleAccount}
+                onSignOut={handleSignOutAll}
+                onBackToPublic={() => handleNavigate('vagas')}
+                onRegisterCompany={() => handleNavigate('inicio')}
+              />
+            )}
+
+            {activeTab === 'empresa' &&
+              (!authReady || checkingAdmin ? (
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+                  <div className="h-48 bg-white border border-slate-200 rounded-xl animate-pulse" />
+                </div>
+              ) : firebaseUser && canAccessRh ? (
+                <EmployerAreaView
+                  initialMode={employerInitialMode}
+                  isSiteAdmin={portalRole.isSiteAdmin}
+                  activeEmployer={activeEmployer}
+                  employers={employers}
+                  companiesDirectory={companies}
+                  jobs={allJobs}
+                  applications={applications}
+                  resumes={resumes}
+                  resumeControls={resumeControls}
+                  stats={employerStats}
+                  notifications={notifications}
+                  onMarkNotificationRead={handleMarkNotificationRead}
+                  onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
+                  onDeleteNotification={handleDeleteNotification}
+                  onSendTestNotification={handleSendTestNotification}
+                  onSelectEmployer={(emp) => setActiveEmployer(emp)}
+                  onAuthEmployer={handleAuthEmployer}
+                  onUpdateEmployer={handleUpdateEmployer}
+                  onCreateJob={handleCreateJob}
+                  onUpdateJobStatus={handleUpdateJobStatus}
+                  onDeleteJob={handleDeleteJob}
+                  onUpdateApplication={handleUpdateApplication}
+                  onSaveResumeControl={handleSaveEmployerResumeControl}
+                  onInviteResumeToJob={handleInviteResumeToJob}
+                  onViewPublicBoard={() => handleNavigate('vagas')}
+                  onFilterByCompanyPublic={handleSelectCompany}
+                  onFilterByCityPublic={handleSelectCity}
+                  adminUsers={adminUsers}
+                  onGrantAdmin={portalRole.isSiteAdmin ? handleGrantAdmin : undefined}
+                  onRevokeAdmin={portalRole.isSiteAdmin ? handleRevokeAdmin : undefined}
+                  onSendManualWhatsappNotification={handleSendManualWhatsappNotification}
+                />
+              ) : (
+                <RhAccessView
+                  firebaseUser={firebaseUser}
+                  authReady={authReady && !checkingAdmin}
+                  isAdmin={canAccessRh}
+                  onSignInGoogle={handleSwitchGoogleAccount}
+                  onSignOut={handleSignOutAll}
+                  onBackToPublic={() => handleNavigate('vagas')}
+                  onRegisterCompany={() => handleNavigate('inicio')}
+                />
+              ))}
+          </div>
+        )}
       </main>
 
       <NotificationToast

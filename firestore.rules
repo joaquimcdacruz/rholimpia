@@ -98,7 +98,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'id', 'companyName', 'sector', 'city', 'neighborhood', 'description',
-          'logoUrl', 'profilePhotoUrl', 'verified', 'ownerUid', 'createdAt', 'updatedAt'
+          'logoUrl', 'profilePhotoUrl', 'stores', 'verified', 'ownerUid', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
         && isStringBounded(data.companyName, 2, 140)
@@ -108,6 +108,7 @@ service cloud.firestore {
         && isStringBounded(data.description, 0, 1500)
         && isOptionalStringBounded(data, 'logoUrl', 260000)
         && isOptionalStringBounded(data, 'profilePhotoUrl', 260000)
+        && (!('stores' in data) || isMapListBounded(data.stores, 50))
         && data.verified is bool
         && isValidId(data.ownerUid)
         && data.createdAt is timestamp
@@ -219,7 +220,7 @@ service cloud.firestore {
           'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'ownerUid', 'candidateId', 'label', 'fullName', 'email', 'phone',
+          'ownerUid', 'candidateId', 'label', 'fullName', 'photoUrl', 'email', 'phone',
           'secondaryPhone', 'birthDate', 'zipCode', 'address', 'city',
           'neighborhood', 'desiredRole', 'desiredDepartments', 'preferredStoreUnit',
           'experienceLevel', 'salaryExpectation', 'educationLevel', 'summary',
@@ -234,6 +235,7 @@ service cloud.firestore {
         && data.candidateId == data.ownerUid
         && isStringBounded(data.label, 2, 140)
         && isStringBounded(data.fullName, 2, 120)
+        && isOptionalStringBounded(data, 'photoUrl', 260000)
         && isStringBounded(data.email, 5, 160)
         && isStringBounded(data.phone, 0, 30)
         && isOptionalStringBounded(data, 'secondaryPhone', 30)
@@ -311,7 +313,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'companyName', 'cnpj', 'sector', 'city', 'neighborhood',
           'contactName', 'contactEmail', 'contactPhone', 'description',
-          'logoUrl', 'profilePhotoUrl', 'verified', 'createdByUid',
+          'logoUrl', 'profilePhotoUrl', 'stores', 'verified', 'createdByUid',
           'createdAt', 'updatedAt'
         ])
         && isStringBounded(data.companyName, 2, 140)
@@ -325,6 +327,7 @@ service cloud.firestore {
         && isStringBounded(data.description, 0, 1500)
         && isOptionalStringBounded(data, 'logoUrl', 260000)
         && isOptionalStringBounded(data, 'profilePhotoUrl', 260000)
+        && (!('stores' in data) || isMapListBounded(data.stores, 50))
         && data.verified is bool
         && isValidId(data.createdByUid)
         && data.createdAt is timestamp
@@ -461,6 +464,7 @@ service cloud.firestore {
         && isValidPublicCompany(incoming())
         && incoming().id == companyId
         && (incoming().ownerUid == request.auth.uid || isSiteAdmin())
+        && (incoming().verified == false || isSiteAdmin())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isSignedIn()
@@ -475,7 +479,7 @@ service cloud.firestore {
             existing().ownerUid == request.auth.uid
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'companyName', 'sector', 'city', 'neighborhood', 'description',
-              'logoUrl', 'profilePhotoUrl', 'verified', 'updatedAt'
+              'logoUrl', 'profilePhotoUrl', 'stores', 'updatedAt'
             ])
           )
           || isSiteAdmin()
@@ -583,7 +587,7 @@ service cloud.firestore {
             isSignedIn()
             && existing().ownerUid == request.auth.uid
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'label', 'fullName', 'email', 'phone', 'secondaryPhone',
+              'label', 'fullName', 'photoUrl', 'email', 'phone', 'secondaryPhone',
               'birthDate', 'zipCode', 'address', 'city', 'neighborhood',
               'desiredRole', 'desiredDepartments', 'preferredStoreUnit',
               'experienceLevel', 'salaryExpectation', 'educationLevel',
@@ -662,6 +666,7 @@ service cloud.firestore {
         && isValidId(employerId)
         && isValidEmployer(incoming())
         && incoming().createdByUid == request.auth.uid
+        && (incoming().verified == false || isSiteAdmin())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isSignedIn()
@@ -676,7 +681,7 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'companyName', 'cnpj', 'sector', 'city', 'neighborhood',
               'contactName', 'contactEmail', 'contactPhone', 'description',
-              'logoUrl', 'profilePhotoUrl', 'verified', 'updatedAt'
+              'logoUrl', 'profilePhotoUrl', 'stores', 'updatedAt'
             ])
           )
           || isSiteAdmin()

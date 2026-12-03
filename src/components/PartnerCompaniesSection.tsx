@@ -1,4 +1,4 @@
-import { Building2, PlusCircle } from 'lucide-react';
+import { Building2, PlusCircle, ShieldCheck } from 'lucide-react';
 import { IQUEGAMI_BRAND, getCompanyLogo } from '../data/iquegamiStores';
 import type { CompanySummary, EmployerAccount, PublicCompany } from '../types';
 
@@ -35,7 +35,9 @@ export function PartnerCompaniesSection({
     description: string;
     logo: string | null;
     profilePhoto: string | null;
+    verified: boolean;
     openJobsCount?: number;
+    storesCount: number;
   }[] = [];
 
   for (const pc of publicCompanies) {
@@ -52,7 +54,9 @@ export function PartnerCompaniesSection({
         'Empresa cadastrada no portal RH Olímpia para divulgação de vagas e recrutamento ativo de candidatos.',
       logo: pc.logoUrl || getCompanyLogo(pc.companyName),
       profilePhoto: pc.profilePhotoUrl || null,
+      verified: Boolean(pc.verified),
       openJobsCount: jobsByNormName.get(norm),
+      storesCount: pc.stores?.length ?? 0,
     });
   }
 
@@ -70,7 +74,9 @@ export function PartnerCompaniesSection({
         'Empresa cadastrada no portal RH Olímpia para divulgação de vagas e recrutamento ativo de candidatos.',
       logo: emp.logoUrl || getCompanyLogo(emp.companyName),
       profilePhoto: emp.profilePhotoUrl || null,
+      verified: Boolean(emp.verified),
       openJobsCount: jobsByNormName.get(norm),
+      storesCount: emp.stores?.length ?? 0,
     });
   }
 
@@ -87,7 +93,9 @@ export function PartnerCompaniesSection({
         'Empresa parceira com oportunidades abertas no portal RH Olímpia para candidatura direta.',
       logo: comp.logoUrl || getCompanyLogo(comp.name),
       profilePhoto: comp.profilePhotoUrl || null,
+      verified: Boolean(comp.verified),
       openJobsCount: comp.openJobsCount,
+      storesCount: 0,
     });
   }
 
@@ -191,6 +199,9 @@ export function PartnerCompaniesSection({
                 <h3 className="font-display text-lg font-bold text-slate-900">{comp.name}</h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   {comp.sector} · {comp.city}, SP
+                  {comp.storesCount > 0
+                    ? ` · ${comp.storesCount} ${comp.storesCount === 1 ? 'loja' : 'lojas'}`
+                    : ''}
                   {comp.openJobsCount
                     ? ` · ${comp.openJobsCount} ${comp.openJobsCount === 1 ? 'vaga' : 'vagas'}`
                     : ''}
@@ -201,9 +212,16 @@ export function PartnerCompaniesSection({
               </p>
             </div>
             <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-200">
-                Cadastrada no Portal
-              </span>
+              {comp.verified ? (
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+                  <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Empresa Verificada</span>
+                </span>
+              ) : (
+                <span className="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-200">
+                  Cadastrada no Portal
+                </span>
+              )}
               <button
                 type="button"
                 onClick={() =>
