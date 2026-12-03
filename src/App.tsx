@@ -1183,6 +1183,8 @@ export default function App() {
       <Header
         activeTab={activeTab}
         isRhMode={isRhMode}
+        isSiteAdmin={portalRole.isSiteAdmin}
+        canAccessRh={canAccessRh}
         isAuthenticated={Boolean(firebaseUser)}
         notifications={headerNotifications}
         onMarkNotificationRead={handleMarkNotificationRead}

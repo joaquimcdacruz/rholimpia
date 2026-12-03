@@ -61,14 +61,14 @@ export function RhAccessView({
           </div>
           <div className="inline-flex items-center gap-2 text-xs font-semibold text-teal-800">
             <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-            <span>{PORTAL_BRAND.name} · Portal Corporativo</span>
+            <span>{PORTAL_BRAND.name} · Painel Admin & Empresas</span>
           </div>
           <h1 className="font-display text-2xl font-bold text-slate-900 tracking-tight">
-            Acesso Restrito RH
+            Acesso Admin & RH
           </h1>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Área exclusiva da equipe de Recursos Humanos para publicação de vagas, triagem de
-            candidatos e gestão do banco de currículos em todos os dispositivos.
+            Área exclusiva do administrador do portal e das empresas cadastradas para publicação de
+            vagas, triagem de candidatos e gestão do banco de currículos.
           </p>
         </div>
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bell, CheckCheck, LogOut, Mail, Menu, MessageCircle, X } from 'lucide-react';
+import { Bell, CheckCheck, LogOut, Mail, Menu, MessageCircle, ShieldCheck, X } from 'lucide-react';
 import { PORTAL_BRAND } from '../data/iquegamiStores';
 import type { NotificationRecord } from '../types';
 import { formatDateTimePtBr, getChannelStatusMeta } from '../utils/formatters';
@@ -9,6 +9,8 @@ export type ActiveTab = 'inicio' | 'vagas' | 'candidato' | 'curriculos' | 'empre
 interface HeaderProps {
   activeTab: ActiveTab;
   isRhMode?: boolean;
+  isSiteAdmin?: boolean;
+  canAccessRh?: boolean;
   isAuthenticated?: boolean;
   notifications?: NotificationRecord[];
   onMarkNotificationRead?: (id: string) => Promise<void>;
@@ -22,6 +24,8 @@ interface HeaderProps {
 export function Header({
   activeTab,
   isRhMode = false,
+  isSiteAdmin = false,
+  canAccessRh = false,
   isAuthenticated = false,
   notifications = [],
   onMarkNotificationRead,
@@ -246,16 +250,33 @@ export function Header({
               <span>Sair do RH</span>
             </button>
           ) : (
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onRegisterResumeClick();
-              }}
-              className="hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
-            >
-              Cadastrar Currículo
-            </button>
+            <div className="hidden sm:flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  handleNav(canAccessRh ? 'empresa' : 'rh-login');
+                }}
+                className={`inline-flex items-center gap-1.5 justify-center px-3.5 py-2 text-sm font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  activeTab === 'rh-login'
+                    ? 'border-teal-700 bg-teal-50 text-teal-800'
+                    : 'border-slate-300 bg-white hover:bg-slate-50 text-slate-700'
+                }`}
+              >
+                <ShieldCheck className="w-4 h-4 text-teal-700" aria-hidden="true" />
+                <span>{isSiteAdmin ? 'Painel Admin' : canAccessRh ? 'Área Empresa' : 'Admin / Empresa'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onRegisterResumeClick();
+                }}
+                className="inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+              >
+                Cadastrar Currículo
+              </button>
+            </div>
           )}
 
           <button
@@ -290,7 +311,7 @@ export function Header({
               </button>
             );
           })}
-          <div className="pt-2 border-t border-slate-100">
+          <div className="pt-2 border-t border-slate-100 space-y-2">
             {isRhMode ? (
               <button
                 type="button"
@@ -303,16 +324,26 @@ export function Header({
                 Sair do RH
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onRegisterResumeClick();
-                }}
-                className="w-full px-4 py-2.5 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors cursor-pointer"
-              >
-                Cadastrar Currículo
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleNav(canAccessRh ? 'empresa' : 'rh-login')}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer"
+                >
+                  <ShieldCheck className="w-4 h-4 text-teal-700" aria-hidden="true" />
+                  <span>{isSiteAdmin ? 'Painel Admin' : canAccessRh ? 'Área Empresa' : 'Painel Admin / Empresa'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onRegisterResumeClick();
+                  }}
+                  className="w-full px-4 py-2.5 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors cursor-pointer"
+                >
+                  Cadastrar Currículo
+                </button>
+              </>
             )}
           </div>
         </div>
