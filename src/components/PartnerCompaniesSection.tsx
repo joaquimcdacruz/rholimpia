@@ -122,51 +122,7 @@ export function PartnerCompaniesSection({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Company 1: Iquegami Supermercados (Founding Partner with preserved logo) */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between gap-5 shadow-xs hover:shadow-md transition-shadow">
-          <div className="space-y-4">
-            <div className="h-12 flex items-center">
-              <img
-                src={IQUEGAMI_BRAND.logoPath}
-                alt={IQUEGAMI_BRAND.name}
-                className="h-9 w-auto object-contain"
-              />
-            </div>
-            <div>
-              <h3 className="font-display text-lg font-bold text-slate-900">
-                {IQUEGAMI_BRAND.name}
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Supermercados e Varejo Alimentício · {IQUEGAMI_BRAND.storesCount} lojas
-              </p>
-            </div>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Grande rede supermercadista com unidades em Olímpia, Bebedouro, Catanduva, Barretos e
-              região, oferecendo oportunidades contínuas em diversas funções.
-            </p>
-          </div>
-          <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
-              Empresa Verificada
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                const iquegamiEntry = companies.find((c) =>
-                  c.name.toLowerCase().includes('iquegami')
-                );
-                if (iquegamiEntry && onSelectCompany) {
-                  onSelectCompany(iquegamiEntry.name);
-                } else {
-                  onFallbackExploreJobs();
-                }
-              }}
-              className="text-xs font-bold text-red-700 hover:text-red-800 cursor-pointer"
-            >
-              Ver vagas abertas →
-            </button>
-          </div>
-        </div>
+
 
         {/* Registered companies from publicCompanies / active jobs */}
         {dynamicCards.map((comp) => (
