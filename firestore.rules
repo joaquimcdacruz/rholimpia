@@ -136,7 +136,7 @@ service cloud.firestore {
           'employerId', 'companyLogoUrl', 'companyProfilePhotoUrl', 'city',
           'neighborhood', 'category', 'contractType', 'modality', 'schedule',
           'salaryMin', 'salaryMax', 'salaryDisplay', 'benefits', 'description',
-          'requirements', 'responsibilities', 'status', 'featured', 'planTier',
+          'requirements', 'responsibilities', 'screeningQuestions', 'status', 'featured', 'planTier',
           'applicantsCount', 'viewsCount', 'expiresAt', 'createdByUid',
           'createdAt', 'updatedAt'
         ])
@@ -161,6 +161,7 @@ service cloud.firestore {
         && isStringBounded(data.description, 10, 4000)
         && isStringListBounded(data.requirements, 20)
         && isStringListBounded(data.responsibilities, 20)
+        && (!('screeningQuestions' in data) || isStringListBounded(data.screeningQuestions, 5))
         && data.status in ['Ativa', 'Pausada', 'Preenchida', 'Encerrada']
         && data.featured is bool
         && data.planTier in ['Gratuito', 'Destaque 15d', 'Patrocinado 30d']
@@ -280,8 +281,8 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'ownerUid', 'jobId', 'jobOwnerUid', 'jobTitle', 'companyName', 'candidateName',
           'candidateEmail', 'candidatePhone', 'candidateCity', 'desiredRole',
-          'summary', 'skills', 'coverNote', 'status', 'recruiterNote',
-          'appliedAt', 'updatedAt'
+          'summary', 'skills', 'coverNote', 'screeningAnswers', 'interviewDetails',
+          'status', 'recruiterNote', 'appliedAt', 'updatedAt'
         ])
         && isValidId(data.ownerUid)
         && isValidId(data.jobId)
@@ -296,6 +297,8 @@ service cloud.firestore {
         && isStringBounded(data.summary, 0, 2500)
         && isStringListBounded(data.skills, 30)
         && isStringBounded(data.coverNote, 0, 1000)
+        && (!('screeningAnswers' in data) || isMapListBounded(data.screeningAnswers, 5))
+        && (!('interviewDetails' in data) || data.interviewDetails == null || (data.interviewDetails is map && data.interviewDetails.size() <= 8))
         && data.status in ['Recebido', 'Em análise', 'Entrevista', 'Selecionado', 'Não selecionado']
         && isStringBounded(data.recruiterNote, 0, 1000)
         && data.appliedAt is timestamp
@@ -536,7 +539,7 @@ service cloud.firestore {
           'companyLogoUrl', 'companyProfilePhotoUrl', 'city',
           'neighborhood', 'category', 'contractType', 'modality', 'schedule',
           'salaryMin', 'salaryMax', 'salaryDisplay', 'benefits', 'description',
-          'requirements', 'responsibilities', 'status', 'featured', 'planTier',
+          'requirements', 'responsibilities', 'screeningQuestions', 'status', 'featured', 'planTier',
           'applicantsCount', 'viewsCount', 'expiresAt', 'updatedAt'
         ])
         && (!('title' in incoming()) || isStringBounded(incoming().title, 2, 140))
@@ -558,6 +561,7 @@ service cloud.firestore {
         && (!('description' in incoming()) || isStringBounded(incoming().description, 10, 4000))
         && (!('requirements' in incoming()) || isStringListBounded(incoming().requirements, 20))
         && (!('responsibilities' in incoming()) || isStringListBounded(incoming().responsibilities, 20))
+        && (!('screeningQuestions' in incoming()) || isStringListBounded(incoming().screeningQuestions, 5))
         && (!('status' in incoming()) || incoming().status in ['Ativa', 'Pausada', 'Preenchida', 'Encerrada'])
         && (!('featured' in incoming()) || incoming().featured is bool)
         && (!('planTier' in incoming()) || incoming().planTier in ['Gratuito', 'Destaque 15d', 'Patrocinado 30d'])
@@ -757,9 +761,10 @@ service cloud.firestore {
           ('jobOwnerUid' in existing() && existing().jobOwnerUid == request.auth.uid)
           || isSiteAdmin()
         )
-        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'recruiterNote', 'updatedAt'])
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'recruiterNote', 'interviewDetails', 'updatedAt'])
         && (!('status' in incoming()) || incoming().status in ['Recebido', 'Em análise', 'Entrevista', 'Selecionado', 'Não selecionado'])
-        && (!('recruiterNote' in incoming()) || isStringBounded(incoming().recruiterNote, 0, 1000));
+        && (!('recruiterNote' in incoming()) || isStringBounded(incoming().recruiterNote, 0, 1000))
+        && (!('interviewDetails' in incoming()) || incoming().interviewDetails == null || (incoming().interviewDetails is map && incoming().interviewDetails.size() <= 8));
       allow delete: if isValidId(applicationId) && (
         (isSignedIn() && existing().ownerUid == request.auth.uid) || isSiteAdmin()
       );

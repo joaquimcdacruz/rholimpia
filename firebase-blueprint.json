@@ -91,6 +91,9 @@
         "responsibilities": {
           "type": "array"
         },
+        "screeningQuestions": {
+          "type": "array"
+        },
         "status": {
           "type": "string",
           "enum": ["Ativa", "Pausada", "Preenchida", "Encerrada"]
@@ -520,6 +523,12 @@
         "recruiterNote": {
           "type": "string",
           "maxLength": 1000
+        },
+        "screeningAnswers": {
+          "type": "array"
+        },
+        "interviewDetails": {
+          "type": "object"
         },
         "appliedAt": {
           "type": "string",

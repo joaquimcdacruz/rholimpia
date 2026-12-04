@@ -3,6 +3,7 @@ import { Bell, CheckCheck, LogOut, Mail, Menu, MessageCircle, ShieldCheck, X } f
 import { PORTAL_BRAND } from '../data/iquegamiStores';
 import type { NotificationRecord } from '../types';
 import { formatDateTimePtBr, getChannelStatusMeta } from '../utils/formatters';
+import { PWAInstallButton } from './PWAInstallButton';
 
 export type ActiveTab = 'inicio' | 'vagas' | 'candidato' | 'curriculos' | 'empresa' | 'rh-login';
 
@@ -113,8 +114,11 @@ export function Header({
           })}
         </nav>
 
-        {/* Zone 3: Notification Bell + primary action + mobile menu toggle */}
+        {/* Zone 3: PWA Install + Notification Bell + primary action + mobile menu toggle */}
         <div className="flex items-center gap-2.5 shrink-0 relative">
+          <div className="hidden sm:block">
+            <PWAInstallButton />
+          </div>
           {isAuthenticated && (
             <div className="relative">
               <button
@@ -312,6 +316,7 @@ export function Header({
             );
           })}
           <div className="pt-2 border-t border-slate-100 space-y-2">
+            <PWAInstallButton compact />
             {isRhMode ? (
               <button
                 type="button"

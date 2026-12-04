@@ -54,6 +54,7 @@ export interface Job {
   description: string;
   requirements: string[];
   responsibilities: string[];
+  screeningQuestions?: string[];
   status: JobStatus;
   featured: boolean;
   planTier: JobPlanTier;
@@ -63,6 +64,18 @@ export interface Job {
   viewsCount: number;
   sourceUrl?: string;
   sourceKey?: string;
+}
+
+export interface ScreeningAnswer {
+  question: string;
+  answer: string;
+}
+
+export interface InterviewDetails {
+  date: string;
+  time: string;
+  location: string;
+  notes?: string;
 }
 
 export interface JobUpdatePayload {
@@ -81,6 +94,7 @@ export interface JobUpdatePayload {
   description: string;
   requirements: string[];
   responsibilities: string[];
+  screeningQuestions?: string[];
   planTier: JobPlanTier;
   status: JobStatus;
 }
@@ -267,6 +281,8 @@ export interface Application {
   coverNote: string;
   status: ApplicationStatus;
   recruiterNote: string;
+  screeningAnswers?: ScreeningAnswer[];
+  interviewDetails?: InterviewDetails;
   appliedAt: string;
   updatedAt: string;
   ownerUid?: string;

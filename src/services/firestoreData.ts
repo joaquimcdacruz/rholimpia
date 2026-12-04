@@ -26,6 +26,7 @@ import type {
   EmployerResumeControl,
   EmployerResumeStage,
   EmployerStore,
+  InterviewDetails,
   Job,
   JobCategory,
   JobPlanTier,
@@ -35,6 +36,7 @@ import type {
   NotificationRecord,
   PublicCompany,
   ResumeRecord,
+  ScreeningAnswer,
   WorkModality,
 } from '../types';
 
@@ -99,6 +101,37 @@ function sanitizeEmployerStoresList(arr: unknown): EmployerStore[] {
     .filter((store) => store.name.length > 0);
 }
 
+function sanitizeScreeningAnswersList(arr: unknown): ScreeningAnswer[] {
+  if (!Array.isArray(arr)) return [];
+  return arr
+    .filter((item) => item && typeof item === 'object')
+    .slice(0, 5)
+    .map((item) => {
+      const x = item as Record<string, unknown>;
+      return {
+        question: clip(x.question, 220),
+        answer: clip(x.answer, 600),
+      };
+    })
+    .filter((entry) => entry.question.length > 0 && entry.answer.length > 0);
+}
+
+function sanitizeInterviewDetails(raw: unknown): InterviewDetails | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const x = raw as Record<string, unknown>;
+  const date = clip(x.date, 30);
+  const time = clip(x.time, 20);
+  const location = clip(x.location, 200);
+  const notes = clip(x.notes, 400);
+  if (!date && !time && !location) return undefined;
+  return {
+    date,
+    time,
+    location,
+    ...(notes ? { notes } : {}),
+  };
+}
+
 export function timestampToIso(val: unknown): string {
   if (val instanceof Timestamp) {
     return val.toDate().toISOString();
@@ -141,6 +174,9 @@ export function mapJobDoc(id: string, data: DocumentData): Job {
     responsibilities: Array.isArray(data.responsibilities)
       ? data.responsibilities.map(String)
       : [],
+    screeningQuestions: Array.isArray(data.screeningQuestions)
+      ? data.screeningQuestions.map(String).filter(Boolean).slice(0, 5)
+      : undefined,
     status: (data.status as JobStatus) || 'Ativa',
     featured: Boolean(data.featured),
     planTier: (data.planTier as JobPlanTier) || 'Gratuito',
@@ -245,6 +281,10 @@ export function mapApplicationDoc(id: string, data: DocumentData): Application {
     coverNote: String(data.coverNote ?? ''),
     status: (data.status as ApplicationStatus) || 'Recebido',
     recruiterNote: String(data.recruiterNote ?? ''),
+    screeningAnswers: Array.isArray(data.screeningAnswers)
+      ? sanitizeScreeningAnswersList(data.screeningAnswers)
+      : undefined,
+    interviewDetails: sanitizeInterviewDetails(data.interviewDetails),
     appliedAt: timestampToIso(data.appliedAt),
     updatedAt: timestampToIso(data.updatedAt),
     ownerUid: String(data.ownerUid ?? ''),
@@ -881,6 +921,7 @@ export async function createApplicationDoc(
     summary: string;
     skills: string[];
     coverNote: string;
+    screeningAnswers?: ScreeningAnswer[];
   }
 ): Promise<{ ok: boolean; error?: string }> {
   const appId = safeId(`${ownerUid}_${payload.jobId}`);
@@ -900,6 +941,7 @@ export async function createApplicationDoc(
     }
 
     const jobOwnerUid = clip(jobData.createdByUid, 128);
+    const cleanAnswers = sanitizeScreeningAnswersList(payload.screeningAnswers);
     await setDoc(doc(db, 'applications', appId), {
       ownerUid,
       jobId: payload.jobId,
@@ -914,16 +956,12 @@ export async function createApplicationDoc(
       summary: clip(payload.summary, 2500),
       skills: clipList(payload.skills, 30, 60),
       coverNote: clip(payload.coverNote, 1000),
+      ...(cleanAnswers.length > 0 ? { screeningAnswers: cleanAnswers } : {}),
       status: 'Recebido',
       recruiterNote: '',
       appliedAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
-
-    const jobTitle = clip(jobData.title, 140);
-    const companyName = clip(jobData.company, 120);
-
-
 
     return { ok: true };
   } catch (error) {
@@ -934,20 +972,25 @@ export async function createApplicationDoc(
 export async function updateApplicationDoc(
   appId: string,
   status: ApplicationStatus,
-  recruiterNote: string
+  recruiterNote: string,
+  interviewDetails?: InterviewDetails | null
 ): Promise<void> {
   const path = `applications/${appId}`;
   try {
     const appRef = doc(db, 'applications', appId);
-    const appSnap = await getDoc(appRef);
-
-    await updateDoc(appRef, {
+    const updatePayload: Record<string, unknown> = {
       status,
       recruiterNote: clip(recruiterNote, 1000),
       updatedAt: serverTimestamp(),
-    });
+    };
+    if (interviewDetails === null) {
+      updatePayload.interviewDetails = null;
+    } else if (interviewDetails !== undefined) {
+      const sanitized = sanitizeInterviewDetails(interviewDetails);
+      updatePayload.interviewDetails = sanitized ?? null;
+    }
 
-
+    await updateDoc(appRef, updatePayload);
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
@@ -985,6 +1028,7 @@ export async function createJobDoc(
     description: string;
     requirements: string[];
     responsibilities: string[];
+    screeningQuestions?: string[];
     planTier: JobPlanTier;
   }
 ): Promise<void> {
@@ -1013,6 +1057,7 @@ export async function createJobDoc(
       description: clip(input.description, 4000),
       requirements: clipList(input.requirements, 20, 200),
       responsibilities: clipList(input.responsibilities, 20, 200),
+      screeningQuestions: clipList(input.screeningQuestions, 5, 220),
       status: 'Ativa',
       featured: input.planTier !== 'Gratuito',
       planTier: input.planTier,
@@ -1056,6 +1101,7 @@ export async function updateJobDoc(jobId: string, input: JobUpdatePayload): Prom
       description: clip(input.description, 4000),
       requirements: clipList(input.requirements, 20, 200),
       responsibilities: clipList(input.responsibilities, 20, 200),
+      screeningQuestions: clipList(input.screeningQuestions, 5, 220),
       status: input.status,
       featured: input.planTier !== 'Gratuito',
       planTier: input.planTier,
