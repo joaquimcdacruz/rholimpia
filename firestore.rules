@@ -438,8 +438,8 @@ service cloud.firestore {
       allow update: if isSiteAdmin()
         && isValidId(adminId)
         && incoming().updatedAt == request.time
-        && incoming().uid == existing().uid
-        && incoming().createdAt == existing().createdAt
+        && (!('uid' in existing()) || incoming().uid == existing().uid)
+        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
         && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'name', 'addedByUid', 'updatedAt'])
         && (!('email' in incoming()) || isStringBounded(incoming().email, 5, 160))
         && (!('name' in incoming()) || isStringBounded(incoming().name, 2, 120))
@@ -461,8 +461,8 @@ service cloud.firestore {
         && isValidId(userId)
         && (isOwner(userId) || isSiteAdmin())
         && incoming().updatedAt == request.time
-        && incoming().uid == existing().uid
-        && incoming().createdAt == existing().createdAt
+        && (!('uid' in existing()) || incoming().uid == existing().uid)
+        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'employerId', 'companyName', 'email', 'updatedAt'
         ])
@@ -486,9 +486,9 @@ service cloud.firestore {
       allow update: if isSignedIn()
         && isValidId(companyId)
         && incoming().updatedAt == request.time
-        && incoming().id == existing().id
-        && incoming().ownerUid == existing().ownerUid
-        && incoming().createdAt == existing().createdAt
+        && (!('id' in existing()) || incoming().id == existing().id)
+        && (!('ownerUid' in existing()) || incoming().ownerUid == existing().ownerUid)
+        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
         && (
           (
             existing().ownerUid == request.auth.uid
@@ -536,9 +536,9 @@ service cloud.firestore {
       allow update: if isSignedIn()
         && isValidId(jobId)
         && incoming().updatedAt == request.time
-        && incoming().id == existing().id
-        && incoming().createdByUid == existing().createdByUid
-        && incoming().createdAt == existing().createdAt
+        && (!('id' in existing()) || incoming().id == existing().id)
+        && (!('createdByUid' in existing()) || incoming().createdByUid == existing().createdByUid)
+        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
         && (existing().createdByUid == request.auth.uid || isSiteAdmin())
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'title', 'company', 'companySector', 'companyVerified',
@@ -596,8 +596,8 @@ service cloud.firestore {
       allow update: if isSignedIn()
         && isValidId(candidateId)
         && incoming().updatedAt == request.time
-        && incoming().ownerUid == existing().ownerUid
-        && incoming().createdAt == existing().createdAt
+        && (!('ownerUid' in existing()) || incoming().ownerUid == existing().ownerUid)
+        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
         && (
           (
             isSignedIn()
@@ -652,9 +652,9 @@ service cloud.firestore {
       allow update: if isSignedIn()
         && isValidId(resumeId)
         && incoming().updatedAt == request.time
-        && incoming().ownerUid == existing().ownerUid
-        && incoming().candidateId == existing().candidateId
-        && incoming().createdAt == existing().createdAt
+        && (!('ownerUid' in existing()) || incoming().ownerUid == existing().ownerUid)
+        && (!('candidateId' in existing()) || incoming().candidateId == existing().candidateId)
+        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
         && (
           (
             isSignedIn()
@@ -750,9 +750,9 @@ service cloud.firestore {
         );
       allow update: if isSignedIn()
         && isValidId(applicationId)
-        && incoming().ownerUid == existing().ownerUid
-        && incoming().jobId == existing().jobId
-        && incoming().appliedAt == existing().appliedAt
+        && (!('ownerUid' in existing()) || incoming().ownerUid == existing().ownerUid)
+        && (!('jobId' in existing()) || incoming().jobId == existing().jobId)
+        && (!('appliedAt' in existing()) || incoming().appliedAt == existing().appliedAt)
         && incoming().updatedAt == request.time
         && (
           ('jobOwnerUid' in existing() && existing().jobOwnerUid == request.auth.uid)
@@ -780,8 +780,8 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
       allow update: if isSignedIn()
         && isValidId(employerId)
-        && incoming().createdByUid == existing().createdByUid
-        && incoming().createdAt == existing().createdAt
+        && (!('createdByUid' in existing()) || incoming().createdByUid == existing().createdByUid)
+        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
         && incoming().updatedAt == request.time
         && (
           (
@@ -836,10 +836,10 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/resumes/$(incoming().resumeId));
       allow update: if isSignedIn()
         && isValidId(controlId)
-        && incoming().employerId == existing().employerId
-        && incoming().employerOwnerUid == existing().employerOwnerUid
-        && incoming().resumeId == existing().resumeId
-        && incoming().createdAt == existing().createdAt
+        && (!('employerId' in existing()) || incoming().employerId == existing().employerId)
+        && (!('employerOwnerUid' in existing()) || incoming().employerOwnerUid == existing().employerOwnerUid)
+        && (!('resumeId' in existing()) || incoming().resumeId == existing().resumeId)
+        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
         && incoming().updatedAt == request.time
         && incoming().updatedByUid == request.auth.uid
         && (existing().employerOwnerUid == request.auth.uid || isSiteAdmin())
@@ -896,12 +896,12 @@ service cloud.firestore {
         );
       allow update: if isSignedIn()
         && isValidId(notificationId)
-        && incoming().id == existing().id
-        && incoming().actorUid == existing().actorUid
-        && incoming().recipientRole == existing().recipientRole
-        && incoming().recipientUid == existing().recipientUid
-        && incoming().eventType == existing().eventType
-        && incoming().createdAt == existing().createdAt
+        && (!('id' in existing()) || incoming().id == existing().id)
+        && (!('actorUid' in existing()) || incoming().actorUid == existing().actorUid)
+        && (!('recipientRole' in existing()) || incoming().recipientRole == existing().recipientRole)
+        && (!('recipientUid' in existing()) || incoming().recipientUid == existing().recipientUid)
+        && (!('eventType' in existing()) || incoming().eventType == existing().eventType)
+        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
         && incoming().updatedAt == request.time
         && (
           isSiteAdmin()
