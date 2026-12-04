@@ -50,6 +50,7 @@ import {
   updateApplicationDoc,
   updateCandidateProfileDoc,
   updateEmployerDoc,
+  updateJobDoc,
   updateJobStatusDoc,
   updateResumeDoc,
   type AdminUserRecord,
@@ -66,6 +67,7 @@ import type {
   EmployerStats,
   Job,
   JobStatus,
+  JobUpdatePayload,
   NotificationRecord,
   PublicCompany,
   ResumeRecord,
@@ -1019,11 +1021,62 @@ export default function App() {
     }
   };
 
+  const canCompanyManageJob = useCallback(
+    (job: Job | undefined): boolean => {
+      if (!firebaseUser || !canAccessRh || !job) return false;
+      if (portalRole.isSiteAdmin) return true;
+      if (job.createdByUid !== firebaseUser.uid) return false;
+      if (activeEmployer) {
+        if (job.employerId) {
+          return job.employerId === activeEmployer.id;
+        }
+        return job.company.trim().toLowerCase() === activeEmployer.companyName.trim().toLowerCase();
+      }
+      return true;
+    },
+    [firebaseUser, canAccessRh, portalRole.isSiteAdmin, activeEmployer]
+  );
+
+  const handleUpdateJob = async (
+    jobId: string,
+    payload: JobUpdatePayload
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (!firebaseUser || !canAccessRh) {
+      return { ok: false, error: 'Apenas empresas cadastradas ou RH autorizado podem editar vagas.' };
+    }
+    const targetJob = allJobs.find((j) => j.id === jobId);
+    if (!canCompanyManageJob(targetJob)) {
+      return {
+        ok: false,
+        error: 'Acesso negado: cada empresa só pode editar vagas cadastradas por ela.',
+      };
+    }
+    if (payload.title.trim().length < 2) {
+      return { ok: false, error: 'Informe o título da vaga (mínimo 2 caracteres).' };
+    }
+    if (!payload.category || payload.category.trim().length < 2) {
+      return { ok: false, error: 'Selecione ou cadastre um departamento válido (mínimo 2 caracteres).' };
+    }
+    if (payload.description.trim().length < 10) {
+      return { ok: false, error: 'Descreva a vaga com pelo menos 10 caracteres.' };
+    }
+    try {
+      await updateJobDoc(jobId, payload);
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Erro ao atualizar a vaga na nuvem.' };
+    }
+  };
+
   const handleUpdateJobStatus = async (jobId: string, status: JobStatus) => {
+    const targetJob = allJobs.find((j) => j.id === jobId);
+    if (!canCompanyManageJob(targetJob)) return;
     await updateJobStatusDoc(jobId, status);
   };
 
   const handleDeleteJob = async (jobId: string) => {
+    const targetJob = allJobs.find((j) => j.id === jobId);
+    if (!canCompanyManageJob(targetJob)) return;
     await deleteJobDoc(jobId);
   };
 
@@ -1386,6 +1439,7 @@ export default function App() {
                 <EmployerAreaView
                   initialMode={employerInitialMode}
                   isSiteAdmin={portalRole.isSiteAdmin}
+                  currentUserUid={firebaseUser.uid}
                   activeEmployer={activeEmployer}
                   employers={employers}
                   companiesDirectory={companies}
@@ -1403,6 +1457,7 @@ export default function App() {
                   onAuthEmployer={handleAuthEmployer}
                   onUpdateEmployer={handleUpdateEmployer}
                   onCreateJob={handleCreateJob}
+                  onUpdateJob={handleUpdateJob}
                   onUpdateJobStatus={handleUpdateJobStatus}
                   onDeleteJob={handleDeleteJob}
                   onUpdateApplication={handleUpdateApplication}

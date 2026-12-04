@@ -65,6 +65,26 @@ export interface Job {
   sourceKey?: string;
 }
 
+export interface JobUpdatePayload {
+  title: string;
+  companySector: string;
+  city: string;
+  neighborhood: string;
+  category: JobCategory;
+  contractType: ContractType;
+  modality: WorkModality;
+  schedule: string;
+  salaryMin: number | null;
+  salaryMax: number | null;
+  salaryDisplay: string;
+  benefits: string[];
+  description: string;
+  requirements: string[];
+  responsibilities: string[];
+  planTier: JobPlanTier;
+  status: JobStatus;
+}
+
 export interface ExperienceItem {
   id: string;
   role: string;

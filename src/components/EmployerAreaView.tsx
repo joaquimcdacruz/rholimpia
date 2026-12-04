@@ -52,6 +52,7 @@ import type {
   JobCategory,
   JobPlanTier,
   JobStatus,
+  JobUpdatePayload,
   NotificationChannelStatusInfo,
   NotificationRecord,
   ResumeRecord,
@@ -107,6 +108,7 @@ interface EmployerAreaViewProps {
     message: string;
   }) => Promise<{ ok: boolean; error?: string }>;
   onSelectEmployer: (employer: EmployerAccount) => void;
+  currentUserUid?: string;
   isSiteAdmin?: boolean;
   onAuthEmployer: (payload: {
     companyName: string;
@@ -146,6 +148,7 @@ interface EmployerAreaViewProps {
     companyLogoUrl?: string;
     companyProfilePhotoUrl?: string;
   }) => Promise<{ ok: boolean; error?: string }>;
+  onUpdateJob: (jobId: string, payload: JobUpdatePayload) => Promise<{ ok: boolean; error?: string }>;
   onUpdateJobStatus: (jobId: string, status: JobStatus) => Promise<void>;
   onDeleteJob: (jobId: string) => Promise<void>;
   onUpdateApplication: (
@@ -215,11 +218,13 @@ export function EmployerAreaView({
   onMarkAllNotificationsRead,
   onDeleteNotification,
   onSendTestNotification,
+  currentUserUid,
   isSiteAdmin = false,
   onSelectEmployer,
   onAuthEmployer,
   onUpdateEmployer,
   onCreateJob,
+  onUpdateJob,
   onUpdateJobStatus,
   onDeleteJob,
   onUpdateApplication,
@@ -243,12 +248,36 @@ export function EmployerAreaView({
   const [savingAdmin, setSavingAdmin] = useState(false);
   const [adminMsg, setAdminMsg] = useState<string | null>(null);
   const [togglingVerifyId, setTogglingVerifyId] = useState<string | null>(null);
-  const [scopeFilter, setScopeFilter] = useState<'company' | 'all'>(isSiteAdmin ? 'all' : 'company');
+  const [scopeFilter, setScopeFilter] = useState<'company' | 'all'>('company');
   const [selectedJobIdForAts, setSelectedJobIdForAts] = useState<string>('all');
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
   const [savingAppId, setSavingAppId] = useState<string | null>(null);
   const [confirmDeleteJob, setConfirmDeleteJob] = useState<Job | null>(null);
   const [deletingJob, setDeletingJob] = useState(false);
+  const [editingJob, setEditingJob] = useState<Job | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editCompanySector, setEditCompanySector] = useState('');
+  const [editCity, setEditCity] = useState('Olímpia');
+  const [editNeighborhood, setEditNeighborhood] = useState('Centro');
+  const [editCategory, setEditCategory] = useState<JobCategory>('Frente de Caixa');
+  const [editIsCustomCategoryMode, setEditIsCustomCategoryMode] = useState(false);
+  const [editCustomCategoryInput, setEditCustomCategoryInput] = useState('');
+  const [editContractType, setEditContractType] = useState<ContractType>('CLT');
+  const [editModality, setEditModality] = useState<WorkModality>('Presencial');
+  const [editSchedule, setEditSchedule] = useState('');
+  const [editSalaryDisplay, setEditSalaryDisplay] = useState('');
+  const [editStatus, setEditStatus] = useState<JobStatus>('Ativa');
+  const [editPlanTier, setEditPlanTier] = useState<JobPlanTier>('Gratuito');
+  const [editDescription, setEditDescription] = useState('');
+  const [editResponsibilitiesText, setEditResponsibilitiesText] = useState('');
+  const [editRequirementsText, setEditRequirementsText] = useState('');
+  const [editBenefitsText, setEditBenefitsText] = useState('');
+  const [savingEditJob, setSavingEditJob] = useState(false);
+  const [editJobFeedback, setEditJobFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
+  const [manageJobBanner, setManageJobBanner] = useState<string | null>(null);
   const [confirmDeleteEmployer, setConfirmDeleteEmployer] = useState<EmployerAccount | null>(null);
   const [deletingEmployerId, setDeletingEmployerId] = useState<string | null>(null);
   const [showConfirmDeleteAll, setShowConfirmDeleteAll] = useState(false);
@@ -500,6 +529,9 @@ export function EmployerAreaView({
       setNeighborhood(activeEmployer.neighborhood || 'Centro');
       setStoreCity(activeEmployer.city || 'Olímpia');
       setTestName(`Equipe RH — ${activeEmployer.companyName}`);
+      setSelectedJobIdForAts('all');
+      setEditingJob(null);
+      setManageJobBanner(null);
     }
   }, [activeEmployer]);
 
@@ -586,17 +618,45 @@ export function EmployerAreaView({
     setResumeCtrlFeedback(null);
   }, [activeResume?.id, activeResumeControl?.note, activeResumeControl?.linkedJobId]);
 
+  const isJobOwnedByEmployer = (job: Job, employer: EmployerAccount | null): boolean => {
+    if (!employer) return false;
+    if (job.employerId) {
+      return job.employerId === employer.id;
+    }
+    const sameCompanyName =
+      job.company.trim().toLowerCase() === employer.companyName.trim().toLowerCase();
+    if (!sameCompanyName) return false;
+    if (job.createdByUid && employer.createdByUid) {
+      return job.createdByUid === employer.createdByUid;
+    }
+    return true;
+  };
+
+  const canManageJob = (job: Job): boolean => {
+    if (!isSiteAdmin) {
+      if (currentUserUid && job.createdByUid !== currentUserUid) return false;
+      if (activeEmployer) return isJobOwnedByEmployer(job, activeEmployer);
+      return true;
+    }
+    if (activeEmployer) {
+      return isJobOwnedByEmployer(job, activeEmployer);
+    }
+    return true;
+  };
+
   const visibleJobs = useMemo(() => {
-    if ((!isSiteAdmin || scopeFilter === 'company') && activeEmployer) {
-      return jobs.filter(
-        (j) =>
-          (j.employerId && j.employerId === activeEmployer.id) ||
-          j.createdByUid === activeEmployer.createdByUid ||
-          j.company.toLowerCase() === activeEmployer.companyName.toLowerCase()
-      );
+    if (!isSiteAdmin) {
+      return jobs.filter((j) => {
+        if (currentUserUid && j.createdByUid !== currentUserUid) return false;
+        if (activeEmployer) return isJobOwnedByEmployer(j, activeEmployer);
+        return true;
+      });
+    }
+    if (scopeFilter === 'company' && activeEmployer) {
+      return jobs.filter((j) => isJobOwnedByEmployer(j, activeEmployer));
     }
     return jobs;
-  }, [jobs, scopeFilter, activeEmployer, isSiteAdmin]);
+  }, [jobs, scopeFilter, activeEmployer, isSiteAdmin, currentUserUid]);
 
   const presetCategories = useMemo(
     () => CATEGORY_OPTIONS.filter((c): c is Exclude<typeof c, 'Todas'> => c !== 'Todas'),
@@ -726,11 +786,21 @@ export function EmployerAreaView({
   const filteredApplications = useMemo(() => {
     const jobIds = new Set(visibleJobs.map((j) => j.id));
     return applications.filter((a) => {
+      if (!isSiteAdmin || scopeFilter === 'company') {
+        if (!jobIds.has(a.jobId)) return false;
+      }
       if (selectedJobIdForAts !== 'all') return a.jobId === selectedJobIdForAts;
-      if (scopeFilter === 'company') return jobIds.has(a.jobId);
       return true;
     });
-  }, [applications, selectedJobIdForAts, scopeFilter, visibleJobs]);
+  }, [applications, selectedJobIdForAts, scopeFilter, visibleJobs, isSiteAdmin]);
+
+  const companyScopedApplicationsCount = useMemo(() => {
+    if (!isSiteAdmin || scopeFilter === 'company') {
+      const jobIds = new Set(visibleJobs.map((j) => j.id));
+      return applications.filter((a) => jobIds.has(a.jobId)).length;
+    }
+    return stats?.totalApplications ?? applications.length;
+  }, [applications, visibleJobs, scopeFilter, isSiteAdmin, stats?.totalApplications]);
 
   const favoritesCount = useMemo(() => {
     let count = 0;
@@ -1120,6 +1190,126 @@ export function EmployerAreaView({
       setPostFeedback({
         type: 'error',
         message: res.error || 'Erro ao publicar vaga.',
+      });
+    }
+  };
+
+  const openEditJobModal = (job: Job) => {
+    if (!canManageJob(job)) return;
+    setEditTitle(job.title);
+    setEditCompanySector(job.companySector || activeEmployer?.sector || 'Comércio e Serviços');
+    setEditCity(job.city || 'Olímpia');
+    setEditNeighborhood(job.neighborhood || '');
+    setEditCategory(job.category || 'Frente de Caixa');
+    setEditIsCustomCategoryMode(false);
+    setEditCustomCategoryInput('');
+    setEditContractType(job.contractType);
+    setEditModality(job.modality);
+    setEditSchedule(job.schedule || 'Escala 6x1 · Horário a combinar');
+    setEditSalaryDisplay(job.salaryDisplay || 'A combinar');
+    setEditStatus(job.status);
+    setEditPlanTier(job.planTier);
+    setEditDescription(job.description || '');
+    setEditResponsibilitiesText((job.responsibilities ?? []).join('\n'));
+    setEditRequirementsText((job.requirements ?? []).join('\n'));
+    setEditBenefitsText((job.benefits ?? []).join(', '));
+    setEditJobFeedback(null);
+    setEditingJob(job);
+  };
+
+  const handleSaveEditJob = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingJob) return;
+    if (!canManageJob(editingJob)) {
+      setEditJobFeedback({
+        type: 'error',
+        message: 'Você só tem permissão para editar vagas cadastradas pela sua empresa.',
+      });
+      return;
+    }
+
+    setEditJobFeedback(null);
+
+    let resolvedCategory = String(editCategory || '').trim();
+    if (editIsCustomCategoryMode) {
+      const registered = registerCustomDepartment(editCustomCategoryInput);
+      if (!registered) {
+        setEditJobFeedback({
+          type: 'error',
+          message: 'Digite o nome do novo departamento (mínimo 2 caracteres).',
+        });
+        return;
+      }
+      resolvedCategory = registered;
+      setEditCategory(registered);
+      setEditIsCustomCategoryMode(false);
+      setEditCustomCategoryInput('');
+    } else if (resolvedCategory.length < 2) {
+      setEditJobFeedback({
+        type: 'error',
+        message: 'Selecione ou cadastre um departamento válido.',
+      });
+      return;
+    }
+
+    if (editTitle.trim().length < 2) {
+      setEditJobFeedback({
+        type: 'error',
+        message: 'Informe o título da vaga (mínimo 2 caracteres).',
+      });
+      return;
+    }
+
+    if (editDescription.trim().length < 10) {
+      setEditJobFeedback({
+        type: 'error',
+        message: 'Descreva a vaga com pelo menos 10 caracteres.',
+      });
+      return;
+    }
+
+    setSavingEditJob(true);
+    const benefits = editBenefitsText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const requirements = editRequirementsText
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const responsibilities = editResponsibilitiesText
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const res = await onUpdateJob(editingJob.id, {
+      title: editTitle.trim(),
+      companySector: editCompanySector.trim() || 'Comércio e Serviços',
+      city: editCity,
+      neighborhood: editNeighborhood.trim() || 'Centro',
+      category: resolvedCategory,
+      contractType: editContractType,
+      modality: editModality,
+      schedule: editSchedule.trim() || 'Horário comercial',
+      salaryMin: editingJob.salaryMin ?? null,
+      salaryMax: editingJob.salaryMax ?? null,
+      salaryDisplay: editSalaryDisplay.trim() || 'A combinar',
+      benefits,
+      description: editDescription.trim(),
+      requirements,
+      responsibilities,
+      planTier: editPlanTier,
+      status: editStatus,
+    });
+    setSavingEditJob(false);
+
+    if (res.ok) {
+      setManageJobBanner(`Vaga "${editTitle.trim()}" atualizada com sucesso.`);
+      setEditingJob(null);
+    } else {
+      setEditJobFeedback({
+        type: 'error',
+        message: res.error || 'Não foi possível salvar as alterações da vaga.',
       });
     }
   };
@@ -1764,7 +1954,7 @@ export function EmployerAreaView({
         <div>
           <p className="text-xs text-slate-500">Candidaturas recebidas</p>
           <p className="font-mono text-2xl font-semibold text-slate-900 tabular-nums mt-1">
-            {stats?.totalApplications ?? applications.length}
+            {companyScopedApplicationsCount}
           </p>
         </div>
       </div>
@@ -2536,6 +2726,25 @@ export function EmployerAreaView({
                       </div>
                     </div>
                   )}
+                  {manageJobBanner && (
+                    <div
+                      role="status"
+                      className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-lg border border-emerald-200 bg-emerald-50 text-xs font-medium text-emerald-900"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                        <span>{manageJobBanner}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setManageJobBanner(null)}
+                        aria-label="Fechar aviso"
+                        className="text-emerald-700 hover:text-emerald-900 cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 {filteredManageJobs.length === 0 ? (
@@ -2635,67 +2844,84 @@ export function EmployerAreaView({
                                 <span>{isSelectedForAts ? 'Ver todos' : 'Triagem'}</span>
                               </button>
 
-                              {job.status === 'Ativa' && (
-                                <button
-                                  type="button"
-                                  onClick={() => onUpdateJobStatus(job.id, 'Pausada')}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-slate-200 rounded-md bg-white hover:bg-amber-50 text-amber-700 cursor-pointer"
-                                >
-                                  <Pause className="w-3.5 h-3.5" aria-hidden="true" />
-                                  <span>Pausar</span>
-                                </button>
-                              )}
+                              {canManageJob(job) ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => openEditJobModal(job)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border border-slate-200 rounded-md bg-white hover:bg-slate-50 text-slate-800 cursor-pointer"
+                                  >
+                                    <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span>Editar</span>
+                                  </button>
 
-                              {job.status !== 'Ativa' && (
-                                <button
-                                  type="button"
-                                  onClick={() => onUpdateJobStatus(job.id, 'Ativa')}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border border-emerald-200 rounded-md bg-white hover:bg-emerald-50 text-emerald-700 cursor-pointer"
-                                >
-                                  {job.status === 'Encerrada' || job.status === 'Preenchida' ? (
-                                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                                  ) : (
-                                    <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                                  {job.status === 'Ativa' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onUpdateJobStatus(job.id, 'Pausada')}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-slate-200 rounded-md bg-white hover:bg-amber-50 text-amber-700 cursor-pointer"
+                                    >
+                                      <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                                      <span>Pausar</span>
+                                    </button>
                                   )}
-                                  <span>
-                                    {job.status === 'Encerrada' || job.status === 'Preenchida'
-                                      ? 'Reabrir'
-                                      : 'Ativar'}
-                                  </span>
-                                </button>
-                              )}
 
-                              {job.status !== 'Preenchida' && (
-                                <button
-                                  type="button"
-                                  onClick={() => onUpdateJobStatus(job.id, 'Preenchida')}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border border-indigo-200 rounded-md bg-white hover:bg-indigo-50 text-indigo-700 cursor-pointer"
-                                >
-                                  <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                                  <span>Preenchida</span>
-                                </button>
-                              )}
+                                  {job.status !== 'Ativa' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onUpdateJobStatus(job.id, 'Ativa')}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border border-emerald-200 rounded-md bg-white hover:bg-emerald-50 text-emerald-700 cursor-pointer"
+                                    >
+                                      {job.status === 'Encerrada' || job.status === 'Preenchida' ? (
+                                        <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                                      ) : (
+                                        <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                                      )}
+                                      <span>
+                                        {job.status === 'Encerrada' || job.status === 'Preenchida'
+                                          ? 'Reabrir'
+                                          : 'Ativar'}
+                                      </span>
+                                    </button>
+                                  )}
 
-                              {job.status !== 'Encerrada' && (
-                                <button
-                                  type="button"
-                                  onClick={() => onUpdateJobStatus(job.id, 'Encerrada')}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border border-rose-200 rounded-md bg-white hover:bg-rose-50 text-rose-700 cursor-pointer"
-                                >
-                                  <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                                  <span>Concluir</span>
-                                </button>
-                              )}
+                                  {job.status !== 'Preenchida' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onUpdateJobStatus(job.id, 'Preenchida')}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border border-indigo-200 rounded-md bg-white hover:bg-indigo-50 text-indigo-700 cursor-pointer"
+                                    >
+                                      <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                                      <span>Preenchida</span>
+                                    </button>
+                                  )}
 
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteJob(job)}
-                                aria-label={`Excluir vaga ${job.title}`}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-slate-200 rounded-md bg-white text-slate-500 hover:text-red-700 hover:border-red-200 hover:bg-red-50 cursor-pointer"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                                <span>Excluir</span>
-                              </button>
+                                  {job.status !== 'Encerrada' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onUpdateJobStatus(job.id, 'Encerrada')}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border border-rose-200 rounded-md bg-white hover:bg-rose-50 text-rose-700 cursor-pointer"
+                                    >
+                                      <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                                      <span>Concluir</span>
+                                    </button>
+                                  )}
+
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteJob(job)}
+                                    aria-label={`Excluir vaga ${job.title}`}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-slate-200 rounded-md bg-white text-slate-500 hover:text-red-700 hover:border-red-200 hover:bg-red-50 cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span>Excluir</span>
+                                  </button>
+                                </>
+                              ) : (
+                                <span className="text-[11px] font-medium text-slate-400 px-2">
+                                  Outra empresa
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -2763,66 +2989,83 @@ export function EmployerAreaView({
                                     <span>{isSelectedForAts ? 'Todos' : 'Triagem'}</span>
                                   </button>
 
-                                  {job.status === 'Ativa' && (
-                                    <button
-                                      type="button"
-                                      onClick={() => onUpdateJobStatus(job.id, 'Pausada')}
-                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-slate-200 rounded-md bg-white hover:bg-amber-50 text-amber-700 cursor-pointer"
-                                    >
-                                      <Pause className="w-3.5 h-3.5" aria-hidden="true" />
-                                      <span>Pausar</span>
-                                    </button>
-                                  )}
+                                  {canManageJob(job) ? (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => openEditJobModal(job)}
+                                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border border-slate-200 rounded-md bg-white hover:bg-slate-50 text-slate-800 cursor-pointer"
+                                      >
+                                        <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                                        <span>Editar</span>
+                                      </button>
 
-                                  {job.status !== 'Ativa' && (
-                                    <button
-                                      type="button"
-                                      onClick={() => onUpdateJobStatus(job.id, 'Ativa')}
-                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border border-emerald-200 rounded-md bg-white hover:bg-emerald-50 text-emerald-700 cursor-pointer"
-                                    >
-                                      {job.status === 'Encerrada' || job.status === 'Preenchida' ? (
-                                        <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                                      ) : (
-                                        <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                                      {job.status === 'Ativa' && (
+                                        <button
+                                          type="button"
+                                          onClick={() => onUpdateJobStatus(job.id, 'Pausada')}
+                                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-slate-200 rounded-md bg-white hover:bg-amber-50 text-amber-700 cursor-pointer"
+                                        >
+                                          <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                                          <span>Pausar</span>
+                                        </button>
                                       )}
-                                      <span>
-                                        {job.status === 'Encerrada' || job.status === 'Preenchida'
-                                          ? 'Reabrir'
-                                          : 'Ativar'}
-                                      </span>
-                                    </button>
-                                  )}
 
-                                  {job.status !== 'Preenchida' && (
-                                    <button
-                                      type="button"
-                                      onClick={() => onUpdateJobStatus(job.id, 'Preenchida')}
-                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border border-indigo-200 rounded-md bg-white hover:bg-indigo-50 text-indigo-700 cursor-pointer"
-                                    >
-                                      <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                                      <span>Preenchida</span>
-                                    </button>
-                                  )}
+                                      {job.status !== 'Ativa' && (
+                                        <button
+                                          type="button"
+                                          onClick={() => onUpdateJobStatus(job.id, 'Ativa')}
+                                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border border-emerald-200 rounded-md bg-white hover:bg-emerald-50 text-emerald-700 cursor-pointer"
+                                        >
+                                          {job.status === 'Encerrada' || job.status === 'Preenchida' ? (
+                                            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                                          ) : (
+                                            <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                                          )}
+                                          <span>
+                                            {job.status === 'Encerrada' || job.status === 'Preenchida'
+                                              ? 'Reabrir'
+                                              : 'Ativar'}
+                                          </span>
+                                        </button>
+                                      )}
 
-                                  {job.status !== 'Encerrada' && (
-                                    <button
-                                      type="button"
-                                      onClick={() => onUpdateJobStatus(job.id, 'Encerrada')}
-                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border border-rose-200 rounded-md bg-white hover:bg-rose-50 text-rose-700 cursor-pointer"
-                                    >
-                                      <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                                      <span>Concluir</span>
-                                    </button>
-                                  )}
+                                      {job.status !== 'Preenchida' && (
+                                        <button
+                                          type="button"
+                                          onClick={() => onUpdateJobStatus(job.id, 'Preenchida')}
+                                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border border-indigo-200 rounded-md bg-white hover:bg-indigo-50 text-indigo-700 cursor-pointer"
+                                        >
+                                          <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                                          <span>Preenchida</span>
+                                        </button>
+                                      )}
 
-                                  <button
-                                    type="button"
-                                    onClick={() => setConfirmDeleteJob(job)}
-                                    aria-label={`Excluir vaga ${job.title}`}
-                                    className="p-1.5 text-slate-400 hover:text-red-700 rounded-md cursor-pointer"
-                                  >
-                                    <Trash2 className="w-4 h-4" />
-                                  </button>
+                                      {job.status !== 'Encerrada' && (
+                                        <button
+                                          type="button"
+                                          onClick={() => onUpdateJobStatus(job.id, 'Encerrada')}
+                                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border border-rose-200 rounded-md bg-white hover:bg-rose-50 text-rose-700 cursor-pointer"
+                                        >
+                                          <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                                          <span>Concluir</span>
+                                        </button>
+                                      )}
+
+                                      <button
+                                        type="button"
+                                        onClick={() => setConfirmDeleteJob(job)}
+                                        aria-label={`Excluir vaga ${job.title}`}
+                                        className="p-1.5 text-slate-400 hover:text-red-700 rounded-md cursor-pointer"
+                                      >
+                                        <Trash2 className="w-4 h-4" />
+                                      </button>
+                                    </>
+                                  ) : (
+                                    <span className="text-[11px] font-medium text-slate-400 px-2">
+                                      Outra empresa
+                                    </span>
+                                  )}
                                 </div>
                               </td>
                             </tr>
@@ -3107,9 +3350,12 @@ export function EmployerAreaView({
                   <input
                     type="text"
                     required
+                    readOnly={!isSiteAdmin && Boolean(activeEmployer)}
                     value={company}
                     onChange={(e) => setCompany(e.target.value)}
-                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                    className={`w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600 ${
+                      !isSiteAdmin && activeEmployer ? 'bg-slate-50 text-slate-600 cursor-not-allowed' : ''
+                    }`}
                   />
                 </div>
                 <div>
@@ -4734,6 +4980,379 @@ export function EmployerAreaView({
               </button>
             </div>
           </div>
+        </div>
+      )}
+      {editingJob && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-job-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+        >
+          <form
+            onSubmit={handleSaveEditJob}
+            className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden"
+          >
+            <div className="px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center shrink-0">
+                  <Pencil className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <div>
+                  <h3
+                    id="edit-job-modal-title"
+                    className="font-display text-base font-bold text-slate-900"
+                  >
+                    Editar Vaga
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">{editingJob.company}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={savingEditJob}
+                onClick={() => setEditingJob(null)}
+                aria-label="Fechar edição"
+                className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto space-y-5">
+              {editJobFeedback && (
+                <div
+                  role="alert"
+                  className={`p-3.5 rounded-lg border text-xs font-medium ${
+                    editJobFeedback.type === 'error'
+                      ? 'bg-red-50 border-red-200 text-red-900'
+                      : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                  }`}
+                >
+                  {editJobFeedback.message}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Título da vaga *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editTitle}
+                    onChange={(e) => setEditTitle(e.target.value)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Empresa responsável
+                  </label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={editingJob.company}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-lg bg-slate-50 text-slate-600 cursor-not-allowed"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Área / Setor
+                  </label>
+                  <input
+                    type="text"
+                    value={editCompanySector}
+                    onChange={(e) => setEditCompanySector(e.target.value)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                  />
+                </div>
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="block text-xs font-medium text-slate-700">
+                      Departamento *
+                    </label>
+                    {!editIsCustomCategoryMode && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditIsCustomCategoryMode(true);
+                          setEditCustomCategoryInput('');
+                        }}
+                        className="text-[11px] font-semibold text-red-700 hover:text-red-800 cursor-pointer"
+                      >
+                        + Outro departamento
+                      </button>
+                    )}
+                  </div>
+
+                  {editIsCustomCategoryMode ? (
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="text"
+                        value={editCustomCategoryInput}
+                        onChange={(e) => setEditCustomCategoryInput(e.target.value)}
+                        maxLength={80}
+                        placeholder="Ex.: Vendas, Financeiro, Produção..."
+                        className="flex-1 min-w-0 px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                      />
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const registered = registerCustomDepartment(editCustomCategoryInput);
+                            if (!registered) {
+                              setEditJobFeedback({
+                                type: 'error',
+                                message: 'Digite pelo menos 2 caracteres para o departamento.',
+                              });
+                              return;
+                            }
+                            setEditJobFeedback(null);
+                            setEditCategory(registered);
+                            setEditCustomCategoryInput('');
+                            setEditIsCustomCategoryMode(false);
+                          }}
+                          className="px-3 py-2 text-xs font-semibold rounded-lg bg-slate-900 hover:bg-slate-800 text-white cursor-pointer"
+                        >
+                          Adicionar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditIsCustomCategoryMode(false);
+                            setEditCustomCategoryInput('');
+                          }}
+                          className="px-2.5 py-2 text-xs font-medium rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 cursor-pointer"
+                        >
+                          Voltar
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <select
+                      value={editCategory}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === '__custom__') {
+                          setEditIsCustomCategoryMode(true);
+                          setEditCustomCategoryInput('');
+                          return;
+                        }
+                        setEditCategory(val as JobCategory);
+                      }}
+                      className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600"
+                    >
+                      <optgroup label="Departamentos padrão">
+                        {presetCategories.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </optgroup>
+                      {(companyCustomCategories.length > 0 ||
+                        (editCategory &&
+                          !presetCategories.some(
+                            (p) => p.toLowerCase() === editCategory.trim().toLowerCase()
+                          ) &&
+                          !companyCustomCategories.some(
+                            (c) => c.toLowerCase() === editCategory.trim().toLowerCase()
+                          ))) && (
+                        <optgroup label="Outros departamentos cadastrados">
+                          {editCategory &&
+                            !presetCategories.some(
+                              (p) => p.toLowerCase() === editCategory.trim().toLowerCase()
+                            ) &&
+                            !companyCustomCategories.some(
+                              (c) => c.toLowerCase() === editCategory.trim().toLowerCase()
+                            ) && (
+                              <option value={editCategory}>{editCategory}</option>
+                            )}
+                          {companyCustomCategories.map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                      <option value="__custom__">+ Cadastrar outro departamento...</option>
+                    </select>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Cidade *</label>
+                  <select
+                    value={editCity}
+                    onChange={(e) => setEditCity(e.target.value)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600"
+                  >
+                    {CITY_OPTIONS.filter((c) => c !== 'Todas').map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Bairro</label>
+                  <input
+                    type="text"
+                    value={editNeighborhood}
+                    onChange={(e) => setEditNeighborhood(e.target.value)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Contrato *
+                  </label>
+                  <select
+                    value={editContractType}
+                    onChange={(e) => setEditContractType(e.target.value as ContractType)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600"
+                  >
+                    {CONTRACT_OPTIONS.filter((ct) => ct !== 'Todos').map((ct) => (
+                      <option key={ct} value={ct}>
+                        {ct}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Modalidade *
+                  </label>
+                  <select
+                    value={editModality}
+                    onChange={(e) => setEditModality(e.target.value as WorkModality)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600"
+                  >
+                    {MODALITY_OPTIONS.filter((m) => m !== 'Todas').map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Faixa salarial
+                  </label>
+                  <input
+                    type="text"
+                    value={editSalaryDisplay}
+                    onChange={(e) => setEditSalaryDisplay(e.target.value)}
+                    placeholder="Ex.: R$ 2.500,00 ou A combinar"
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Escala</label>
+                  <input
+                    type="text"
+                    value={editSchedule}
+                    onChange={(e) => setEditSchedule(e.target.value)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Status *</label>
+                  <select
+                    value={editStatus}
+                    onChange={(e) => setEditStatus(e.target.value as JobStatus)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600"
+                  >
+                    <option value="Ativa">Ativa (visível no mural)</option>
+                    <option value="Pausada">Pausada</option>
+                    <option value="Preenchida">Preenchida</option>
+                    <option value="Encerrada">Encerrada</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Plano de divulgação
+                  </label>
+                  <select
+                    value={editPlanTier}
+                    onChange={(e) => setEditPlanTier(e.target.value as JobPlanTier)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600"
+                  >
+                    <option value="Gratuito">Gratuito</option>
+                    <option value="Destaque 15d">Destaque 15d</option>
+                    <option value="Patrocinado 30d">Patrocinado 30d</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Descrição *</label>
+                <textarea
+                  required
+                  rows={3}
+                  value={editDescription}
+                  onChange={(e) => setEditDescription(e.target.value)}
+                  className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Atividades (uma por linha)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={editResponsibilitiesText}
+                    onChange={(e) => setEditResponsibilitiesText(e.target.value)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Requisitos (um por linha)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={editRequirementsText}
+                    onChange={(e) => setEditRequirementsText(e.target.value)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Benefícios (separados por vírgula)
+                </label>
+                <input
+                  type="text"
+                  value={editBenefitsText}
+                  onChange={(e) => setEditBenefitsText(e.target.value)}
+                  className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                />
+              </div>
+            </div>
+
+            <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-end gap-2.5 shrink-0">
+              <button
+                type="button"
+                disabled={savingEditJob}
+                onClick={() => setEditingJob(null)}
+                className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={savingEditJob}
+                className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 disabled:opacity-60 rounded-xl cursor-pointer"
+              >
+                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{savingEditJob ? 'Salvando alterações...' : 'Salvar alterações'}</span>
+              </button>
+            </div>
+          </form>
         </div>
       )}
       {confirmDeleteJob && (

@@ -528,11 +528,12 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && (!('id' in existing()) || incoming().id == existing().id)
         && (!('createdByUid' in existing()) || incoming().createdByUid == existing().createdByUid)
+        && (!('employerId' in existing()) || incoming().employerId == existing().employerId)
         && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
-        && (existing().createdByUid == request.auth.uid || isSiteAdmin())
+        && ((isEmployerAccount() && existing().createdByUid == request.auth.uid) || isSiteAdmin())
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'title', 'company', 'companySector', 'companyVerified',
-          'employerId', 'companyLogoUrl', 'companyProfilePhotoUrl', 'city',
+          'companyLogoUrl', 'companyProfilePhotoUrl', 'city',
           'neighborhood', 'category', 'contractType', 'modality', 'schedule',
           'salaryMin', 'salaryMax', 'salaryDisplay', 'benefits', 'description',
           'requirements', 'responsibilities', 'status', 'featured', 'planTier',
@@ -542,7 +543,6 @@ service cloud.firestore {
         && (!('company' in incoming()) || isStringBounded(incoming().company, 2, 120))
         && (!('companySector' in incoming()) || isStringBounded(incoming().companySector, 2, 120))
         && (!('companyVerified' in incoming()) || incoming().companyVerified is bool)
-        && (!('employerId' in incoming()) || isValidId(incoming().employerId))
         && (!('companyLogoUrl' in incoming()) || isOptionalStringBounded(incoming(), 'companyLogoUrl', 260000))
         && (!('companyProfilePhotoUrl' in incoming()) || isOptionalStringBounded(incoming(), 'companyProfilePhotoUrl', 260000))
         && (!('city' in incoming()) || isStringBounded(incoming().city, 2, 80))
@@ -565,7 +565,7 @@ service cloud.firestore {
         && (!('viewsCount' in incoming()) || (incoming().viewsCount is number && incoming().viewsCount >= 0))
         && (!('expiresAt' in incoming()) || isStringBounded(incoming().expiresAt, 4, 40));
       allow delete: if isValidId(jobId) && (
-        (isSignedIn() && existing().createdByUid == request.auth.uid) || isSiteAdmin()
+        (isSignedIn() && isEmployerAccount() && existing().createdByUid == request.auth.uid) || isSiteAdmin()
       );
     }
 

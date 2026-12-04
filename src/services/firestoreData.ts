@@ -30,6 +30,7 @@ import type {
   JobCategory,
   JobPlanTier,
   JobStatus,
+  JobUpdatePayload,
   NotificationEventType,
   NotificationRecord,
   PublicCompany,
@@ -1031,6 +1032,37 @@ export async function createJobDoc(
     await setDoc(doc(db, 'jobs', jobId), docData);
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function updateJobDoc(jobId: string, input: JobUpdatePayload): Promise<void> {
+  const path = `jobs/${jobId}`;
+  try {
+    const normalizedCategory = clip(input.category, 80) || 'Frente de Caixa';
+    const jobRef = doc(db, 'jobs', jobId);
+    await updateDoc(jobRef, {
+      title: clip(input.title, 140),
+      companySector: clip(input.companySector || 'Comércio e Serviços', 120),
+      city: clip(input.city, 80),
+      neighborhood: clip(input.neighborhood || 'Centro', 80),
+      category: normalizedCategory,
+      contractType: input.contractType,
+      modality: input.modality,
+      schedule: clip(input.schedule || 'Horário comercial', 120),
+      salaryMin: typeof input.salaryMin === 'number' ? input.salaryMin : null,
+      salaryMax: typeof input.salaryMax === 'number' ? input.salaryMax : null,
+      salaryDisplay: clip(input.salaryDisplay || 'A combinar', 80),
+      benefits: clipList(input.benefits, 15, 100),
+      description: clip(input.description, 4000),
+      requirements: clipList(input.requirements, 20, 200),
+      responsibilities: clipList(input.responsibilities, 20, 200),
+      status: input.status,
+      featured: input.planTier !== 'Gratuito',
+      planTier: input.planTier,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
 
