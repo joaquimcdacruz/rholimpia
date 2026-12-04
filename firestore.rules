@@ -634,6 +634,44 @@ service cloud.firestore {
         || (isSiteAdmin() && isValidId(candidateId));
     }
 
+    function isValidResumeUpdateFields(changedKeys, data) {
+      return (!('label' in changedKeys) || isStringBounded(data.label, 2, 140))
+        && (!('fullName' in changedKeys) || isStringBounded(data.fullName, 2, 120))
+        && (!('photoUrl' in changedKeys) || isOptionalStringBounded(data, 'photoUrl', 260000))
+        && (!('email' in changedKeys) || isStringBounded(data.email, 5, 160))
+        && (!('phone' in changedKeys) || isStringBounded(data.phone, 0, 30))
+        && (!('secondaryPhone' in changedKeys) || isOptionalStringBounded(data, 'secondaryPhone', 30))
+        && (!('birthDate' in changedKeys) || isOptionalStringBounded(data, 'birthDate', 20))
+        && (!('zipCode' in changedKeys) || isOptionalStringBounded(data, 'zipCode', 20))
+        && (!('address' in changedKeys) || isOptionalStringBounded(data, 'address', 200))
+        && (!('city' in changedKeys) || isStringBounded(data.city, 2, 80))
+        && (!('neighborhood' in changedKeys) || isStringBounded(data.neighborhood, 0, 80))
+        && (!('desiredRole' in changedKeys) || isStringBounded(data.desiredRole, 0, 120))
+        && (!('desiredDepartments' in changedKeys) || isStringListBounded(data.desiredDepartments, 12))
+        && (!('preferredStoreUnit' in changedKeys) || isOptionalStringBounded(data, 'preferredStoreUnit', 120))
+        && (!('experienceLevel' in changedKeys) || isStringBounded(data.experienceLevel, 0, 40))
+        && (!('salaryExpectation' in changedKeys) || isOptionalStringBounded(data, 'salaryExpectation', 60))
+        && (!('educationLevel' in changedKeys) || isOptionalStringBounded(data, 'educationLevel', 60))
+        && (!('summary' in changedKeys) || isStringBounded(data.summary, 0, 2500))
+        && (!('skills' in changedKeys) || isStringListBounded(data.skills, 30))
+        && (!('experiences' in changedKeys) || isMapListBounded(data.experiences, 15))
+        && (!('education' in changedKeys) || isMapListBounded(data.education, 10))
+        && (!('courses' in changedKeys) || isMapListBounded(data.courses, 15))
+        && (!('languages' in changedKeys) || isMapListBounded(data.languages, 10))
+        && (!('availability' in changedKeys) || isStringBounded(data.availability, 0, 60))
+        && (!('hasDriversLicense' in changedKeys) || isStringBounded(data.hasDriversLicense, 0, 40))
+        && (!('hasOwnTransport' in changedKeys) || isOptionalStringBounded(data, 'hasOwnTransport', 60))
+        && (!('isPcd' in changedKeys) || data.isPcd is bool)
+        && (!('pcdDetails' in changedKeys) || isOptionalStringBounded(data, 'pcdDetails', 200))
+        && (!('workedAtIquegamiBefore' in changedKeys) || data.workedAtIquegamiBefore is bool)
+        && (!('referralInfo' in changedKeys) || isOptionalStringBounded(data, 'referralInfo', 160))
+        && (!('linkedinOrPortfolio' in changedKeys) || isOptionalStringBounded(data, 'linkedinOrPortfolio', 250))
+        && (!('additionalNotes' in changedKeys) || isOptionalStringBounded(data, 'additionalNotes', 1000))
+        && (!('visibility' in changedKeys) || data.visibility in ['Público', 'Privado'])
+        && (!('reviewStatus' in changedKeys) || data.reviewStatus in ['Disponível', 'Em processo', 'Contratado'])
+        && (!('isDefault' in changedKeys) || data.isDefault is bool);
+    }
+
     match /resumes/{resumeId} {
       allow get: if isSignedIn() && isValidId(resumeId) && (
         resource.data.ownerUid == request.auth.uid
@@ -658,7 +696,10 @@ service cloud.firestore {
         && (
           (
             isSignedIn()
-            && existing().ownerUid == request.auth.uid
+            && (
+              ('ownerUid' in existing() && existing().ownerUid == request.auth.uid)
+              || (!('ownerUid' in existing()) && 'candidateId' in existing() && existing().candidateId == request.auth.uid)
+            )
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'label', 'fullName', 'photoUrl', 'email', 'phone', 'secondaryPhone',
               'birthDate', 'zipCode', 'address', 'city', 'neighborhood',
@@ -670,46 +711,18 @@ service cloud.firestore {
               'linkedinOrPortfolio', 'additionalNotes', 'visibility',
               'reviewStatus', 'isDefault', 'updatedAt'
             ])
-            && (!('label' in incoming()) || isStringBounded(incoming().label, 2, 140))
-            && (!('fullName' in incoming()) || isStringBounded(incoming().fullName, 2, 120))
-            && (!('photoUrl' in incoming()) || isOptionalStringBounded(incoming(), 'photoUrl', 260000))
-            && (!('email' in incoming()) || isStringBounded(incoming().email, 5, 160))
-            && (!('phone' in incoming()) || isStringBounded(incoming().phone, 0, 30))
-            && (!('secondaryPhone' in incoming()) || isOptionalStringBounded(incoming(), 'secondaryPhone', 30))
-            && (!('birthDate' in incoming()) || isOptionalStringBounded(incoming(), 'birthDate', 20))
-            && (!('zipCode' in incoming()) || isOptionalStringBounded(incoming(), 'zipCode', 20))
-            && (!('address' in incoming()) || isOptionalStringBounded(incoming(), 'address', 200))
-            && (!('city' in incoming()) || isStringBounded(incoming().city, 2, 80))
-            && (!('neighborhood' in incoming()) || isStringBounded(incoming().neighborhood, 0, 80))
-            && (!('desiredRole' in incoming()) || isStringBounded(incoming().desiredRole, 0, 120))
-            && (!('desiredDepartments' in incoming()) || isStringListBounded(incoming().desiredDepartments, 12))
-            && (!('preferredStoreUnit' in incoming()) || isOptionalStringBounded(incoming(), 'preferredStoreUnit', 120))
-            && (!('experienceLevel' in incoming()) || isStringBounded(incoming().experienceLevel, 0, 40))
-            && (!('salaryExpectation' in incoming()) || isOptionalStringBounded(incoming(), 'salaryExpectation', 60))
-            && (!('educationLevel' in incoming()) || isOptionalStringBounded(incoming(), 'educationLevel', 60))
-            && (!('summary' in incoming()) || isStringBounded(incoming().summary, 0, 2500))
-            && (!('skills' in incoming()) || isStringListBounded(incoming().skills, 30))
-            && (!('experiences' in incoming()) || isMapListBounded(incoming().experiences, 15))
-            && (!('education' in incoming()) || isMapListBounded(incoming().education, 10))
-            && (!('courses' in incoming()) || isMapListBounded(incoming().courses, 15))
-            && (!('languages' in incoming()) || isMapListBounded(incoming().languages, 10))
-            && (!('availability' in incoming()) || isStringBounded(incoming().availability, 0, 60))
-            && (!('hasDriversLicense' in incoming()) || isStringBounded(incoming().hasDriversLicense, 0, 40))
-            && (!('hasOwnTransport' in incoming()) || isOptionalStringBounded(incoming(), 'hasOwnTransport', 60))
-            && (!('isPcd' in incoming()) || incoming().isPcd is bool)
-            && (!('pcdDetails' in incoming()) || isOptionalStringBounded(incoming(), 'pcdDetails', 200))
-            && (!('workedAtIquegamiBefore' in incoming()) || incoming().workedAtIquegamiBefore is bool)
-            && (!('referralInfo' in incoming()) || isOptionalStringBounded(incoming(), 'referralInfo', 160))
-            && (!('linkedinOrPortfolio' in incoming()) || isOptionalStringBounded(incoming(), 'linkedinOrPortfolio', 250))
-            && (!('additionalNotes' in incoming()) || isOptionalStringBounded(incoming(), 'additionalNotes', 1000))
-            && (!('visibility' in incoming()) || incoming().visibility in ['Público', 'Privado'])
-            && (!('reviewStatus' in incoming()) || incoming().reviewStatus in ['Disponível', 'Em processo', 'Contratado'])
-            && (!('isDefault' in incoming()) || incoming().isDefault is bool)
+            && isValidResumeUpdateFields(incoming().diff(existing()).affectedKeys(), incoming())
           )
           || isSiteAdmin()
         );
       allow delete: if isValidId(resumeId) && (
-        (isSignedIn() && existing().ownerUid == request.auth.uid) || isSiteAdmin()
+        (
+          isSignedIn() && (
+            ('ownerUid' in existing() && existing().ownerUid == request.auth.uid)
+            || (!('ownerUid' in existing()) && 'candidateId' in existing() && existing().candidateId == request.auth.uid)
+          )
+        )
+        || isSiteAdmin()
       );
     }
 

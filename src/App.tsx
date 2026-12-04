@@ -870,8 +870,15 @@ export default function App() {
       });
       const created = await createResumeDoc(authRes.user.uid, payload, resumes);
       return { ok: true, resume: created };
-    } catch {
-      return { ok: false, error: 'Não foi possível salvar seu currículo na nuvem.' };
+    } catch (err) {
+      let detail = '';
+      try {
+        const parsed = err instanceof Error ? JSON.parse(err.message) : null;
+        if (parsed?.error) detail = ` (${String(parsed.error)})`;
+      } catch {
+        // ignore JSON parse error
+      }
+      return { ok: false, error: `Não foi possível salvar seu currículo na nuvem.${detail}` };
     }
   };
 
@@ -893,8 +900,15 @@ export default function App() {
     try {
       await updateResumeDoc(user.uid, id, patch, resumes);
       return { ok: true };
-    } catch {
-      return { ok: false, error: 'Erro ao atualizar currículo na nuvem.' };
+    } catch (err) {
+      let detail = '';
+      try {
+        const parsed = err instanceof Error ? JSON.parse(err.message) : null;
+        if (parsed?.error) detail = ` (${String(parsed.error)})`;
+      } catch {
+        // ignore JSON parse error
+      }
+      return { ok: false, error: `Erro ao atualizar currículo na nuvem.${detail}` };
     }
   };
 
