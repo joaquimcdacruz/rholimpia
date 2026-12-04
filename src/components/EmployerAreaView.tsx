@@ -1111,12 +1111,13 @@ export function EmployerAreaView({
     return (
       <div className="space-y-6">
         {/* Candidate Dossier Header */}
-        <div className="pb-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-          <div className="flex items-start gap-4 flex-1 min-w-0">
+        <div className="pb-5 border-b border-slate-200 flex flex-col gap-4">
+          <div className="flex items-start gap-4 w-full min-w-0">
             {resume.photoUrl && (
               <img
                 src={resume.photoUrl}
                 alt={`Foto de ${resume.fullName}`}
+                referrerPolicy="no-referrer"
                 className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border border-slate-200 shrink-0 shadow-xs"
               />
             )}
@@ -1136,47 +1137,47 @@ export function EmployerAreaView({
                   {completeness}% preenchido
                 </span>
               </div>
-            <div className="flex items-center gap-2.5 pt-1 max-w-xs">
-              <div
-                className={`flex-1 h-1.5 ${completenessMeta.trackClass} rounded-full overflow-hidden`}
-              >
+              <div className="flex items-center gap-2.5 pt-1 max-w-xs">
                 <div
-                  className={`h-full ${completenessMeta.barClass}`}
-                  style={{ width: `${completeness}%` }}
-                />
+                  className={`flex-1 h-1.5 ${completenessMeta.trackClass} rounded-full overflow-hidden`}
+                >
+                  <div
+                    className={`h-full ${completenessMeta.barClass}`}
+                    style={{ width: `${completeness}%` }}
+                  />
+                </div>
+                <span className={`text-[11px] font-semibold ${completenessMeta.textClass} whitespace-nowrap`}>
+                  {completenessMeta.label}
+                </span>
               </div>
-              <span className={`text-[11px] font-semibold ${completenessMeta.textClass}`}>
-                {completenessMeta.label}
-              </span>
-            </div>
-            <p className="text-sm font-medium text-blue-800 pt-0.5">
-              {resume.desiredRole || resume.label}
-              {resume.experienceLevel ? ` · ${resume.experienceLevel}` : ''}
-            </p>
-            <p className="text-xs text-slate-600 pt-1">
-              {resume.address ? `${resume.address}, ` : ''}
-              {resume.neighborhood || 'Centro'} — {resume.city}, SP
-              {resume.zipCode ? ` · CEP ${resume.zipCode}` : ''}
-            </p>
-            <p className="text-xs text-slate-600">
-              {resume.availability} · {resume.hasDriversLicense}
-              {resume.hasOwnTransport ? ` · ${resume.hasOwnTransport}` : ''}
-              {resume.salaryExpectation ? ` · Pretensão: ${resume.salaryExpectation}` : ''}
-              {resume.isPcd ? ` · PCD${resume.pcdDetails ? ` (${resume.pcdDetails})` : ''}` : ''}
-            </p>
-            <p className="text-xs text-slate-500 font-mono tabular-nums">
-              {resume.phone || 'Telefone não informado'}
-              {resume.secondaryPhone ? ` / ${resume.secondaryPhone}` : ''} · {resume.email}
-              {resume.birthDate ? ` · Nasc.: ${resume.birthDate}` : ''} · Atualizado em{' '}
-              {formatShortDate(resume.updatedAt)}
-            </p>
-            {resume.linkedinOrPortfolio && (
-              <p className="text-xs text-blue-800 pt-0.5">{resume.linkedinOrPortfolio}</p>
-            )}
+              <p className="text-sm font-medium text-blue-800 pt-0.5">
+                {resume.desiredRole || resume.label}
+                {resume.experienceLevel ? ` · ${resume.experienceLevel}` : ''}
+              </p>
+              <p className="text-xs text-slate-600 pt-1 break-words">
+                {resume.address ? `${resume.address}, ` : ''}
+                {resume.neighborhood || 'Centro'} — {resume.city}, SP
+                {resume.zipCode ? ` · CEP ${resume.zipCode}` : ''}
+              </p>
+              <p className="text-xs text-slate-600 break-words">
+                {resume.availability} · {resume.hasDriversLicense}
+                {resume.hasOwnTransport ? ` · ${resume.hasOwnTransport}` : ''}
+                {resume.salaryExpectation ? ` · Pretensão: ${resume.salaryExpectation}` : ''}
+                {resume.isPcd ? ` · PCD${resume.pcdDetails ? ` (${resume.pcdDetails})` : ''}` : ''}
+              </p>
+              <p className="text-xs text-slate-500 font-mono tabular-nums break-words">
+                {resume.phone || 'Telefone não informado'}
+                {resume.secondaryPhone ? ` / ${resume.secondaryPhone}` : ''} · {resume.email}
+                {resume.birthDate ? ` · Nasc.: ${resume.birthDate}` : ''} · Atualizado em{' '}
+                {formatShortDate(resume.updatedAt)}
+              </p>
+              {resume.linkedinOrPortfolio && (
+                <p className="text-xs text-blue-800 pt-0.5 break-all">{resume.linkedinOrPortfolio}</p>
+              )}
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0 print:hidden">
+          <div className="flex flex-wrap items-center gap-2 pt-1 print:hidden">
             <button
               type="button"
               disabled={savingResumeCtrl}
@@ -2228,7 +2229,7 @@ export function EmployerAreaView({
 
                   {/* Right: Dossier & Control Panel (Desktop) */}
                   {activeResume && (
-                    <div className="hidden xl:block xl:col-span-7 bg-white border border-slate-200 rounded-xl p-6 sticky top-20 max-h-[calc(100vh-6.5rem)] overflow-y-auto print:block print:border-0 print:max-h-none">
+                    <div className="hidden xl:block xl:col-span-7 bg-white border border-slate-200 rounded-xl p-6 sticky top-20 max-h-[calc(100vh-6.5rem)] overflow-y-auto overflow-x-hidden print:block print:border-0 print:max-h-none">
                       {renderResumeDossier(activeResume)}
                     </div>
                   )}
