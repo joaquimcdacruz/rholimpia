@@ -1097,18 +1097,6 @@ export default function App() {
     await deleteAllEmployersDoc();
   };
 
-  const wipedTriggeredRef = useRef(false);
-  useEffect(() => {
-    if (portalRole.isSiteAdmin && employers.length > 0 && !wipedTriggeredRef.current) {
-      const key = 'portal_wiped_companies_20261203_v1';
-      if (!localStorage.getItem(key)) {
-        localStorage.setItem(key, 'true');
-        wipedTriggeredRef.current = true;
-        void deleteAllEmployersDoc();
-      }
-    }
-  }, [portalRole.isSiteAdmin, employers.length]);
-
   const handleRevokeAdmin = async (uid: string) => {
     if (!portalRole.isSiteAdmin) return;
     await revokeAdminDoc(uid);

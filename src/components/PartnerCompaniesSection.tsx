@@ -1,5 +1,5 @@
 import { Building2, PlusCircle, ShieldCheck } from 'lucide-react';
-import { IQUEGAMI_BRAND, getCompanyLogo } from '../data/iquegamiStores';
+import { IQUEGAMI_BRAND, IQUEGAMI_STORES, getCompanyLogo } from '../data/iquegamiStores';
 import type { CompanySummary, EmployerAccount, PublicCompany } from '../types';
 
 interface PartnerCompaniesSectionProps {
@@ -42,7 +42,7 @@ export function PartnerCompaniesSection({
 
   for (const pc of publicCompanies) {
     const norm = pc.companyName.trim().toLowerCase();
-    if (!norm || norm.includes('iquegami') || seenNames.has(norm)) continue;
+    if (!norm || seenNames.has(norm)) continue;
     seenNames.add(norm);
     dynamicCards.push({
       id: pc.id,
@@ -56,13 +56,13 @@ export function PartnerCompaniesSection({
       profilePhoto: pc.profilePhotoUrl || null,
       verified: Boolean(pc.verified),
       openJobsCount: jobsByNormName.get(norm),
-      storesCount: pc.stores?.length ?? 0,
+      storesCount: pc.stores?.length || (norm.includes('iquegami') ? IQUEGAMI_STORES.length : 0),
     });
   }
 
   for (const emp of employers) {
     const norm = emp.companyName.trim().toLowerCase();
-    if (!norm || norm.includes('iquegami') || seenNames.has(norm)) continue;
+    if (!norm || seenNames.has(norm)) continue;
     seenNames.add(norm);
     dynamicCards.push({
       id: emp.id,
@@ -76,13 +76,13 @@ export function PartnerCompaniesSection({
       profilePhoto: emp.profilePhotoUrl || null,
       verified: Boolean(emp.verified),
       openJobsCount: jobsByNormName.get(norm),
-      storesCount: emp.stores?.length ?? 0,
+      storesCount: emp.stores?.length || (norm.includes('iquegami') ? IQUEGAMI_STORES.length : 0),
     });
   }
 
   for (const comp of companies) {
     const norm = comp.name.trim().toLowerCase();
-    if (!norm || norm.includes('iquegami') || seenNames.has(norm)) continue;
+    if (!norm || seenNames.has(norm)) continue;
     seenNames.add(norm);
     dynamicCards.push({
       id: comp.name,
@@ -95,7 +95,29 @@ export function PartnerCompaniesSection({
       profilePhoto: comp.profilePhotoUrl || null,
       verified: Boolean(comp.verified),
       openJobsCount: comp.openJobsCount,
-      storesCount: 0,
+      storesCount: norm.includes('iquegami') ? IQUEGAMI_STORES.length : 0,
+    });
+  }
+
+  // Ensure Founding Partner Iquegami Supermercados is always showcased in the portal
+  const hasIquegami = dynamicCards.some((c) => c.name.trim().toLowerCase().includes('iquegami'));
+  if (!hasIquegami) {
+    const iquegamiJobsCount = Array.from(jobsByNormName.entries()).reduce(
+      (sum, [name, count]) => (name.includes('iquegami') ? sum + count : sum),
+      0
+    );
+    dynamicCards.unshift({
+      id: 'founding-iquegami',
+      name: IQUEGAMI_BRAND.name,
+      sector: 'Supermercados e Varejo Alimentício',
+      city: 'Olímpia',
+      description:
+        'Grande rede supermercadista com 23 lojas em 12 cidades da região, oferecendo oportunidades contínuas em diversas funções.',
+      logo: IQUEGAMI_BRAND.logoPath,
+      profilePhoto: null,
+      verified: true,
+      openJobsCount: iquegamiJobsCount > 0 ? iquegamiJobsCount : undefined,
+      storesCount: IQUEGAMI_STORES.length,
     });
   }
 

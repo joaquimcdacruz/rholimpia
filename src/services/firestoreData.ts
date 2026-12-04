@@ -427,18 +427,26 @@ export async function syncPublicCompanyDoc(company: {
   try {
     const existingSnap = await getDoc(ref);
     if (existingSnap.exists()) {
-      await setDoc(
-        ref,
-        {
-          ...payload,
-          logoUrl: company.logoUrl ? company.logoUrl.slice(0, 260000) : '',
-          profilePhotoUrl: company.profilePhotoUrl
-            ? company.profilePhotoUrl.slice(0, 260000)
-            : '',
-          createdAt: existingSnap.data().createdAt ?? serverTimestamp(),
-        },
-        { merge: true }
-      );
+      const updatePayload: Record<string, unknown> = {
+        companyName: payload.companyName,
+        sector: payload.sector,
+        city: payload.city,
+        neighborhood: payload.neighborhood,
+        description: payload.description,
+        slug: payload.slug,
+        accentColor: payload.accentColor,
+        stores: payload.stores,
+        verified: payload.verified,
+        logoUrl: company.logoUrl ? company.logoUrl.slice(0, 260000) : '',
+        profilePhotoUrl: company.profilePhotoUrl
+          ? company.profilePhotoUrl.slice(0, 260000)
+          : '',
+        updatedAt: serverTimestamp(),
+      };
+      if (company.bannerUrl !== undefined) {
+        updatePayload.bannerUrl = company.bannerUrl.slice(0, 260000);
+      }
+      await updateDoc(ref, updatePayload);
     } else {
       await setDoc(ref, {
         ...payload,
