@@ -1208,6 +1208,7 @@ export default function App() {
       <main className="flex-1">
         {selectedCareerCompany ? (
           <CompanyCareerPageView
+            key={selectedCareerCompany}
             companyName={selectedCareerCompany}
             employers={employers}
             publicCompanies={publicCompanies}

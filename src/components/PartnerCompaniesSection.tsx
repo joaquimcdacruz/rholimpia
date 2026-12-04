@@ -125,32 +125,26 @@ export function PartnerCompaniesSection({
     <section className={className}>
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-700 uppercase tracking-wider mb-1">
-            <Building2 className="w-4 h-4" />
-            <span>Rede de Oportunidades</span>
-          </div>
-          <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">
-            Empresas Parceiras & Cadastradas no Portal
+          <p className="text-xs font-semibold text-teal-700 mb-1">Rede de oportunidades</p>
+          <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+            Empresas Parceiras &amp; Cadastradas no Portal
           </h2>
         </div>
         <button
           type="button"
           onClick={onOpenRegisterModal}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-4 py-2 rounded-xl transition-colors shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 hover:text-emerald-950 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-4 py-2.5 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-auto"
         >
-          <PlusCircle className="w-4 h-4" />
+          <PlusCircle className="w-4 h-4" aria-hidden="true" />
           <span>Cadastrar Minha Empresa</span>
         </button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-
-
-        {/* Registered companies from publicCompanies / active jobs */}
         {dynamicCards.map((comp) => (
           <div
             key={comp.id}
-            className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between gap-5 shadow-xs hover:shadow-md transition-shadow"
+            className="bg-white border border-slate-200 hover:border-slate-300 rounded-2xl p-6 flex flex-col justify-between gap-5 transition-colors"
           >
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-3 h-12">
@@ -158,24 +152,26 @@ export function PartnerCompaniesSection({
                   <img
                     src={comp.logo}
                     alt={`Logo de ${comp.name}`}
+                    referrerPolicy="no-referrer"
                     className="h-10 max-w-[160px] w-auto object-contain"
                   />
                 ) : (
                   <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center font-bold text-slate-700 text-sm">
-                    <Building2 className="w-5 h-5 text-slate-500" />
+                    <Building2 className="w-5 h-5 text-slate-500" aria-hidden="true" />
                   </div>
                 )}
                 {comp.profilePhoto && (
                   <img
                     src={comp.profilePhoto}
                     alt={`Perfil de ${comp.name}`}
+                    referrerPolicy="no-referrer"
                     className="w-11 h-11 rounded-full object-cover border border-slate-200 shrink-0"
                   />
                 )}
               </div>
               <div>
                 <h3 className="font-display text-lg font-bold text-slate-900">{comp.name}</h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
                   {comp.sector} · {comp.city}, SP
                   {comp.storesCount > 0
                     ? ` · ${comp.storesCount} ${comp.storesCount === 1 ? 'loja' : 'lojas'}`
@@ -189,23 +185,21 @@ export function PartnerCompaniesSection({
                 {comp.description}
               </p>
             </div>
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+            <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
               {comp.verified ? (
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
                   <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Empresa Verificada</span>
+                  <span>Empresa verificada</span>
                 </span>
               ) : (
-                <span className="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-200">
-                  Cadastrada no Portal
-                </span>
+                <span className="text-xs font-medium text-slate-500">Cadastrada no portal</span>
               )}
               <button
                 type="button"
                 onClick={() =>
                   onSelectCompany ? onSelectCompany(comp.name) : onFallbackExploreJobs()
                 }
-                className="text-xs font-bold text-blue-700 hover:text-blue-800 cursor-pointer"
+                className="text-xs font-bold text-teal-700 hover:text-teal-900 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Ver vagas →
               </button>
@@ -214,10 +208,10 @@ export function PartnerCompaniesSection({
         ))}
 
         {/* Invitation Card for New Companies */}
-        <div className="bg-gradient-to-br from-slate-900 to-teal-950 border border-slate-800 rounded-2xl p-6 text-white flex flex-col justify-between gap-5 shadow-xs">
+        <div className="bg-gradient-to-br from-slate-900 to-teal-950 border border-slate-800 rounded-2xl p-6 text-white flex flex-col justify-between gap-5">
           <div className="space-y-3">
             <div className="w-10 h-10 rounded-xl bg-teal-500/20 text-teal-300 flex items-center justify-center">
-              <PlusCircle className="w-5 h-5" />
+              <PlusCircle className="w-5 h-5" aria-hidden="true" />
             </div>
             <h3 className="font-display text-lg font-bold">Cadastre sua Empresa</h3>
             <p className="text-xs text-slate-300 leading-relaxed">
@@ -228,9 +222,9 @@ export function PartnerCompaniesSection({
           <button
             type="button"
             onClick={onOpenRegisterModal}
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold bg-teal-500 hover:bg-teal-400 text-slate-950 rounded-xl transition-colors cursor-pointer shadow-md"
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold bg-teal-500 hover:bg-teal-400 text-slate-950 rounded-xl transition-colors cursor-pointer"
           >
-            <Building2 className="w-4 h-4" />
+            <Building2 className="w-4 h-4" aria-hidden="true" />
             <span>Cadastrar Agora Gratuitamente</span>
           </button>
         </div>
