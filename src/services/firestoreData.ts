@@ -914,23 +914,7 @@ export async function createApplicationDoc(
     const jobTitle = clip(jobData.title, 140);
     const companyName = clip(jobData.company, 120);
 
-    if (jobOwnerUid) {
-      void createAndDispatchNotification({
-        actorUid: ownerUid,
-        recipientRole: 'rh',
-        recipientUid: jobOwnerUid,
-        recipientName: companyName,
-        recipientEmail: '',
-        recipientPhone: '',
-        eventType: 'application_created',
-        title: `Nova candidatura: ${jobTitle}`,
-        message: `${clip(payload.candidateName, 120)} se candidatou para "${jobTitle}" (${companyName}).`,
-        relatedJobId: payload.jobId,
-        relatedApplicationId: appId,
-        allowEmail: false,
-        allowWhatsapp: false,
-      });
-    }
+
 
     return { ok: true };
   } catch (error) {
@@ -1388,23 +1372,7 @@ export async function saveEmployerResumeControlDoc(
               // ignore
             }
           }
-          if (candidateUid) {
-            const actorLabel = companyName || 'a empresa';
-            void createAndDispatchNotification({
-              actorUid: adminUid,
-              recipientRole: 'candidate',
-              recipientUid: candidateUid,
-              recipientName: String(rData.fullName ?? ''),
-              recipientEmail: String(rData.email ?? ''),
-              recipientPhone: String(rData.phone ?? ''),
-              eventType: 'resume_stage',
-              title: `Atualização do seu currículo no RH: ${patch.stage}`,
-              message: `O RH de ${actorLabel} moveu seu currículo para a etapa "${patch.stage}".`,
-              relatedResumeId: resumeId,
-              allowEmail,
-              allowWhatsapp,
-            });
-          }
+
         }
       } catch {
         // ignore notification errors on triage update
@@ -1499,22 +1467,7 @@ export async function inviteResumeToJobDoc(
       // ignore
     }
 
-    void createAndDispatchNotification({
-      actorUid: adminUid,
-      recipientRole: 'candidate',
-      recipientUid: payload.resume.candidateId,
-      recipientName: payload.resume.fullName,
-      recipientEmail: payload.resume.email,
-      recipientPhone: payload.resume.phone,
-      eventType: 'resume_invited',
-      title: `Convite do RH para a vaga ${payload.job.title}`,
-      message: `Você foi pré-selecionado pelo RH de ${payload.job.company} para a vaga "${payload.job.title}" (${payload.job.city}).`,
-      relatedJobId: payload.job.id,
-      relatedApplicationId: appId,
-      relatedResumeId: payload.resume.id,
-      allowEmail,
-      allowWhatsapp,
-    });
+
 
     return { alreadyApplied };
   } catch (error) {
