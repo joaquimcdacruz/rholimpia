@@ -1112,7 +1112,7 @@ export function EmployerAreaView({
       <div className="space-y-6">
         {/* Candidate Dossier Header */}
         <div className="pb-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-          <div className="flex items-start gap-4 min-w-0">
+          <div className="flex items-start gap-4 flex-1 min-w-0">
             {resume.photoUrl && (
               <img
                 src={resume.photoUrl}
@@ -1120,7 +1120,7 @@ export function EmployerAreaView({
                 className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border border-slate-200 shrink-0 shadow-xs"
               />
             )}
-            <div className="space-y-1 min-w-0">
+            <div className="space-y-1 flex-1 min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <h3 className="font-display text-xl font-bold text-slate-900">{resume.fullName}</h3>
                 <span aria-hidden="true" className="text-slate-300">
