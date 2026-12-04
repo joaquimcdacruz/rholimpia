@@ -992,6 +992,7 @@ export async function createJobDoc(
   try {
     const durationDays = input.planTier === 'Destaque 15d' ? 15 : 30;
     const expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString();
+    const normalizedCategory = clip(input.category, 80) || 'Frente de Caixa';
     const docData: Record<string, unknown> = {
       id: jobId,
       title: clip(input.title, 140),
@@ -1000,7 +1001,7 @@ export async function createJobDoc(
       companyVerified: Boolean(input.companyVerified),
       city: clip(input.city, 80),
       neighborhood: clip(input.neighborhood || 'Centro', 80),
-      category: input.category,
+      category: normalizedCategory,
       contractType: input.contractType,
       modality: input.modality,
       schedule: clip(input.schedule || 'Horário comercial', 120),

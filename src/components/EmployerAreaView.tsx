@@ -416,6 +416,9 @@ export function EmployerAreaView({
   const [city, setCity] = useState('Olímpia');
   const [neighborhood, setNeighborhood] = useState('Centro');
   const [category, setCategory] = useState<JobCategory>('Frente de Caixa');
+  const [isCustomCategoryMode, setIsCustomCategoryMode] = useState(false);
+  const [customCategoryInput, setCustomCategoryInput] = useState('');
+  const [customDepartments, setCustomDepartments] = useState<string[]>([]);
   const [contractType, setContractType] = useState<ContractType>('CLT');
   const [modality, setModality] = useState<WorkModality>('Presencial');
   const [schedule, setSchedule] = useState('Escala 6x1 · Horário a combinar');
@@ -594,6 +597,72 @@ export function EmployerAreaView({
     }
     return jobs;
   }, [jobs, scopeFilter, activeEmployer, isSiteAdmin]);
+
+  const presetCategories = useMemo(
+    () => CATEGORY_OPTIONS.filter((c): c is Exclude<typeof c, 'Todas'> => c !== 'Todas'),
+    []
+  );
+
+  const customDeptStorageKey = `portal_custom_depts_${activeEmployer?.id || 'global'}`;
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(customDeptStorageKey);
+      if (!raw) {
+        setCustomDepartments([]);
+        return;
+      }
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        setCustomDepartments(
+          parsed.filter((item): item is string => typeof item === 'string' && item.trim().length >= 2)
+        );
+      }
+    } catch {
+      setCustomDepartments([]);
+    }
+  }, [customDeptStorageKey]);
+
+  const companyCustomCategories = useMemo(() => {
+    const presetLower = new Set(presetCategories.map((c) => c.toLowerCase()));
+    const seen = new Set<string>();
+    const result: string[] = [];
+
+    const addCandidate = (value: string) => {
+      const trimmed = value.trim();
+      if (trimmed.length < 2) return;
+      const lower = trimmed.toLowerCase();
+      if (presetLower.has(lower) || seen.has(lower)) return;
+      seen.add(lower);
+      result.push(trimmed);
+    };
+
+    for (const dept of customDepartments) addCandidate(dept);
+    for (const job of visibleJobs) addCandidate(job.category);
+    return result.sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  }, [presetCategories, customDepartments, visibleJobs]);
+
+  const registerCustomDepartment = (rawName: string): string | null => {
+    const trimmed = rawName.trim().slice(0, 80);
+    if (trimmed.length < 2) return null;
+    const allKnown = [...presetCategories, ...companyCustomCategories];
+    const existingMatch = allKnown.find((item) => item.toLowerCase() === trimmed.toLowerCase());
+    const finalName = existingMatch || trimmed;
+    if (!existingMatch) {
+      setCustomDepartments((prev) => {
+        const next = prev.some((d) => d.toLowerCase() === finalName.toLowerCase())
+          ? prev
+          : [...prev, finalName];
+        try {
+          window.localStorage.setItem(customDeptStorageKey, JSON.stringify(next));
+        } catch {
+          // ignore storage quota errors
+        }
+        return next;
+      });
+    }
+    return finalName;
+  };
 
   const filteredManageJobs = useMemo(() => {
     return visibleJobs.filter((job) => {
@@ -974,8 +1043,31 @@ export function EmployerAreaView({
 
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setPosting(true);
     setPostFeedback(null);
+
+    let resolvedCategory = String(category || '').trim();
+    if (isCustomCategoryMode) {
+      const registered = registerCustomDepartment(customCategoryInput);
+      if (!registered) {
+        setPostFeedback({
+          type: 'error',
+          message: 'Digite o nome do novo departamento (mínimo 2 caracteres).',
+        });
+        return;
+      }
+      resolvedCategory = registered;
+      setCategory(registered);
+      setIsCustomCategoryMode(false);
+      setCustomCategoryInput('');
+    } else if (resolvedCategory.length < 2) {
+      setPostFeedback({
+        type: 'error',
+        message: 'Selecione ou cadastre um departamento válido para a vaga.',
+      });
+      return;
+    }
+
+    setPosting(true);
 
     const benefits = benefitsText
       .split(',')
@@ -996,7 +1088,7 @@ export function EmployerAreaView({
       companySector,
       city,
       neighborhood,
-      category,
+      category: resolvedCategory,
       contractType,
       modality,
       schedule,
@@ -3030,20 +3122,105 @@ export function EmployerAreaView({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Departamento *
-                  </label>
-                  <select
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value as JobCategory)}
-                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600"
-                  >
-                    {CATEGORY_OPTIONS.filter((c) => c !== 'Todas').map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="block text-xs font-medium text-slate-700">
+                      Departamento *
+                    </label>
+                    {!isCustomCategoryMode && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsCustomCategoryMode(true);
+                          setCustomCategoryInput('');
+                        }}
+                        className="text-[11px] font-semibold text-red-700 hover:text-red-800 cursor-pointer"
+                      >
+                        + Outro departamento
+                      </button>
+                    )}
+                  </div>
+
+                  {isCustomCategoryMode ? (
+                    <div className="space-y-1.5">
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="text"
+                          value={customCategoryInput}
+                          onChange={(e) => setCustomCategoryInput(e.target.value)}
+                          maxLength={80}
+                          placeholder="Ex.: Vendas, Financeiro, Produção, Marketing..."
+                          className="flex-1 min-w-0 px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                        />
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const registered = registerCustomDepartment(customCategoryInput);
+                              if (!registered) {
+                                setPostFeedback({
+                                  type: 'error',
+                                  message: 'Digite pelo menos 2 caracteres para o departamento.',
+                                });
+                                return;
+                              }
+                              setPostFeedback(null);
+                              setCategory(registered);
+                              setCustomCategoryInput('');
+                              setIsCustomCategoryMode(false);
+                            }}
+                            className="px-3 py-2 text-xs font-semibold rounded-lg bg-slate-900 hover:bg-slate-800 text-white cursor-pointer"
+                          >
+                            Adicionar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsCustomCategoryMode(false);
+                              setCustomCategoryInput('');
+                            }}
+                            className="px-2.5 py-2 text-xs font-medium rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 cursor-pointer"
+                          >
+                            Voltar
+                          </button>
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-slate-500">
+                        Clique em Adicionar ou publique a vaga diretamente com o novo nome.
+                      </p>
+                    </div>
+                  ) : (
+                    <select
+                      value={category}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === '__custom__') {
+                          setIsCustomCategoryMode(true);
+                          setCustomCategoryInput('');
+                          return;
+                        }
+                        setCategory(val as JobCategory);
+                      }}
+                      className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600"
+                    >
+                      <optgroup label="Departamentos padrão">
+                        {presetCategories.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </optgroup>
+                      {companyCustomCategories.length > 0 && (
+                        <optgroup label="Outros departamentos cadastrados">
+                          {companyCustomCategories.map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                      <option value="__custom__">+ Cadastrar outro departamento...</option>
+                    </select>
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">Cidade *</label>

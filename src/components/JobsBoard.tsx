@@ -27,6 +27,7 @@ import {
 
 interface JobsBoardProps {
   jobs: Job[];
+  availableCategories?: string[];
   publicCompanies?: PublicCompany[];
   totalPortalJobs: number;
   loading: boolean;
@@ -67,6 +68,7 @@ type SortOrder = 'relevance' | 'newest' | 'az';
 
 export function JobsBoard({
   jobs,
+  availableCategories,
   publicCompanies = [],
   totalPortalJobs,
   loading,
@@ -724,7 +726,10 @@ export function JobsBoard({
         aria-label="Filtrar por departamento"
         className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-4"
       >
-        {CATEGORY_OPTIONS.map((category) => {
+        {(availableCategories && availableCategories.length > 0
+          ? availableCategories
+          : [...CATEGORY_OPTIONS]
+        ).map((category) => {
           const active = selectedCategory === category;
           return (
             <button

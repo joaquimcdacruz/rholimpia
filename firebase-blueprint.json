@@ -52,17 +52,8 @@
         },
         "category": {
           "type": "string",
-          "enum": [
-            "Frente de Caixa",
-            "Reposição & Mercearia",
-            "Açougue & Peixaria",
-            "Padaria & Confeitaria",
-            "Hortifrúti & FLV",
-            "Logística & CD",
-            "Administrativo & RH",
-            "Liderança & Gerência",
-            "Tecnologia & Manutenção"
-          ]
+          "minLength": 2,
+          "maxLength": 80
         },
         "contractType": {
           "type": "string",

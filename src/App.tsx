@@ -71,6 +71,8 @@ import type {
   ResumeRecord,
 } from './types';
 
+import { CATEGORY_OPTIONS } from './utils/formatters';
+
 const VALID_TABS: ActiveTab[] = ['inicio', 'vagas', 'candidato', 'curriculos', 'empresa', 'rh-login'];
 
 function getTabFromHash(): ActiveTab {
@@ -626,6 +628,21 @@ export default function App() {
     return resumes.filter((r) => r.candidateId === candidate.id);
   }, [resumes, candidate]);
 
+  const availableJobCategories = useMemo(() => {
+    const base = CATEGORY_OPTIONS.filter((c) => c !== 'Todas') as string[];
+    const seen = new Set(base.map((c) => c.toLowerCase()));
+    const extras: string[] = [];
+    for (const job of activePublicJobs) {
+      const cat = job.category.trim();
+      if (cat.length >= 2 && !seen.has(cat.toLowerCase())) {
+        seen.add(cat.toLowerCase());
+        extras.push(cat);
+      }
+    }
+    extras.sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    return ['Todas', ...base, ...extras];
+  }, [activePublicJobs]);
+
   const filteredPublicJobs = useMemo(() => {
     return activePublicJobs.filter((job) => {
       if (selectedCompanyFilter && job.company !== selectedCompanyFilter) return false;
@@ -982,6 +999,9 @@ export default function App() {
     if (payload.title.trim().length < 2 || payload.company.trim().length < 2) {
       return { ok: false, error: 'Informe o título da vaga e o nome da empresa.' };
     }
+    if (!payload.category || payload.category.trim().length < 2) {
+      return { ok: false, error: 'Selecione ou cadastre um departamento válido (mínimo 2 caracteres).' };
+    }
     if (payload.description.trim().length < 10) {
       return { ok: false, error: 'Descreva a vaga com pelo menos 10 caracteres.' };
     }
@@ -1255,6 +1275,7 @@ export default function App() {
 
                 <JobsBoard
                   jobs={filteredPublicJobs}
+                  availableCategories={availableJobCategories}
                   publicCompanies={publicCompanies}
                   totalPortalJobs={activePublicJobs.length}
                   loading={loadingJobs}

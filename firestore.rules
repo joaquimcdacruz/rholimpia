@@ -150,17 +150,7 @@ service cloud.firestore {
         && isOptionalStringBounded(data, 'companyProfilePhotoUrl', 260000)
         && isStringBounded(data.city, 2, 80)
         && isStringBounded(data.neighborhood, 0, 80)
-        && data.category in [
-          'Frente de Caixa',
-          'Reposição & Mercearia',
-          'Açougue & Peixaria',
-          'Padaria & Confeitaria',
-          'Hortifrúti & FLV',
-          'Logística & CD',
-          'Administrativo & RH',
-          'Liderança & Gerência',
-          'Tecnologia & Manutenção'
-        ]
+        && isStringBounded(data.category, 2, 80)
         && data.contractType in ['CLT', 'Temporário', 'Estágio', 'PJ', 'Jovem Aprendiz']
         && data.modality in ['Presencial', 'Híbrido', 'Remoto']
         && isStringBounded(data.schedule, 0, 120)
@@ -557,11 +547,7 @@ service cloud.firestore {
         && (!('companyProfilePhotoUrl' in incoming()) || isOptionalStringBounded(incoming(), 'companyProfilePhotoUrl', 260000))
         && (!('city' in incoming()) || isStringBounded(incoming().city, 2, 80))
         && (!('neighborhood' in incoming()) || isStringBounded(incoming().neighborhood, 0, 80))
-        && (!('category' in incoming()) || incoming().category in [
-          'Frente de Caixa', 'Reposição & Mercearia', 'Açougue & Peixaria',
-          'Padaria & Confeitaria', 'Hortifrúti & FLV', 'Logística & CD',
-          'Administrativo & RH', 'Liderança & Gerência', 'Tecnologia & Manutenção'
-        ])
+        && (!('category' in incoming()) || isStringBounded(incoming().category, 2, 80))
         && (!('contractType' in incoming()) || incoming().contractType in ['CLT', 'Temporário', 'Estágio', 'PJ', 'Jovem Aprendiz'])
         && (!('modality' in incoming()) || incoming().modality in ['Presencial', 'Híbrido', 'Remoto'])
         && (!('schedule' in incoming()) || isStringBounded(incoming().schedule, 0, 120))

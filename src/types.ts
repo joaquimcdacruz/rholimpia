@@ -18,7 +18,7 @@ export type ApplicationStatus =
   | 'Selecionado'
   | 'Não selecionado';
 
-export type JobCategory =
+export type PresetJobCategory =
   | 'Frente de Caixa'
   | 'Reposição & Mercearia'
   | 'Açougue & Peixaria'
@@ -28,6 +28,8 @@ export type JobCategory =
   | 'Administrativo & RH'
   | 'Liderança & Gerência'
   | 'Tecnologia & Manutenção';
+
+export type JobCategory = PresetJobCategory | (string & {});
 
 export interface Job {
   id: string;
