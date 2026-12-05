@@ -25,6 +25,7 @@ import {
   getChannelStatusMeta,
   getJobStatusMeta,
 } from '../utils/formatters';
+import { ShareJobButton } from './ShareJobButton';
 
 interface CandidateAreaViewProps {
   candidate: CandidateProfile | null;
@@ -554,7 +555,10 @@ export function CandidateAreaView({
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-2.5 shrink-0">
+                    <div className="flex items-center gap-2 shrink-0">
+                      {job.status === 'Ativa' && (
+                        <ShareJobButton job={job} variant="icon" align="right" />
+                      )}
                       {alreadyApplied ? (
                         <span className="text-xs font-semibold text-emerald-700">
                           Candidatura enviada

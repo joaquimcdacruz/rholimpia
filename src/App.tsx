@@ -85,6 +85,8 @@ const VALID_TABS: ActiveTab[] = ['inicio', 'vagas', 'candidato', 'curriculos', '
 
 function getTabFromHash(): ActiveTab {
   if (typeof window === 'undefined') return 'inicio';
+  const deepLink = readInitialDeepLinkParams();
+  if (deepLink.jobId) return 'vagas';
   const hash = window.location.hash;
   if (hash.startsWith('#vaga=')) return 'vagas';
   const raw = hash.replace(/^#/, '') as ActiveTab;
@@ -139,8 +141,12 @@ export default function App() {
   const setActiveTab = useCallback((tab: ActiveTab) => {
     activeTabRef.current = tab;
     setActiveTabState(tab);
-    if (typeof window !== 'undefined' && window.location.hash !== `#${tab}`) {
-      window.history.replaceState(null, '', `#${tab}`);
+    if (typeof window !== 'undefined') {
+      const target = `/#${tab}`;
+      const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (current !== target) {
+        window.history.replaceState(null, '', target);
+      }
     }
   }, []);
 
@@ -184,9 +190,9 @@ export default function App() {
     unsubsRef.current = [];
   }, []);
 
-  // Hash navigation listener
+  // Hash & query deep-link navigation listener
   useEffect(() => {
-    const onHashChange = () => {
+    const onLocationChange = () => {
       const { jobId, companySlug } = readInitialDeepLinkParams();
       if (jobId) {
         setSelectedCareerCompany(null);
@@ -205,8 +211,12 @@ export default function App() {
         setActiveTabState(next);
       }
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('hashchange', onLocationChange);
+    window.addEventListener('popstate', onLocationChange);
+    return () => {
+      window.removeEventListener('hashchange', onLocationChange);
+      window.removeEventListener('popstate', onLocationChange);
+    };
   }, []);
 
   // Auth state listener
@@ -657,6 +667,35 @@ export default function App() {
       setPendingCompanySlug(null);
     }
   }, [pendingCompanySlug, publicCompanies, companies, employers]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const defaultTitle = 'RH Olímpia — Portal de Empresas & Oportunidades';
+    const defaultDesc =
+      'Conectando empresas e talentos em Olímpia e região. Encontre oportunidades ou divulgue vagas para seu negócio.';
+    const job = deepLinkJobId
+      ? activePublicJobs.find((item) => item.id === deepLinkJobId)
+      : undefined;
+
+    const nextTitle = job ? `${job.title} — ${job.company} | RH Olímpia` : defaultTitle;
+    const nextDesc = job
+      ? `${job.title} em ${job.company} (${job.city}, SP · ${job.contractType} · ${job.salaryDisplay}). Veja os detalhes e envie seu currículo.`
+      : defaultDesc;
+
+    document.title = nextTitle;
+    document
+      .querySelector('meta[property="og:title"]')
+      ?.setAttribute('content', nextTitle);
+    document
+      .querySelector('meta[property="og:description"]')
+      ?.setAttribute('content', nextDesc);
+    document
+      .querySelector('meta[name="twitter:title"]')
+      ?.setAttribute('content', nextTitle);
+    document
+      .querySelector('meta[name="twitter:description"]')
+      ?.setAttribute('content', nextDesc);
+  }, [deepLinkJobId, activePublicJobs]);
 
   const employerStats = useMemo<EmployerStats | null>(() => {
     if (!isRhMode) return null;
@@ -1359,13 +1398,17 @@ export default function App() {
               setSelectedCareerCompany(null);
               setSelectedCompanyFilter(null);
               setDeepLinkJobId(job.id);
-              setActiveTab('vagas');
+              setActiveTabState('vagas');
+              activeTabRef.current = 'vagas';
+              syncUrlDeepLink({ jobId: job.id });
             }}
             onApplyJob={(job) => {
               setSelectedCareerCompany(null);
               setSelectedCompanyFilter(null);
               setDeepLinkJobId(job.id);
-              setActiveTab('vagas');
+              setActiveTabState('vagas');
+              activeTabRef.current = 'vagas';
+              syncUrlDeepLink({ jobId: job.id });
             }}
           />
         ) : (

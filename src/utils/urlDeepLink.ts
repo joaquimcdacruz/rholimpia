@@ -12,13 +12,15 @@ export function slugifyCompany(name: string): string {
 }
 
 export function getJobDirectUrl(jobId: string): string {
-  if (typeof window === 'undefined') return `/#vaga=${jobId}`;
-  return `${window.location.origin}${window.location.pathname}#vaga=${encodeURIComponent(jobId)}`;
+  const encoded = encodeURIComponent(jobId);
+  if (typeof window === 'undefined') return `/?vaga=${encoded}`;
+  return `${window.location.origin}/?vaga=${encoded}`;
 }
 
 export function getCompanyDirectUrl(companyName: string): string {
-  if (typeof window === 'undefined') return `/#empresa_slug=${slugifyCompany(companyName)}`;
-  return `${window.location.origin}${window.location.pathname}#empresa_slug=${slugifyCompany(companyName)}`;
+  const slug = encodeURIComponent(slugifyCompany(companyName));
+  if (typeof window === 'undefined') return `/?empresa=${slug}`;
+  return `${window.location.origin}/?empresa=${slug}`;
 }
 
 export function buildJobShareText(job: Job): string {
@@ -75,24 +77,30 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
 
 export function readInitialDeepLinkParams(): { jobId: string | null; companySlug: string | null } {
   if (typeof window === 'undefined') return { jobId: null, companySlug: null };
+  const searchParams = new URLSearchParams(window.location.search);
+  const queryJob = searchParams.get('vaga');
+  const queryCompany = searchParams.get('empresa') || searchParams.get('empresa_slug');
+
   const hash = window.location.hash;
   const matchJob = hash.match(/#vaga=([^&#]+)/);
   const matchCompany = hash.match(/#empresa_slug=([^&#]+)/);
+
   return {
-    jobId: matchJob ? decodeURIComponent(matchJob[1]) : null,
-    companySlug: matchCompany ? decodeURIComponent(matchCompany[1]) : null,
+    jobId: queryJob || (matchJob ? decodeURIComponent(matchJob[1]) : null),
+    companySlug: queryCompany || (matchCompany ? decodeURIComponent(matchCompany[1]) : null),
   };
 }
 
 export function syncUrlDeepLink(params: { jobId?: string | null; companySlug?: string | null }): void {
   if (typeof window === 'undefined') return;
-  let targetHash = '#vagas';
+  let targetUrl = '/#vagas';
   if (params.jobId) {
-    targetHash = `#vaga=${encodeURIComponent(params.jobId)}`;
+    targetUrl = `/?vaga=${encodeURIComponent(params.jobId)}`;
   } else if (params.companySlug) {
-    targetHash = `#empresa_slug=${params.companySlug}`;
+    targetUrl = `/?empresa=${encodeURIComponent(params.companySlug)}`;
   }
-  if (window.location.hash !== targetHash) {
-    window.history.replaceState(null, '', targetHash);
+  const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+  if (current !== targetUrl) {
+    window.history.replaceState(null, '', targetUrl);
   }
 }
