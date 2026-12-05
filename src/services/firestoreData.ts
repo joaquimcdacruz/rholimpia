@@ -603,17 +603,22 @@ export async function ensureCandidateProfileDoc(
       return mapCandidateDoc(snap.id, snap.data());
     }
 
-    const email = clip(user.email || 'candidato@iquegami.com.br', 160);
-    const fallbackName = clip(
+    const rawEmail = clip(user.email, 160);
+    const email =
+      rawEmail.length >= 5 && rawEmail.includes('@')
+        ? rawEmail
+        : 'candidato@rholimpia.com.br';
+    const rawName = clip(
       defaults?.fullName || user.displayName || email.split('@')[0] || 'Candidato',
       120
     );
+    const rawCity = clip(defaults?.city, 80);
     const payload = {
       ownerUid: user.uid,
-      fullName: fallbackName.length >= 2 ? fallbackName : 'Candidato Iquegami',
-      email: email.length >= 5 ? email : 'candidato@iquegami.com.br',
+      fullName: rawName.length >= 2 ? rawName : 'Candidato Portal',
+      email,
       phone: clip(defaults?.phone, 30),
-      city: clip(defaults?.city || 'Olímpia', 80) || 'Olímpia',
+      city: rawCity.length >= 2 ? rawCity : 'Olímpia',
       neighborhood: '',
       desiredRole: '',
       experienceLevel: 'A informar',
@@ -924,14 +929,34 @@ export async function createApplicationDoc(
     screeningAnswers?: ScreeningAnswer[];
   }
 ): Promise<{ ok: boolean; error?: string }> {
-  const appId = safeId(`${ownerUid}_${payload.jobId}`);
+  const cleanJobId = payload.jobId.trim();
+  if (!/^[a-zA-Z0-9_-]{2,128}$/.test(cleanJobId)) {
+    return { ok: false, error: 'Identificador da vaga inválido.' };
+  }
+  const candidateName = clip(payload.candidateName, 120);
+  const candidateEmail = clip(payload.candidateEmail, 160);
+  if (candidateName.length < 2 || candidateEmail.length < 5) {
+    return { ok: false, error: 'Informe nome completo e e-mail válidos para enviar.' };
+  }
+
+  const appId = safeId(`${ownerUid}_${cleanJobId}`);
   const path = `applications/${appId}`;
   try {
-    const existingSnap = await getDoc(doc(db, 'applications', appId));
-    if (existingSnap.exists()) {
+    let alreadyExists = false;
+    try {
+      const existingSnap = await getDoc(doc(db, 'applications', appId));
+      alreadyExists = existingSnap.exists();
+    } catch (checkErr) {
+      const code = (checkErr as { code?: string } | null)?.code;
+      if (code && code !== 'permission-denied') {
+        throw checkErr;
+      }
+    }
+    if (alreadyExists) {
       return { ok: false, error: 'Você já enviou sua candidatura para esta vaga.' };
     }
-    const jobSnap = await getDoc(doc(db, 'jobs', payload.jobId));
+
+    const jobSnap = await getDoc(doc(db, 'jobs', cleanJobId));
     if (!jobSnap.exists()) {
       return { ok: false, error: 'Vaga não encontrada.' };
     }
@@ -940,16 +965,21 @@ export async function createApplicationDoc(
       return { ok: false, error: 'Esta vaga não está mais recebendo candidaturas.' };
     }
 
-    const jobOwnerUid = clip(jobData.createdByUid, 128);
+    const rawJobOwnerUid =
+      typeof jobData.createdByUid === 'string' ? jobData.createdByUid.trim() : '';
+    const jobOwnerUid = /^[a-zA-Z0-9_-]{2,128}$/.test(rawJobOwnerUid) ? rawJobOwnerUid : '';
+    const rawJobTitle = clip(jobData.title, 140);
+    const rawCompanyName = clip(jobData.company, 120);
     const cleanAnswers = sanitizeScreeningAnswersList(payload.screeningAnswers);
+
     await setDoc(doc(db, 'applications', appId), {
       ownerUid,
-      jobId: payload.jobId,
+      jobId: cleanJobId,
       ...(jobOwnerUid ? { jobOwnerUid } : {}),
-      jobTitle: clip(jobData.title, 140),
-      companyName: clip(jobData.company, 120),
-      candidateName: clip(payload.candidateName, 120),
-      candidateEmail: clip(payload.candidateEmail, 160),
+      jobTitle: rawJobTitle.length >= 2 ? rawJobTitle : 'Vaga no Portal',
+      companyName: rawCompanyName.length >= 2 ? rawCompanyName : 'Empresa Parceira',
+      candidateName,
+      candidateEmail,
       candidatePhone: clip(payload.candidatePhone, 30),
       candidateCity: clip(payload.candidateCity || 'Olímpia', 80),
       desiredRole: clip(payload.desiredRole || 'Candidatura direta', 120),

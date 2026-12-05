@@ -75,12 +75,19 @@ import type {
 } from './types';
 
 import { CATEGORY_OPTIONS } from './utils/formatters';
+import {
+  readInitialDeepLinkParams,
+  slugifyCompany,
+  syncUrlDeepLink,
+} from './utils/urlDeepLink';
 
 const VALID_TABS: ActiveTab[] = ['inicio', 'vagas', 'candidato', 'curriculos', 'empresa', 'rh-login'];
 
 function getTabFromHash(): ActiveTab {
   if (typeof window === 'undefined') return 'inicio';
-  const raw = window.location.hash.replace(/^#/, '') as ActiveTab;
+  const hash = window.location.hash;
+  if (hash.startsWith('#vaga=')) return 'vagas';
+  const raw = hash.replace(/^#/, '') as ActiveTab;
   return VALID_TABS.includes(raw) ? raw : 'inicio';
 }
 
@@ -159,6 +166,12 @@ export default function App() {
   const [selectedModality, setSelectedModality] = useState('Todas');
   const [selectedCompanyFilter, setSelectedCompanyFilter] = useState<string | null>(null);
   const [selectedCareerCompany, setSelectedCareerCompany] = useState<string | null>(null);
+  const [deepLinkJobId, setDeepLinkJobId] = useState<string | null>(
+    () => readInitialDeepLinkParams().jobId
+  );
+  const [pendingCompanySlug, setPendingCompanySlug] = useState<string | null>(
+    () => readInitialDeepLinkParams().companySlug
+  );
 
   const clearSubscriptions = useCallback(() => {
     for (const unsub of unsubsRef.current) {
@@ -174,6 +187,18 @@ export default function App() {
   // Hash navigation listener
   useEffect(() => {
     const onHashChange = () => {
+      const { jobId, companySlug } = readInitialDeepLinkParams();
+      if (jobId) {
+        setSelectedCareerCompany(null);
+        setDeepLinkJobId(jobId);
+        activeTabRef.current = 'vagas';
+        setActiveTabState('vagas');
+        return;
+      }
+      if (companySlug) {
+        setPendingCompanySlug(companySlug);
+        return;
+      }
       const next = getTabFromHash();
       if (next !== activeTabRef.current) {
         activeTabRef.current = next;
@@ -614,6 +639,25 @@ export default function App() {
     return Array.from(compMap.values()).sort((a, b) => b.openJobsCount - a.openJobsCount);
   }, [activePublicJobs, publicCompanyByName]);
 
+  useEffect(() => {
+    if (!pendingCompanySlug) return;
+    const matchFromPublic = publicCompanies.find(
+      (c) => c.slug === pendingCompanySlug || slugifyCompany(c.companyName) === pendingCompanySlug
+    );
+    const matchFromJobs = companies.find(
+      (c) => slugifyCompany(c.name) === pendingCompanySlug
+    );
+    const matchFromEmployers = employers.find(
+      (e) => e.slug === pendingCompanySlug || slugifyCompany(e.companyName) === pendingCompanySlug
+    );
+    const resolvedName =
+      matchFromPublic?.companyName || matchFromJobs?.name || matchFromEmployers?.companyName;
+    if (resolvedName) {
+      setSelectedCareerCompany(resolvedName);
+      setPendingCompanySlug(null);
+    }
+  }, [pendingCompanySlug, publicCompanies, companies, employers]);
+
   const employerStats = useMemo<EmployerStats | null>(() => {
     if (!isRhMode) return null;
     return {
@@ -781,6 +825,7 @@ export default function App() {
 
   const handleSelectCompany = (companyName: string) => {
     setSelectedCareerCompany(companyName);
+    syncUrlDeepLink({ companySlug: slugifyCompany(companyName) });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -849,7 +894,26 @@ export default function App() {
         city: payload.candidateCity,
       });
       return await createApplicationDoc(authRes.user.uid, payload);
-    } catch {
+    } catch (err) {
+      const msg = err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase();
+      if (msg.includes('quota exceeded') || msg.includes('resource-exhausted')) {
+        return {
+          ok: false,
+          error: 'Limite diário do servidor atingido temporariamente. Tente novamente mais tarde.',
+        };
+      }
+      if (msg.includes('offline') || msg.includes('unavailable') || msg.includes('network')) {
+        return {
+          ok: false,
+          error: 'Sem conexão estável com o servidor. Verifique sua internet e tente novamente.',
+        };
+      }
+      if (msg.includes('permission') || msg.includes('insufficient')) {
+        return {
+          ok: false,
+          error: 'Permissão recusada ao gravar candidatura. Verifique sua conta Google ou tente entrar novamente.',
+        };
+      }
       return { ok: false, error: 'Erro ao registrar candidatura na nuvem.' };
     }
   };
@@ -1287,15 +1351,20 @@ export default function App() {
             employers={employers}
             publicCompanies={publicCompanies}
             jobs={activePublicJobs}
-            onBack={() => setSelectedCareerCompany(null)}
+            onBack={() => {
+              setSelectedCareerCompany(null);
+              syncUrlDeepLink({});
+            }}
             onSelectJob={(job) => {
               setSelectedCareerCompany(null);
-              setSelectedCompanyFilter(job.company);
+              setSelectedCompanyFilter(null);
+              setDeepLinkJobId(job.id);
               setActiveTab('vagas');
             }}
             onApplyJob={(job) => {
               setSelectedCareerCompany(null);
-              setSelectedCompanyFilter(job.company);
+              setSelectedCompanyFilter(null);
+              setDeepLinkJobId(job.id);
               setActiveTab('vagas');
             }}
           />
@@ -1329,6 +1398,7 @@ export default function App() {
 
                 <JobsBoard
                   jobs={filteredPublicJobs}
+                  allActiveJobs={activePublicJobs}
                   availableCategories={availableJobCategories}
                   publicCompanies={publicCompanies}
                   totalPortalJobs={activePublicJobs.length}
@@ -1339,6 +1409,8 @@ export default function App() {
                   selectedContract={selectedContract}
                   selectedModality={selectedModality}
                   selectedCompanyFilter={selectedCompanyFilter}
+                  deepLinkJobId={deepLinkJobId}
+                  onClearDeepLinkJob={() => setDeepLinkJobId(null)}
                   onQueryChange={setSearchQuery}
                   onCityChange={setSelectedCity}
                   onCategoryChange={setSelectedCategory}

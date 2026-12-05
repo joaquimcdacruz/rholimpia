@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Bookmark,
   Briefcase,
-  Check,
   CheckCircle2,
   ChevronRight,
   ExternalLink,
@@ -10,7 +9,6 @@ import {
   List,
   MapPin,
   Search,
-  Share2,
   ShieldCheck,
   SlidersHorizontal,
   X,
@@ -25,9 +23,12 @@ import {
   formatRelativeDate,
   getJobStatusMeta,
 } from '../utils/formatters';
+import { syncUrlDeepLink } from '../utils/urlDeepLink';
+import { ShareJobButton } from './ShareJobButton';
 
 interface JobsBoardProps {
   jobs: Job[];
+  allActiveJobs?: Job[];
   availableCategories?: string[];
   publicCompanies?: PublicCompany[];
   totalPortalJobs: number;
@@ -38,6 +39,8 @@ interface JobsBoardProps {
   selectedContract: string;
   selectedModality: string;
   selectedCompanyFilter: string | null;
+  deepLinkJobId?: string | null;
+  onClearDeepLinkJob?: () => void;
   onQueryChange: (val: string) => void;
   onCityChange: (val: string) => void;
   onCategoryChange: (val: string) => void;
@@ -69,6 +72,7 @@ type SortOrder = 'relevance' | 'newest' | 'az';
 
 export function JobsBoard({
   jobs,
+  allActiveJobs,
   availableCategories,
   publicCompanies = [],
   totalPortalJobs,
@@ -79,6 +83,8 @@ export function JobsBoard({
   selectedContract,
   selectedModality,
   selectedCompanyFilter,
+  deepLinkJobId,
+  onClearDeepLinkJob,
   onQueryChange,
   onCityChange,
   onCategoryChange,
@@ -101,7 +107,6 @@ export function JobsBoard({
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [selectedResumeId, setSelectedResumeId] = useState<string>('');
   const [sortOrder, setSortOrder] = useState<SortOrder>('newest');
-  const [copiedJobId, setCopiedJobId] = useState<string | null>(null);
 
   const activeFilterCount =
     (selectedCity !== 'Todas' ? 1 : 0) +
@@ -165,7 +170,28 @@ export function JobsBoard({
     setShowCustomForm(false);
   }, [selectedJobId]);
 
-  const activeJob = sortedJobs.find((j) => j.id === selectedJobId) ?? sortedJobs[0] ?? null;
+  useEffect(() => {
+    if (!deepLinkJobId) return;
+    const targetPool = allActiveJobs && allActiveJobs.length > 0 ? allActiveJobs : sortedJobs;
+    const found = targetPool.find((j) => j.id === deepLinkJobId);
+    if (!found) return;
+    if (!sortedJobs.some((j) => j.id === deepLinkJobId)) {
+      onResetAllFilters();
+    }
+    setSelectedJobId(found.id);
+    setDetailModalOpen(true);
+    syncUrlDeepLink({ jobId: found.id });
+    onClearDeepLinkJob?.();
+    window.setTimeout(() => {
+      document.getElementById('mural-vagas')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
+  }, [deepLinkJobId, allActiveJobs, sortedJobs, onResetAllFilters, onClearDeepLinkJob]);
+
+  const activeJob =
+    (allActiveJobs ?? sortedJobs).find((j) => j.id === selectedJobId) ??
+    sortedJobs.find((j) => j.id === selectedJobId) ??
+    sortedJobs[0] ??
+    null;
 
   const resolveJobBranding = (job: Job) => {
     const pc =
@@ -180,17 +206,6 @@ export function JobsBoard({
     };
   };
 
-  const handleCopyJobSummary = async (job: Job) => {
-    const shareText = `${job.title} — ${job.company} (${job.city}, SP · ${job.salaryDisplay}) via ${PORTAL_BRAND.name}`;
-    try {
-      await navigator.clipboard.writeText(shareText);
-      setCopiedJobId(job.id);
-      setTimeout(() => setCopiedJobId(null), 2000);
-    } catch {
-      // ignore clipboard restrictions
-    }
-  };
-
   const isAlreadyApplied = (jobId: string): Application | undefined => {
     const emailToCheck = (candidate?.email || customEmail || '').trim().toLowerCase();
     if (!emailToCheck) return undefined;
@@ -201,6 +216,7 @@ export function JobsBoard({
 
   const handleSelectJob = (jobId: string) => {
     setSelectedJobId(jobId);
+    syncUrlDeepLink({ jobId });
     if (viewMode === 'grid' || window.innerWidth < 1024) {
       setDetailModalOpen(true);
     }
@@ -322,23 +338,7 @@ export function JobsBoard({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => handleCopyJobSummary(job)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {copiedJobId === job.id ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
-                    <span className="text-emerald-700 font-semibold">Copiado</span>
-                  </>
-                ) : (
-                  <>
-                    <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Compartilhar</span>
-                  </>
-                )}
-              </button>
+              <ShareJobButton job={job} variant="button" align="right" />
 
               {candidate && (
                 <button
@@ -987,16 +987,19 @@ export function JobsBoard({
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => onToggleSaveJob(job.id)}
-                      aria-label={isSaved ? 'Remover vaga salva' : 'Salvar vaga'}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-red-700 cursor-pointer shrink-0"
-                    >
-                      <Bookmark
-                        className={`w-4 h-4 ${isSaved ? 'fill-red-600 text-red-600' : ''}`}
-                      />
-                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <ShareJobButton job={job} variant="icon" align="right" />
+                      <button
+                        type="button"
+                        onClick={() => onToggleSaveJob(job.id)}
+                        aria-label={isSaved ? 'Remover vaga salva' : 'Salvar vaga'}
+                        className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-red-700 hover:bg-slate-100 cursor-pointer shrink-0"
+                      >
+                        <Bookmark
+                          className={`w-4 h-4 ${isSaved ? 'fill-red-600 text-red-600' : ''}`}
+                        />
+                      </button>
+                    </div>
                   </div>
 
                   <p className="font-mono text-sm font-semibold text-slate-900 tabular-nums">
@@ -1168,7 +1171,10 @@ export function JobsBoard({
               <span className="text-xs font-semibold text-slate-500">Detalhes da vaga</span>
               <button
                 type="button"
-                onClick={() => setDetailModalOpen(false)}
+                onClick={() => {
+                  setDetailModalOpen(false);
+                  syncUrlDeepLink({});
+                }}
                 aria-label="Fechar detalhes da vaga"
                 className="w-11 h-11 inline-flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 cursor-pointer"
               >

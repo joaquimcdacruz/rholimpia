@@ -38,6 +38,7 @@ import { IQUEGAMI_BRAND, IQUEGAMI_STORES, PORTAL_BRAND, getCompanyLogo } from '.
 import type { AdminUserRecord } from '../services/firestoreData';
 import { compressImageFile } from '../utils/imageUpload';
 import { printSinglePageElement } from '../utils/printSinglePage';
+import { ShareJobButton } from './ShareJobButton';
 import type {
   Application,
   ApplicationStatus,
@@ -2833,6 +2834,9 @@ export function EmployerAreaView({
                             </span>
 
                             <div className="inline-flex flex-wrap items-center gap-1.5">
+                              {job.status === 'Ativa' && (
+                                <ShareJobButton job={job} variant="icon" align="right" />
+                              )}
                               <button
                                 type="button"
                                 onClick={() =>
@@ -2982,6 +2986,9 @@ export function EmployerAreaView({
                               </td>
                               <td className="py-3.5 px-6 text-right whitespace-nowrap">
                                 <div className="inline-flex items-center gap-2">
+                                  {job.status === 'Ativa' && (
+                                    <ShareJobButton job={job} variant="icon" align="right" />
+                                  )}
                                   <button
                                     type="button"
                                     onClick={() =>
