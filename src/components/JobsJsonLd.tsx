@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import type { Job, PublicCompany } from '../types';
+import { useEffect, useMemo } from 'react';
+import type { Job } from '../types';
 import { PORTAL_BRAND } from '../data/iquegamiStores';
 
 interface JobsJsonLdProps {
@@ -58,7 +58,7 @@ export function JobsJsonLd({ focusedJob, careerCompany, activeJobs }: JobsJsonLd
         hiringOrganization: {
           '@type': 'Organization',
           name: focusedJob.company,
-          sameAs: PORTAL_BRAND.website,
+          sameAs: typeof window !== 'undefined' ? window.location.origin : undefined,
           logo: focusedJob.companyLogoUrl,
         },
         jobLocation: {

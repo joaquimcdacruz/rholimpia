@@ -6,8 +6,8 @@
       <stop offset="100%" stop-color="#0f766e" />
     </linearGradient>
     <linearGradient id="rhAccent" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ef4444" />
-      <stop offset="100%" stop-color="#b91c1c" />
+      <stop offset="0%" stop-color="#0284c7" />
+      <stop offset="100%" stop-color="#0f766e" />
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#rhBg)" />
