@@ -127,7 +127,7 @@ export function HomeLandingView({
               <div className="space-y-2.5 pt-1 text-xs text-slate-200">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>Notificações predefinidas e resumos via WhatsApp</span>
+                  <span>Mensagens pré-configuradas com abertura direta no WhatsApp</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -179,9 +179,9 @@ export function HomeLandingView({
             <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold">
               <MessageCircle className="w-6 h-6" />
             </div>
-            <h3 className="font-display text-xl font-bold text-slate-900">Notificações WhatsApp</h3>
+            <h3 className="font-display text-xl font-bold text-slate-900">WhatsApp Direto com Modelos</h3>
             <p className="text-sm text-slate-600 leading-relaxed">
-              O RH pode enviar mensagens predefinidas ou resumos diretamente para o WhatsApp do candidato com apenas um clique, agilizando entrevistas e testes.
+              O RH escolhe mensagens pré-configuradas e abre o app do WhatsApp no celular ou o WhatsApp Web no computador com o texto pronto em um clique.
             </p>
           </div>
 
@@ -207,7 +207,7 @@ export function HomeLandingView({
             </div>
             <h2 className="font-display text-3xl font-bold">É gestor de RH ou empresa de Olímpia e região?</h2>
             <p className="text-sm text-slate-300 leading-relaxed">
-              Cadastre sua empresa em segundos ou acesse sua Área RH para publicar vagas, gerenciar candidatos no Kanban e enviar notificações via WhatsApp.
+              Cadastre sua empresa em segundos ou acesse sua Área RH para publicar vagas, gerenciar candidatos no Kanban e abrir conversas no WhatsApp com mensagens prontas.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-4 shrink-0">

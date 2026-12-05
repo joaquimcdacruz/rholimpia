@@ -1,4 +1,4 @@
-import { doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 import type {
   DeliveryChannelStatus,
@@ -120,9 +120,8 @@ export async function createAndDispatchNotification(params: {
   relatedResumeId?: string;
   allowEmail?: boolean;
   allowWhatsapp?: boolean;
+  manualWhatsappOpened?: boolean;
 }): Promise<string | null> {
-  const allowEmail = params.allowEmail !== false;
-  const allowWhatsapp = params.allowWhatsapp !== false;
   const randomSuffix = Math.random().toString(36).slice(2, 7);
   const notificationId = safeId(`ntf-${Date.now()}-${randomSuffix}`);
   const ref = doc(db, 'notifications', notificationId);
@@ -132,21 +131,30 @@ export async function createAndDispatchNotification(params: {
     (params.eventType === 'application_created' || params.eventType === 'resume_updated') &&
     (!params.recipientEmail || params.recipientUid === 'rh_team');
 
+  const hasPhone = Boolean(clip(params.recipientPhone, 30));
+  const whatsappStatus: DeliveryChannelStatus = params.manualWhatsappOpened
+    ? 'enviado'
+    : hasPhone
+    ? 'pendente'
+    : 'desativado';
+
   const docData: Record<string, unknown> = {
     id: notificationId,
     recipientRole: params.recipientRole,
     recipientUid: safeId(params.recipientUid),
     recipientName: clip(params.recipientName, 120),
-    recipientEmail: isCandidateToRh ? '' : clip(params.recipientEmail, 160),
+    recipientEmail: '',
     recipientPhone: isCandidateToRh ? '' : clip(params.recipientPhone, 30),
     actorUid: safeId(params.actorUid),
     eventType: params.eventType,
     title: clip(params.title, 160) || 'Atualização no portal',
     message: clip(params.message, 1500) || 'Nova atualização registrada.',
     read: false,
-    emailStatus: allowEmail ? 'pendente' : 'desativado',
-    whatsappStatus: allowWhatsapp ? 'pendente' : 'desativado',
-    deliveryDetail: 'Processando envio em tempo real...',
+    emailStatus: 'desativado' as DeliveryChannelStatus,
+    whatsappStatus,
+    deliveryDetail: params.manualWhatsappOpened
+      ? 'Mensagem aberta manualmente no WhatsApp pela empresa (e-mail desativado).'
+      : 'Envio via WhatsApp manual (e-mail desativado). Use o botão WhatsApp para abrir a conversa.',
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
@@ -160,30 +168,6 @@ export async function createAndDispatchNotification(params: {
   } catch {
     return null;
   }
-
-  // Fire external Email + WhatsApp dispatch asynchronously without blocking Firestore UI
-  void dispatchNotificationToServer({
-    targetRole: params.recipientRole,
-    eventType: params.eventType,
-    recipientName: clip(params.recipientName, 120),
-    recipientEmail: isCandidateToRh ? '' : clip(params.recipientEmail, 160),
-    recipientPhone: isCandidateToRh ? '' : clip(params.recipientPhone, 30),
-    title: clip(params.title, 160),
-    message: clip(params.message, 1500),
-    allowEmail,
-    allowWhatsapp,
-  }).then(async (outcome) => {
-    try {
-      await updateDoc(ref, {
-        emailStatus: outcome.emailStatus,
-        whatsappStatus: outcome.whatsappStatus,
-        deliveryDetail: clip(outcome.deliveryDetail, 500),
-        updatedAt: serverTimestamp(),
-      });
-    } catch {
-      // ignore if user signed out or doc deleted
-    }
-  });
 
   return notificationId;
 }

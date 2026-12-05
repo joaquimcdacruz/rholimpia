@@ -301,11 +301,25 @@ export function getEmployerStageMeta(stage: EmployerResumeStage): {
   }
 }
 
-export function formatWhatsAppHref(phone: string): string | null {
+export function isMobileDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(
+    navigator.userAgent
+  );
+}
+
+export function formatWhatsAppHref(phone: string, message?: string): string | null {
   const digits = phone.replace(/\D/g, '');
   if (digits.length < 10) return null;
   const normalized = digits.startsWith('55') ? digits : `55${digits}`;
-  return `https://wa.me/${normalized}`;
+  const params = new URLSearchParams({ phone: normalized });
+  if (message && message.trim()) {
+    params.set('text', message.trim());
+  }
+  const baseUrl = isMobileDevice()
+    ? 'https://api.whatsapp.com/send'
+    : 'https://web.whatsapp.com/send';
+  return `${baseUrl}?${params.toString()}`;
 }
 
 export function exportResumesToCsv(

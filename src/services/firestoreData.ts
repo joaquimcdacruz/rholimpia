@@ -206,7 +206,7 @@ export function mapCandidateDoc(id: string, data: DocumentData): CandidateProfil
     savedJobIds: Array.isArray(data.savedJobIds) ? data.savedJobIds.map(String) : [],
     alertActive: data.alertActive !== false,
     alertCategories: Array.isArray(data.alertCategories) ? data.alertCategories : [],
-    notifyEmail: data.notifyEmail !== false,
+    notifyEmail: false,
     notifyWhatsapp: data.notifyWhatsapp !== false,
     updatedAt: timestampToIso(data.updatedAt),
   };
@@ -626,7 +626,7 @@ export async function ensureCandidateProfileDoc(
       savedJobIds: [],
       alertActive: true,
       alertCategories: [],
-      notifyEmail: true,
+      notifyEmail: false,
       notifyWhatsapp: true,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -666,7 +666,7 @@ export async function updateCandidateProfileDoc(
       savedJobIds: clipList(profile.savedJobIds, 50, 128),
       alertActive: Boolean(profile.alertActive ?? true),
       alertCategories: clipList(profile.alertCategories, 12, 60),
-      notifyEmail: profile.notifyEmail !== false,
+      notifyEmail: false,
       notifyWhatsapp: profile.notifyWhatsapp !== false,
       updatedAt: serverTimestamp(),
     });
@@ -1446,13 +1446,11 @@ export async function saveEmployerResumeControlDoc(
         if (resSnap.exists()) {
           const rData = resSnap.data();
           const candidateUid = String(rData.candidateId ?? rData.ownerUid ?? '');
-          let allowEmail = true;
           let allowWhatsapp = true;
           if (candidateUid) {
             try {
               const candSnap = await getDoc(doc(db, 'candidates', candidateUid));
               if (candSnap.exists()) {
-                allowEmail = candSnap.data().notifyEmail !== false;
                 allowWhatsapp = candSnap.data().notifyWhatsapp !== false;
               }
             } catch {
@@ -1542,12 +1540,10 @@ export async function inviteResumeToJobDoc(
       });
     }
 
-    let allowEmail = true;
     let allowWhatsapp = true;
     try {
       const candSnap = await getDoc(doc(db, 'candidates', payload.resume.candidateId));
       if (candSnap.exists()) {
-        allowEmail = candSnap.data().notifyEmail !== false;
         allowWhatsapp = candSnap.data().notifyWhatsapp !== false;
       }
     } catch {
@@ -1680,6 +1676,7 @@ export async function sendManualWhatsappNotification(params: {
     relatedApplicationId: params.relatedApplicationId,
     allowEmail: false,
     allowWhatsapp: true,
+    manualWhatsappOpened: true,
   });
 }
 

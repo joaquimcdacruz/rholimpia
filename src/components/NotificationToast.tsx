@@ -1,6 +1,6 @@
-import { Bell, Mail, MessageCircle, X } from 'lucide-react';
+import { Bell, MessageCircle, X } from 'lucide-react';
 import type { NotificationRecord } from '../types';
-import { formatDateTimePtBr, formatWhatsAppHref, getChannelStatusMeta } from '../utils/formatters';
+import { formatDateTimePtBr, formatWhatsAppHref } from '../utils/formatters';
 
 interface NotificationToastProps {
   toasts: NotificationRecord[];
@@ -21,9 +21,9 @@ export function NotificationToast({
       className="fixed bottom-4 right-4 z-50 flex flex-col gap-2.5 w-[calc(100vw-2rem)] max-w-sm print:hidden"
     >
       {toasts.slice(0, 3).map((ntf) => {
-        const emailMeta = getChannelStatusMeta(ntf.emailStatus);
-        const waMeta = getChannelStatusMeta(ntf.whatsappStatus);
-        const waHref = ntf.recipientPhone ? formatWhatsAppHref(ntf.recipientPhone) : null;
+        const waHref = ntf.recipientPhone
+          ? formatWhatsAppHref(ntf.recipientPhone, `${ntf.title}\n\n${ntf.message}`)
+          : null;
 
         return (
           <div
@@ -52,13 +52,9 @@ export function NotificationToast({
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
               <div className="flex items-center gap-3 text-slate-500">
-                <span className="inline-flex items-center gap-1">
-                  <Mail className="w-3 h-3" aria-hidden="true" />
-                  <span className={emailMeta.textClass}>E-mail: {emailMeta.label}</span>
-                </span>
-                <span className="inline-flex items-center gap-1">
+                <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
                   <MessageCircle className="w-3 h-3" aria-hidden="true" />
-                  <span className={waMeta.textClass}>WhatsApp: {waMeta.label}</span>
+                  <span>Aviso do portal</span>
                 </span>
               </div>
               <span className="text-slate-400 font-mono">{formatDateTimePtBr(ntf.createdAt)}</span>
@@ -72,9 +68,9 @@ export function NotificationToast({
               >
                 Ver detalhes
               </button>
-              {waHref && (ntf.whatsappStatus === 'pendente' || ntf.whatsappStatus === 'falha') && (
+              {waHref && (
                 <a
-                  href={`${waHref}?text=${encodeURIComponent(`${ntf.title}\n\n${ntf.message}`)}`}
+                  href={waHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-xs font-semibold text-emerald-700 hover:text-emerald-800"

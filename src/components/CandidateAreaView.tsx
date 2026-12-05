@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   LogIn,
   LogOut,
-  Mail,
   MessageCircle,
   Trash2,
 } from 'lucide-react';
@@ -84,7 +83,6 @@ export function CandidateAreaView({
   const [availability, setAvailability] = useState('Imediata');
   const [alertActive, setAlertActive] = useState(true);
   const [alertCategories, setAlertCategories] = useState<JobCategory[]>([]);
-  const [notifyEmail, setNotifyEmail] = useState(true);
   const [notifyWhatsapp, setNotifyWhatsapp] = useState(true);
   const [savingPrefs, setSavingPrefs] = useState(false);
   const [prefsMsg, setPrefsMsg] = useState<string | null>(null);
@@ -105,7 +103,6 @@ export function CandidateAreaView({
       setAvailability(candidate.availability);
       setAlertActive(candidate.alertActive ?? true);
       setAlertCategories(candidate.alertCategories ?? []);
-      setNotifyEmail(candidate.notifyEmail !== false);
       setNotifyWhatsapp(candidate.notifyWhatsapp !== false);
     }
   }, [candidate]);
@@ -156,7 +153,7 @@ export function CandidateAreaView({
       savedJobIds: candidate.savedJobIds || [],
       alertActive,
       alertCategories,
-      notifyEmail,
+      notifyEmail: false,
       notifyWhatsapp,
     });
     setSavingPrefs(false);
@@ -593,7 +590,7 @@ export function CandidateAreaView({
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
             <div>
               <h2 className="font-display text-lg font-bold text-slate-900">
-                Notificações em Tempo Real (WhatsApp e E-mail)
+                Notificações do Portal e WhatsApp
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 Acompanhe atualizações das suas candidaturas, etapas no RH e novas vagas compatíveis.
@@ -632,14 +629,13 @@ export function CandidateAreaView({
                 Nenhuma notificação recebida ainda.
               </p>
               <p className="text-xs text-slate-500">
-                Quando o RH atualizar sua candidatura ou surgir uma vaga compatível, avisaremos aqui,
-                por E-mail e por WhatsApp.
+                Quando o RH atualizar sua candidatura ou surgir uma vaga compatível, avisaremos aqui no
+                portal e as empresas poderão contatar você pelo WhatsApp.
               </p>
             </div>
           ) : (
             <div className="divide-y divide-slate-200">
               {notifications.map((ntf) => {
-                const emailMeta = getChannelStatusMeta(ntf.emailStatus);
                 const waMeta = getChannelStatusMeta(ntf.whatsappStatus);
                 return (
                   <div
@@ -661,10 +657,6 @@ export function CandidateAreaView({
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] pt-1">
                         <span className="text-slate-500 font-mono">
                           {formatDateTimePtBr(ntf.createdAt)}
-                        </span>
-                        <span className={`inline-flex items-center gap-1 ${emailMeta.textClass}`}>
-                          <Mail className="w-3 h-3" aria-hidden="true" />
-                          <span>E-mail: {emailMeta.label}</span>
                         </span>
                         <span className={`inline-flex items-center gap-1 ${waMeta.textClass}`}>
                           <MessageCircle className="w-3 h-3" aria-hidden="true" />
@@ -815,9 +807,9 @@ export function CandidateAreaView({
 
             <div className="pt-4 border-t border-slate-200 space-y-3">
               <p className="text-xs font-semibold text-slate-800">
-                Canais de notificação em tempo real
+                Contato por WhatsApp e alertas de vagas
               </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3">
                 <label className="flex items-center gap-2.5 p-3 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 cursor-pointer">
                   <input
                     type="checkbox"
@@ -825,16 +817,7 @@ export function CandidateAreaView({
                     onChange={(e) => setNotifyWhatsapp(e.target.checked)}
                     className="w-4 h-4 accent-red-600"
                   />
-                  <span>Receber notificações por WhatsApp</span>
-                </label>
-                <label className="flex items-center gap-2.5 p-3 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={notifyEmail}
-                    onChange={(e) => setNotifyEmail(e.target.checked)}
-                    className="w-4 h-4 accent-red-600"
-                  />
-                  <span>Receber notificações por E-mail</span>
+                  <span>Autorizar contato das empresas pelo meu WhatsApp</span>
                 </label>
               </div>
 

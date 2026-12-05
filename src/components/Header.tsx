@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Bell, CheckCheck, LogOut, Mail, Menu, MessageCircle, ShieldCheck, X } from 'lucide-react';
+import { Bell, CheckCheck, LogOut, Menu, MessageCircle, ShieldCheck, X } from 'lucide-react';
 import { PORTAL_BRAND } from '../data/iquegamiStores';
 import type { NotificationRecord } from '../types';
-import { formatDateTimePtBr, getChannelStatusMeta } from '../utils/formatters';
+import { formatDateTimePtBr } from '../utils/formatters';
 import { PWAInstallButton } from './PWAInstallButton';
 
 export type ActiveTab = 'inicio' | 'vagas' | 'candidato' | 'curriculos' | 'empresa' | 'rh-login';
@@ -167,10 +167,7 @@ export function Header({
                         Nenhuma notificação recebida até o momento.
                       </p>
                     ) : (
-                      notifications.slice(0, 8).map((ntf) => {
-                        const emailMeta = getChannelStatusMeta(ntf.emailStatus);
-                        const waMeta = getChannelStatusMeta(ntf.whatsappStatus);
-                        return (
+                      notifications.slice(0, 8).map((ntf) => (
                           <div
                             key={ntf.id}
                             className={`p-3.5 space-y-1.5 transition-colors ${
@@ -189,16 +186,10 @@ export function Header({
                               {ntf.message}
                             </p>
                             <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px]">
-                              <div className="flex items-center gap-2.5">
-                                <span className={`inline-flex items-center gap-1 ${emailMeta.textClass}`}>
-                                  <Mail className="w-3 h-3" aria-hidden="true" />
-                                  <span>{emailMeta.label}</span>
-                                </span>
-                                <span className={`inline-flex items-center gap-1 ${waMeta.textClass}`}>
-                                  <MessageCircle className="w-3 h-3" aria-hidden="true" />
-                                  <span>{waMeta.label}</span>
-                                </span>
-                              </div>
+                              <span className="inline-flex items-center gap-1 text-slate-500">
+                                <MessageCircle className="w-3 h-3 text-emerald-600" aria-hidden="true" />
+                                <span>Notificação do portal</span>
+                              </span>
                               {!ntf.read && onMarkNotificationRead && (
                                 <button
                                   type="button"
@@ -210,8 +201,7 @@ export function Header({
                               )}
                             </div>
                           </div>
-                        );
-                      })
+                      ))
                     )}
                   </div>
 

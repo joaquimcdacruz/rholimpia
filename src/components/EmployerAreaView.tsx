@@ -36,7 +36,6 @@ import {
 } from 'lucide-react';
 import { IQUEGAMI_BRAND, IQUEGAMI_STORES, PORTAL_BRAND, getCompanyLogo } from '../data/iquegamiStores';
 import type { AdminUserRecord } from '../services/firestoreData';
-import { fetchNotificationChannelStatus } from '../services/notificationsClient';
 import { compressImageFile } from '../utils/imageUpload';
 import type {
   Application,
@@ -53,7 +52,6 @@ import type {
   JobPlanTier,
   JobStatus,
   JobUpdatePayload,
-  NotificationChannelStatusInfo,
   NotificationRecord,
   ResumeRecord,
   WorkModality,
@@ -74,6 +72,7 @@ import {
   getEmployerStageMeta,
   getJobStatusMeta,
   getResumeCompletenessMeta,
+  isMobileDevice,
 } from '../utils/formatters';
 
 export type EmployerSubTab =
@@ -283,7 +282,7 @@ export function EmployerAreaView({
   const [showConfirmDeleteAll, setShowConfirmDeleteAll] = useState(false);
   const [deletingAllEmployers, setDeletingAllEmployers] = useState(false);
 
-  // WhatsApp manual notification modal states
+  // WhatsApp manual message modal states
   const [whatsappModalOpen, setWhatsappModalOpen] = useState(false);
   const [whatsappTarget, setWhatsappTarget] = useState<{
     candidateId: string;
@@ -297,8 +296,6 @@ export function EmployerAreaView({
     'entrevista' | 'triagem' | 'teste' | 'proposta' | 'personalizado'
   >('entrevista');
   const [whatsappCustomMessage, setWhatsappCustomMessage] = useState('');
-  const [sendingWhatsapp, setSendingWhatsapp] = useState(false);
-  const [whatsappFeedback, setWhatsappFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const getWhatsappTemplateText = (type: string, name: string, jobTitle: string) => {
     const candidateShortName = name.split(' ')[0] || name;
@@ -314,7 +311,7 @@ export function EmployerAreaView({
       case 'proposta':
         return `Olá ${candidateShortName}, temos uma excelente notícia! Aprovamos seu processo em ${companyDisplay} para a vaga de ${vacancy}. Seguem orientações para contratação.`;
       default:
-        return whatsappCustomMessage;
+        return `Olá ${candidateShortName}, aqui é do RH de ${companyDisplay} sobre a vaga de ${vacancy}.`;
     }
   };
 
@@ -328,45 +325,16 @@ export function EmployerAreaView({
   }) => {
     setWhatsappTarget(cand);
     setWhatsappTemplateType('entrevista');
-    setWhatsappCustomMessage('');
-    setWhatsappFeedback(null);
+    setWhatsappCustomMessage(
+      getWhatsappTemplateText('entrevista', cand.candidateName, cand.jobTitle || '')
+    );
     setWhatsappModalOpen(true);
   };
 
-  const handleDispatchWhatsapp = async () => {
-    if (!whatsappTarget || !onSendManualWhatsappNotification) return;
-    if (!whatsappTarget.candidatePhone) {
-      setWhatsappFeedback({ type: 'error', text: 'Candidato não possui telefone de contato informado.' });
-      return;
-    }
-    setSendingWhatsapp(true);
-    setWhatsappFeedback(null);
-    const message = getWhatsappTemplateText(
-      whatsappTemplateType,
-      whatsappTarget.candidateName,
-      whatsappTarget.jobTitle || ''
-    );
-    const companyDisplay = activeEmployer?.companyName || PORTAL_BRAND.name;
-    const title = `WhatsApp do RH - ${companyDisplay} (${whatsappTemplateType.toUpperCase()})`;
-    const res = await onSendManualWhatsappNotification({
-      candidateId: whatsappTarget.candidateId,
-      candidateName: whatsappTarget.candidateName,
-      candidatePhone: whatsappTarget.candidatePhone,
-      title,
-      message,
-      relatedJobId: whatsappTarget.jobId,
-      relatedApplicationId: whatsappTarget.applicationId,
-    });
-    setSendingWhatsapp(false);
-    if (res.ok) {
-      setWhatsappFeedback({ type: 'success', text: 'Mensagem WhatsApp disparada com sucesso para o candidato!' });
-      setTimeout(() => {
-        setWhatsappModalOpen(false);
-      }, 1800);
-    } else {
-      setWhatsappFeedback({ type: 'error', text: res.error || 'Erro ao disparar WhatsApp.' });
-    }
-  };
+  const waModalHref = whatsappTarget?.candidatePhone
+    ? formatWhatsAppHref(whatsappTarget.candidatePhone, whatsappCustomMessage)
+    : null;
+  const isMobileWhatsapp = isMobileDevice();
 
 
   // Company Resume Control states
@@ -465,16 +433,14 @@ export function EmployerAreaView({
     message: string;
   } | null>(null);
 
-  // Notifications & Test Dispatch State
-  const [channelStatus, setChannelStatus] = useState<NotificationChannelStatusInfo | null>(null);
+  // Notifications & Manual WhatsApp State
   const [notifScopeFilter, setNotifScopeFilter] = useState<'all' | 'rh' | 'candidate'>('all');
   const [testTargetRole, setTestTargetRole] = useState<'rh' | 'candidate'>('rh');
   const [testName, setTestName] = useState('Equipe RH');
-  const [testEmail, setTestEmail] = useState('');
   const [testPhone, setTestPhone] = useState('');
-  const [testTitle, setTestTitle] = useState('Teste de notificação em tempo real');
+  const [testTitle, setTestTitle] = useState('Aviso interno no portal');
   const [testMessage, setTestMessage] = useState(
-    'Confirmação automática de envio em tempo real por WhatsApp e E-mail no Portal RH Olímpia.'
+    'Novo comunicado registrado no Portal RH Olímpia.'
   );
   const [sendingTest, setSendingTest] = useState(false);
   const [testFeedback, setTestFeedback] = useState<{
@@ -500,14 +466,6 @@ export function EmployerAreaView({
       setSubTab('curriculos');
     }
   }, [subTab, isSiteAdmin]);
-
-  useEffect(() => {
-    if (subTab === 'notificacoes') {
-      void fetchNotificationChannelStatus().then((status) => {
-        if (status) setChannelStatus(status);
-      });
-    }
-  }, [subTab]);
 
   useEffect(() => {
     if (activeEmployer) {
@@ -1388,7 +1346,12 @@ export function EmployerAreaView({
     const completeness = computeResumeCompleteness(resume);
     const completenessMeta = getResumeCompletenessMeta(completeness);
     const isFav = Boolean(ctrl?.favorite);
-    const whatsappHref = formatWhatsAppHref(resume.phone);
+    const defaultWhatsappMessage = getWhatsappTemplateText(
+      'entrevista',
+      resume.fullName,
+      resume.desiredRole || resume.label
+    );
+    const whatsappHref = formatWhatsAppHref(resume.phone, defaultWhatsappMessage);
 
     return (
       <div className="space-y-6">
@@ -1503,7 +1466,7 @@ export function EmployerAreaView({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors whitespace-nowrap cursor-pointer shadow-sm"
             >
               <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Notificar WhatsApp</span>
+              <span>Enviar WhatsApp</span>
             </button>
 
             <a
@@ -3115,7 +3078,15 @@ export function EmployerAreaView({
                     {filteredApplications.map((app) => {
                       const statusMeta = getApplicationStatusMeta(app.status);
                       const isBusy = savingAppId === app.id;
-                      const whatsappHref = formatWhatsAppHref(app.candidatePhone);
+                      const defaultAppWhatsappMsg = getWhatsappTemplateText(
+                        'entrevista',
+                        app.candidateName,
+                        app.jobTitle
+                      );
+                      const whatsappHref = formatWhatsAppHref(
+                        app.candidatePhone,
+                        defaultAppWhatsappMsg
+                      );
 
                       return (
                         <div key={app.id} className="py-5 first:pt-0 last:pb-0 space-y-3">
@@ -3175,7 +3146,7 @@ export function EmployerAreaView({
                                   className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-md transition-colors cursor-pointer shadow-sm"
                                 >
                                   <MessageCircle className="w-3.5 h-3.5" />
-                                  <span>Notificar WhatsApp</span>
+                                  <span>Enviar WhatsApp</span>
                                 </button>
                                 <span className="font-mono text-xs text-slate-500 tabular-nums">
                                   {formatShortDate(app.appliedAt)}
@@ -3628,19 +3599,18 @@ export function EmployerAreaView({
             </form>
           )}
 
-          {/* Sub-tab: Real-Time Notifications (WhatsApp + Email) */}
+          {/* Sub-tab: Portal Notifications & Manual WhatsApp */}
           {subTab === 'notificacoes' && (
             <div className="space-y-6">
-              {/* Server Integration Status */}
               <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
                   <div>
                     <h2 className="font-display text-lg font-bold text-slate-900">
-                      Central de Notificações em Tempo Real (WhatsApp e E-mail)
+                      Central de Avisos e WhatsApp Manual
                     </h2>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Avisos automáticos para candidatos e equipe de RH em candidaturas, triagens,
-                      etapas e novas vagas.
+                      Avisos do portal em tempo real para o RH e atalhos para contato manual via
+                      WhatsApp com mensagens pré-configuradas (sem envio por e-mail).
                     </p>
                   </div>
                   {notifications.some((n) => !n.read) && onMarkAllNotificationsRead && (
@@ -3655,58 +3625,24 @@ export function EmployerAreaView({
                   )}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="p-4 border border-slate-200 rounded-xl bg-slate-50 space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                        <MessageCircle className="w-4 h-4 text-emerald-700" aria-hidden="true" />
-                        <span>Canal WhatsApp</span>
-                      </span>
-                      <span
-                        className={`text-xs font-semibold ${
-                          channelStatus?.whatsappConfigured
-                            ? 'text-emerald-700'
-                            : 'text-amber-700'
-                        }`}
-                      >
-                        {channelStatus?.whatsappConfigured
-                          ? `Ativo (${channelStatus.whatsappProvider})`
-                          : 'Aguardando provedor no servidor'}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-600">
-                      {channelStatus?.whatsappConfigured
-                        ? 'Envios automáticos habilitados para candidatos e RH.'
-                        : 'Configure Meta Cloud API, Twilio ou Webhook nas variáveis de ambiente do servidor. Enquanto isso, o atalho direto de WhatsApp fica disponível em cada aviso.'}
-                    </p>
+                <div className="p-4 border border-emerald-200 rounded-xl bg-emerald-50/70 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-950">
+                      <MessageCircle className="w-4 h-4 text-emerald-700" aria-hidden="true" />
+                      <span>WhatsApp Manual com Mensagens Pré-configuradas</span>
+                    </span>
+                    <span className="text-xs font-semibold text-emerald-700">Ativo</span>
                   </div>
-
-                  <div className="p-4 border border-slate-200 rounded-xl bg-slate-50 space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                        <Mail className="w-4 h-4 text-blue-700" aria-hidden="true" />
-                        <span>Canal E-mail</span>
-                      </span>
-                      <span
-                        className={`text-xs font-semibold ${
-                          channelStatus?.emailConfigured ? 'text-emerald-700' : 'text-amber-700'
-                        }`}
-                      >
-                        {channelStatus?.emailConfigured
-                          ? `Ativo (${channelStatus.emailProvider})`
-                          : 'Aguardando provedor no servidor'}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-600">
-                      {channelStatus?.emailConfigured
-                        ? 'Disparos automáticos de e-mail habilitados para candidatos e RH.'
-                        : 'Configure RESEND_API_KEY ou SMTP nas variáveis de ambiente do servidor para entrega automática por e-mail.'}
-                    </p>
-                  </div>
+                  <p className="text-[11px] text-emerald-900/80">
+                    Ao clicar em <strong>Enviar WhatsApp</strong> em qualquer candidato, você
+                    escolhe ou edita um modelo pronto e o sistema abre o aplicativo do WhatsApp no
+                    celular ou o WhatsApp Web no computador com a mensagem preenchida. Envios por
+                    e-mail estão desativados.
+                  </p>
                 </div>
               </div>
 
-              {/* Send Test / Manual Alert Form */}
+              {/* Register Portal Alert Form */}
               {onSendTestNotification && (
                 <form
                   onSubmit={async (e) => {
@@ -3716,7 +3652,7 @@ export function EmployerAreaView({
                     const res = await onSendTestNotification({
                       targetRole: testTargetRole,
                       recipientName: testName.trim(),
-                      recipientEmail: testEmail.trim(),
+                      recipientEmail: '',
                       recipientPhone: testPhone.trim(),
                       title: testTitle.trim(),
                       message: testMessage.trim(),
@@ -3726,11 +3662,11 @@ export function EmployerAreaView({
                       res.ok
                         ? {
                             type: 'success',
-                            text: 'Notificação registrada em tempo real e enviada para os canais configurados.',
+                            text: 'Aviso registrado no portal. Se informou telefone, use o botão WhatsApp abaixo para abrir a conversa.',
                           }
                         : {
                             type: 'error',
-                            text: res.error || 'Não foi possível enviar a notificação.',
+                            text: res.error || 'Não foi possível registrar o aviso.',
                           }
                     );
                   }}
@@ -3738,15 +3674,15 @@ export function EmployerAreaView({
                 >
                   <div>
                     <h3 className="font-display text-base font-bold text-slate-900">
-                      Enviar Notificação / Testar WhatsApp e E-mail
+                      Registrar Aviso no Portal / Preparar WhatsApp
                     </h3>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Dispare um comunicado imediato e valide o funcionamento dos canais em tempo
-                      real.
+                      Registre um aviso no histórico do portal e gere o link direto para abrir no
+                      WhatsApp.
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <label className="block text-xs font-medium text-slate-700 mb-1">
                         Destinatário
@@ -3759,7 +3695,7 @@ export function EmployerAreaView({
                         className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600"
                       >
                         <option value="rh">Equipe RH</option>
-                        <option value="candidate">Candidato (teste)</option>
+                        <option value="candidate">Candidato</option>
                       </select>
                     </div>
                     <div>
@@ -3771,18 +3707,6 @@ export function EmployerAreaView({
                         required
                         value={testName}
                         onChange={(e) => setTestName(e.target.value)}
-                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
-                        E-mail destino
-                      </label>
-                      <input
-                        type="email"
-                        value={testEmail}
-                        onChange={(e) => setTestEmail(e.target.value)}
-                        placeholder={activeEmployer?.contactEmail || IQUEGAMI_BRAND.contactEmail}
                         className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
                       />
                     </div>
@@ -3803,7 +3727,7 @@ export function EmployerAreaView({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-medium text-slate-700 mb-1">
-                        Título da notificação
+                        Título do aviso
                       </label>
                       <input
                         type="text"
@@ -3846,7 +3770,7 @@ export function EmployerAreaView({
                       className="inline-flex items-center gap-1.5 px-4 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>{sendingTest ? 'Enviando...' : 'Disparar WhatsApp e E-mail'}</span>
+                      <span>{sendingTest ? 'Registrando...' : 'Registrar aviso'}</span>
                     </button>
                   </div>
                 </form>
@@ -3893,10 +3817,9 @@ export function EmployerAreaView({
                 ) : (
                   <div className="divide-y divide-slate-200">
                     {filteredEmployerNotifications.map((ntf) => {
-                      const emailMeta = getChannelStatusMeta(ntf.emailStatus);
                       const waMeta = getChannelStatusMeta(ntf.whatsappStatus);
                       const waHref = ntf.recipientPhone
-                        ? formatWhatsAppHref(ntf.recipientPhone)
+                        ? formatWhatsAppHref(ntf.recipientPhone, `${ntf.title}\n\n${ntf.message}`)
                         : null;
                       return (
                         <div
@@ -3928,10 +3851,6 @@ export function EmployerAreaView({
                               {ntf.recipientName && (
                                 <span className="text-slate-600">Para: {ntf.recipientName}</span>
                               )}
-                              <span className={`inline-flex items-center gap-1 ${emailMeta.textClass}`}>
-                                <Mail className="w-3 h-3" aria-hidden="true" />
-                                <span>E-mail: {emailMeta.label}</span>
-                              </span>
                               <span className={`inline-flex items-center gap-1 ${waMeta.textClass}`}>
                                 <MessageCircle className="w-3 h-3" aria-hidden="true" />
                                 <span>WhatsApp: {waMeta.label}</span>
@@ -3945,26 +3864,13 @@ export function EmployerAreaView({
                           <div className="flex flex-wrap items-center gap-2 shrink-0">
                             {waHref && (
                               <a
-                                href={`${waHref}?text=${encodeURIComponent(
-                                  `${ntf.title}\n\n${ntf.message}`
-                                )}`}
+                                href={waHref}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-lg"
                               >
                                 <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                                <span>WhatsApp</span>
-                              </a>
-                            )}
-                            {ntf.recipientEmail && (
-                              <a
-                                href={`mailto:${ntf.recipientEmail}?subject=${encodeURIComponent(
-                                  ntf.title
-                                )}&body=${encodeURIComponent(ntf.message)}`}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 rounded-lg"
-                              >
-                                <Mail className="w-3.5 h-3.5" aria-hidden="true" />
-                                <span>E-mail</span>
+                                <span>Abrir WhatsApp</span>
                               </a>
                             )}
                             {!ntf.read && onMarkNotificationRead && (
@@ -4883,7 +4789,7 @@ export function EmployerAreaView({
                 </div>
                 <div>
                   <h3 className="font-display text-lg font-bold text-slate-900">
-                    Notificar Candidato via WhatsApp
+                    Enviar Mensagem no WhatsApp
                   </h3>
                   <p className="text-xs text-slate-500">
                     {whatsappTarget.candidateName} · {whatsappTarget.candidatePhone || 'Sem telefone'}
@@ -4899,64 +4805,65 @@ export function EmployerAreaView({
               </button>
             </div>
 
-            {whatsappFeedback && (
-              <div
-                className={`p-3 rounded-xl text-xs font-medium ${
-                  whatsappFeedback.type === 'error'
-                    ? 'bg-red-50 text-red-700 border border-red-200'
-                    : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                }`}
-              >
-                {whatsappFeedback.text}
+            {!waModalHref && (
+              <div className="p-3 rounded-xl text-xs font-medium bg-red-50 text-red-700 border border-red-200">
+                Este candidato não possui número de WhatsApp válido cadastrado.
               </div>
             )}
 
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Modelo de Mensagem / Assunto
+                  Mensagem Pré-configurada
                 </label>
                 <select
                   value={whatsappTemplateType}
-                  onChange={(e) =>
-                    setWhatsappTemplateType(
-                      e.target.value as 'entrevista' | 'triagem' | 'teste' | 'proposta' | 'personalizado'
-                    )
-                  }
-                  className="w-full px-3 py-2 text-xs font-medium border border-slate-300 rounded-xl bg-white focus:outline-none focus:border-red-600"
+                  onChange={(e) => {
+                    const nextType = e.target.value as
+                      | 'entrevista'
+                      | 'triagem'
+                      | 'teste'
+                      | 'proposta'
+                      | 'personalizado';
+                    setWhatsappTemplateType(nextType);
+                    if (nextType !== 'personalizado' && whatsappTarget) {
+                      setWhatsappCustomMessage(
+                        getWhatsappTemplateText(
+                          nextType,
+                          whatsappTarget.candidateName,
+                          whatsappTarget.jobTitle || ''
+                        )
+                      );
+                    }
+                  }}
+                  className="w-full px-3 py-2 text-xs font-medium border border-slate-300 rounded-xl bg-white focus:outline-none focus:border-emerald-600"
                 >
                   <option value="entrevista">Convite para Entrevista</option>
                   <option value="triagem">Aprovação na Triagem</option>
                   <option value="teste">Agendamento de Teste Prático</option>
                   <option value="proposta">Proposta / Contratação</option>
-                  <option value="personalizado">Mensagem Personalizada / Resumo</option>
+                  <option value="personalizado">Mensagem Personalizada</option>
                 </select>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Pré-visualização do Texto (Editável)
+                  Texto da Mensagem (Editável antes de abrir)
                 </label>
                 <textarea
                   rows={5}
-                  value={
-                    whatsappTemplateType === 'personalizado'
-                      ? whatsappCustomMessage
-                      : getWhatsappTemplateText(
-                          whatsappTemplateType,
-                          whatsappTarget.candidateName,
-                          whatsappTarget.jobTitle || ''
-                        )
-                  }
+                  value={whatsappCustomMessage}
                   onChange={(e) => {
                     setWhatsappTemplateType('personalizado');
                     setWhatsappCustomMessage(e.target.value);
                   }}
                   className="w-full px-3 py-2 text-xs text-slate-800 border border-slate-300 rounded-xl focus:outline-none focus:border-emerald-600 font-sans"
-                  placeholder="Escreva a mensagem personalizada..."
+                  placeholder="Escreva ou ajuste a mensagem..."
                 />
                 <p className="text-[11px] text-slate-500 mt-1">
-                  O envio será disparado imediatamente via WhatsApp para o número cadastrado do candidato.
+                  {isMobileWhatsapp
+                    ? 'Dispositivo móvel detectado: ao clicar, abrirá o aplicativo do WhatsApp com esta mensagem preenchida.'
+                    : 'Computador detectado: ao clicar, abrirá o WhatsApp Web com esta mensagem já configurada.'}
                 </p>
               </div>
             </div>
@@ -4969,15 +4876,41 @@ export function EmployerAreaView({
               >
                 Cancelar
               </button>
-              <button
-                type="button"
-                disabled={sendingWhatsapp || !whatsappTarget.candidatePhone}
-                onClick={handleDispatchWhatsapp}
-                className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 rounded-xl transition-colors cursor-pointer shadow-md"
-              >
-                <Send className="w-3.5 h-3.5" />
-                <span>{sendingWhatsapp ? 'Enviando...' : 'Enviar WhatsApp'}</span>
-              </button>
+              {waModalHref ? (
+                <a
+                  href={waModalHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => {
+                    if (onSendManualWhatsappNotification && whatsappTarget.candidateId) {
+                      const companyDisplay = activeEmployer?.companyName || PORTAL_BRAND.name;
+                      void onSendManualWhatsappNotification({
+                        candidateId: whatsappTarget.candidateId,
+                        candidateName: whatsappTarget.candidateName,
+                        candidatePhone: whatsappTarget.candidatePhone,
+                        title: `WhatsApp do RH - ${companyDisplay}`,
+                        message: whatsappCustomMessage,
+                        relatedJobId: whatsappTarget.jobId,
+                        relatedApplicationId: whatsappTarget.applicationId,
+                      });
+                    }
+                    setWhatsappModalOpen(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition-colors shadow-md"
+                >
+                  <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Enviar WhatsApp</span>
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold text-white bg-emerald-600 disabled:opacity-50 rounded-xl"
+                >
+                  <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Sem WhatsApp</span>
+                </button>
+              )}
             </div>
           </div>
         </div>

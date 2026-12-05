@@ -532,7 +532,7 @@ export async function dispatchNotificationChannels(
   const recipientName = String(rawBody.recipientName ?? '').trim().slice(0, 120);
   const requestedEmail = String(rawBody.recipientEmail ?? '').trim().slice(0, 160);
   const requestedPhone = String(rawBody.recipientPhone ?? '').trim().slice(0, 30);
-  const allowEmail = rawBody.allowEmail !== false;
+  const allowEmail = false;
   const allowWhatsapp = rawBody.allowWhatsapp !== false;
 
   if (title.length < 2 || message.length < 2) {
@@ -563,11 +563,6 @@ export async function dispatchNotificationChannels(
     }
   }
 
-  const effectiveEmail =
-    targetRole === 'rh'
-      ? (isRhAdmin && requestedEmail ? requestedEmail : process.env.RH_NOTIFY_EMAIL?.trim() || '')
-      : requestedEmail;
-
   const effectivePhoneRaw =
     targetRole === 'rh'
       ? (isRhAdmin && requestedPhone
@@ -578,30 +573,12 @@ export async function dispatchNotificationChannels(
   const portalUrl =
     process.env.APP_URL?.trim() || 'https://iquegamirh.vercel.app';
 
-  let emailStatus: DeliveryChannelStatus = 'desativado';
+  const emailStatus: DeliveryChannelStatus = 'desativado';
   let whatsappStatus: DeliveryChannelStatus = 'desativado';
   const details: string[] = [];
 
   if (!allowEmail) {
-    emailStatus = 'desativado';
-    details.push('E-mail desativado nas preferências.');
-  } else if (!effectiveEmail || !EMAIL_REGEX.test(effectiveEmail)) {
-    emailStatus = 'pendente';
-    details.push(
-      targetRole === 'rh'
-        ? 'Defina RH_NOTIFY_EMAIL no servidor para notificar o RH por e-mail.'
-        : 'Destinatário sem e-mail válido.'
-    );
-  } else {
-    const res = await sendRealEmail({
-      to: effectiveEmail,
-      recipientName: recipientName || (targetRole === 'rh' ? 'Equipe RH Iquegami' : 'Candidato'),
-      title,
-      message,
-      portalUrl,
-    });
-    emailStatus = res.status;
-    if (res.detail) details.push(res.detail);
+    details.push('Notificações por e-mail desativadas.');
   }
 
   const phoneDigits = effectivePhoneRaw ? normalizeWhatsappDigits(effectivePhoneRaw) : null;
