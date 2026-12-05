@@ -74,10 +74,11 @@ export function MobileBottomNav({
   }[] = [
     { id: 'inicio', label: 'Início', icon: Home },
     { id: 'vagas', label: 'Vagas', icon: Briefcase },
+    { id: 'empresas', label: 'Empresas', icon: Building2 },
     { id: 'curriculos', label: 'Currículo', icon: FileText },
     {
       id: 'candidato',
-      label: 'Minha Conta',
+      label: 'Conta',
       icon: User,
       badge: unreadNotificationsCount,
     },
@@ -88,7 +89,7 @@ export function MobileBottomNav({
       aria-label="Navegação rápida mobile"
       className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-safe print:hidden"
     >
-      <div className="grid grid-cols-4 items-center h-14 px-1">
+      <div className="grid grid-cols-5 items-center h-14 px-1">
         {publicItems.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;

@@ -88,6 +88,15 @@ export function Footer({ onNavigate, onOpenRhAccess }: FooterProps) {
               <li>
                 <button
                   type="button"
+                  onClick={() => onNavigate('empresas')}
+                  className="hover:text-teal-700 transition-colors cursor-pointer"
+                >
+                  Guia de Empresas
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
                   onClick={onOpenRhAccess}
                   className="hover:text-teal-700 transition-colors cursor-pointer"
                 >

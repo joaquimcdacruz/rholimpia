@@ -9,6 +9,7 @@ interface PartnerCompaniesSectionProps {
   onSelectCompany?: (companyName: string) => void;
   onFallbackExploreJobs: () => void;
   onOpenRegisterModal: () => void;
+  onOpenDirectory?: () => void;
   className?: string;
 }
 
@@ -19,6 +20,7 @@ export function PartnerCompaniesSection({
   onSelectCompany,
   onFallbackExploreJobs,
   onOpenRegisterModal,
+  onOpenDirectory,
   className = 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
 }: PartnerCompaniesSectionProps) {
   const seenNames = new Set<string>();
@@ -130,14 +132,25 @@ export function PartnerCompaniesSection({
             Empresas Parceiras &amp; Cadastradas no Portal
           </h2>
         </div>
-        <button
-          type="button"
-          onClick={onOpenRegisterModal}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 hover:text-emerald-950 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-4 py-2.5 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-auto"
-        >
-          <PlusCircle className="w-4 h-4" aria-hidden="true" />
-          <span>Cadastrar Minha Empresa</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+          {onOpenDirectory && (
+            <button
+              type="button"
+              onClick={onOpenDirectory}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-slate-950 bg-white hover:bg-slate-50 border border-slate-300 px-4 py-2.5 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span>Ver Guia Completo →</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onOpenRegisterModal}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 hover:text-emerald-950 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-4 py-2.5 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <PlusCircle className="w-4 h-4" aria-hidden="true" />
+            <span>Cadastrar Minha Empresa</span>
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import { CandidateAreaView } from './components/CandidateAreaView';
+import { CompaniesDirectoryView } from './components/CompaniesDirectoryView';
 import { CompanyCareerPageView } from './components/CompanyCareerPageView';
 import { EmployerAreaView } from './components/EmployerAreaView';
 import { Footer } from './components/Footer';
@@ -82,7 +83,15 @@ import {
   syncUrlDeepLink,
 } from './utils/urlDeepLink';
 
-const VALID_TABS: ActiveTab[] = ['inicio', 'vagas', 'candidato', 'curriculos', 'empresa', 'rh-login'];
+const VALID_TABS: ActiveTab[] = [
+  'inicio',
+  'vagas',
+  'empresas',
+  'candidato',
+  'curriculos',
+  'empresa',
+  'rh-login',
+];
 
 function getTabFromHash(): ActiveTab {
   if (typeof window === 'undefined') return 'inicio';
@@ -1410,7 +1419,10 @@ export default function App() {
             jobs={activePublicJobs}
             onBack={() => {
               setSelectedCareerCompany(null);
-              syncUrlDeepLink({});
+              const fallbackHash = `/#${activeTabRef.current || 'vagas'}`;
+              if (typeof window !== 'undefined') {
+                window.history.replaceState(null, '', fallbackHash);
+              }
             }}
             onSelectJob={(job) => {
               setSelectedCareerCompany(null);
@@ -1504,6 +1516,28 @@ export default function App() {
                   />
                 </div>
               </>
+            )}
+
+            {activeTab === 'empresas' && (
+              <CompaniesDirectoryView
+                jobs={activePublicJobs}
+                publicCompanies={publicCompanies}
+                employers={employers}
+                loading={loadingJobs}
+                firebaseUser={firebaseUser}
+                onSelectCompany={handleSelectCompany}
+                onSelectJob={(job) => {
+                  setSelectedCareerCompany(null);
+                  setSelectedCompanyFilter(null);
+                  setDeepLinkJobId(job.id);
+                  setActiveTabState('vagas');
+                  activeTabRef.current = 'vagas';
+                  syncUrlDeepLink({ jobId: job.id });
+                }}
+                onNavigateBoard={() => handleNavigate('vagas')}
+                onNavigateRh={() => handleNavigate(canAccessRh ? 'empresa' : 'rh-login')}
+                onAuthEmployer={handleAuthEmployer}
+              />
             )}
 
             {activeTab === 'candidato' && (

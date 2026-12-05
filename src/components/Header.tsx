@@ -5,7 +5,14 @@ import type { NotificationRecord } from '../types';
 import { formatDateTimePtBr } from '../utils/formatters';
 import { PWAInstallButton } from './PWAInstallButton';
 
-export type ActiveTab = 'inicio' | 'vagas' | 'candidato' | 'curriculos' | 'empresa' | 'rh-login';
+export type ActiveTab =
+  | 'inicio'
+  | 'vagas'
+  | 'empresas'
+  | 'candidato'
+  | 'curriculos'
+  | 'empresa'
+  | 'rh-login';
 
 interface HeaderProps {
   activeTab: ActiveTab;
@@ -47,10 +54,12 @@ export function Header({
         { id: 'inicio', label: 'Início' },
         { id: 'empresa', label: 'Área RH' },
         { id: 'vagas', label: 'Ver Mural Público' },
+        { id: 'empresas', label: 'Guia de Empresas' },
       ]
     : [
         { id: 'inicio', label: 'Início' },
         { id: 'vagas', label: 'Vagas' },
+        { id: 'empresas', label: 'Guia de Empresas' },
         { id: 'curriculos', label: 'Meu Currículo' },
         { id: 'candidato', label: 'Minhas Candidaturas' },
       ];
@@ -93,7 +102,7 @@ export function Header({
         {/* Zone 2: Single-line navigation links */}
         <nav
           aria-label="Navegação principal"
-          className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600"
+          className="hidden md:flex items-center gap-4 lg:gap-6 text-sm font-medium text-slate-600"
         >
           {navItems.map((item) => {
             const isActive = activeTab === item.id;

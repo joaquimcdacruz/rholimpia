@@ -18,7 +18,7 @@ import { PartnerCompaniesSection } from './PartnerCompaniesSection';
 import type { CompanySummary, EmployerAccount, PublicCompany } from '../types';
 
 interface HomeLandingViewProps {
-  onNavigate: (tab: 'vagas' | 'curriculos' | 'candidato' | 'empresa' | 'rh-login') => void;
+  onNavigate: (tab: 'vagas' | 'empresas' | 'curriculos' | 'candidato' | 'empresa' | 'rh-login') => void;
   onAuthEmployer: (payload: {
     companyName: string;
     cnpj?: string;
@@ -151,6 +151,7 @@ export function HomeLandingView({
         onSelectCompany={onSelectCompany}
         onFallbackExploreJobs={() => onNavigate('vagas')}
         onOpenRegisterModal={() => setShowRegisterModal(true)}
+        onOpenDirectory={() => onNavigate('empresas')}
       />
 
       {/* Feature Highlights */}

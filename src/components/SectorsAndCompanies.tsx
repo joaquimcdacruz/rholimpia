@@ -10,7 +10,7 @@ interface SectorsAndCompaniesProps {
   companies: CompanySummary[];
   firebaseUser?: User | null;
   onSelectCompany: (companyName: string) => void;
-  onNavigate: (tab: 'vagas' | 'curriculos' | 'candidato' | 'empresa' | 'rh-login') => void;
+  onNavigate: (tab: 'vagas' | 'empresas' | 'curriculos' | 'candidato' | 'empresa' | 'rh-login') => void;
   onAuthEmployer: (payload: {
     companyName: string;
     cnpj?: string;
@@ -47,6 +47,7 @@ export function SectorsAndCompanies({
           document.getElementById('mural-vagas')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }}
         onOpenRegisterModal={() => setShowRegisterModal(true)}
+        onOpenDirectory={() => onNavigate('empresas')}
       />
 
       <CompanyRegistrationModal
