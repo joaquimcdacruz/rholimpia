@@ -62,7 +62,7 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-slate-200 print:hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 md:h-16 flex items-center justify-between gap-3 md:gap-8">
         {/* Zone 1: RH Olímpia Portal Logo */}
         <button
           type="button"
@@ -137,7 +137,7 @@ export function Header({
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden">
+                <div className="fixed inset-x-3 top-16 sm:inset-x-auto sm:top-auto sm:absolute sm:right-0 sm:mt-2 sm:w-96 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden">
                   <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50">
                     <div>
                       <p className="font-display text-sm font-bold text-slate-900">
@@ -287,7 +287,7 @@ export function Header({
 
       {/* Mobile navigation drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-2">
+        <div className="md:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-2 shadow-lg max-h-[calc(100dvh-3.5rem)] overflow-y-auto">
           {navItems.map((item) => {
             const isActive = activeTab === item.id;
             return (
@@ -295,7 +295,7 @@ export function Header({
                 key={item.id}
                 type="button"
                 onClick={() => handleNav(item.id)}
-                className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                className={`w-full text-left px-3.5 min-h-[44px] flex items-center rounded-xl text-sm font-medium transition-colors cursor-pointer ${
                   isActive
                     ? 'bg-red-50 text-red-700 font-semibold'
                     : 'text-slate-700 hover:bg-slate-50'
@@ -305,7 +305,7 @@ export function Header({
               </button>
             );
           })}
-          <div className="pt-2 border-t border-slate-100 space-y-2">
+          <div className="pt-2.5 border-t border-slate-100 space-y-2.5">
             <PWAInstallButton compact />
             {isRhMode ? (
               <button
@@ -314,7 +314,7 @@ export function Header({
                   setMobileMenuOpen(false);
                   onExitRh?.();
                 }}
-                className="w-full px-4 py-2.5 text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer"
+                className="w-full px-4 min-h-[44px] text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer"
               >
                 Sair do RH
               </button>
@@ -323,7 +323,7 @@ export function Header({
                 <button
                   type="button"
                   onClick={() => handleNav(canAccessRh ? 'empresa' : 'rh-login')}
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer"
                 >
                   <ShieldCheck className="w-4 h-4 text-teal-700" aria-hidden="true" />
                   <span>{isSiteAdmin ? 'Painel Admin' : canAccessRh ? 'Área Empresa' : 'Painel Admin / Empresa'}</span>
@@ -334,7 +334,7 @@ export function Header({
                     setMobileMenuOpen(false);
                     onRegisterResumeClick();
                   }}
-                  className="w-full px-4 py-2.5 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors cursor-pointer"
+                  className="w-full px-4 min-h-[44px] text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl transition-colors cursor-pointer"
                 >
                   Cadastrar Currículo
                 </button>

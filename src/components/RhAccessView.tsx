@@ -84,7 +84,7 @@ export function RhAccessView({
                     Conta ainda não vinculada a uma empresa ou RH
                   </p>
                   <p className="text-xs text-amber-900 leading-relaxed">
-                    Você entrou como <strong>{firebaseUser.email}</strong>. Se você representa uma
+                    Você entrou como <strong className="break-all">{firebaseUser.email}</strong>. Se você representa uma
                     empresa, clique em <strong>Cadastrar Minha Empresa / RH</strong> abaixo para
                     criar seu painel isolado. Para acesso administrativo global, peça autorização ao
                     administrador do portal informando seu UID.
@@ -125,7 +125,7 @@ export function RhAccessView({
                 <button
                   type="button"
                   onClick={onRegisterCompany}
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer shadow-sm"
+                  className="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer shadow-sm"
                 >
                   <Building2 className="w-4 h-4" />
                   <span>Cadastrar Minha Empresa / RH</span>
@@ -135,14 +135,14 @@ export function RhAccessView({
                 type="button"
                 onClick={handleGoogleLogin}
                 disabled={submitting}
-                className="w-full px-4 py-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+                className="w-full min-h-[44px] px-4 py-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
               >
                 {submitting ? 'Conectando...' : 'Trocar conta Google'}
               </button>
               <button
                 type="button"
                 onClick={onSignOut}
-                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-lg transition-colors cursor-pointer"
+                className="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-lg transition-colors cursor-pointer"
               >
                 <LogOut className="w-4 h-4" aria-hidden="true" />
                 <span>Sair desta conta</span>
@@ -166,7 +166,7 @@ export function RhAccessView({
               type="button"
               onClick={handleGoogleLogin}
               disabled={submitting}
-              className="w-full px-4 py-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+              className="w-full min-h-[44px] px-4 py-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
             >
               {submitting ? 'Conectando...' : 'Entrar com Google (Área RH)'}
             </button>
@@ -177,7 +177,7 @@ export function RhAccessView({
           <button
             type="button"
             onClick={onBackToPublic}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[44px] text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Voltar ao Portal de Candidatos</span>

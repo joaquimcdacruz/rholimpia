@@ -110,21 +110,21 @@ export function HeroSection({
 
               <button
                 type="submit"
-                className="px-6 py-2.5 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+                className="px-6 py-2.5 min-h-[44px] bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
               >
                 Buscar vagas
               </button>
             </form>
 
             {/* Quick Search Shortcuts */}
-            <div className="mt-3.5 flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium text-slate-500">Buscas rápidas:</span>
+            <div className="mt-3.5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+              <span className="text-xs font-medium text-slate-500 whitespace-nowrap shrink-0">Buscas rápidas:</span>
               {QUICK_SEARCH_TERMS.map((term) => (
                 <button
                   key={term}
                   type="button"
                   onClick={() => handleQuickTerm(term)}
-                  className="px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-teal-50 hover:text-teal-800 rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                  className="px-3 py-1.5 min-h-[36px] text-xs font-medium text-slate-700 bg-slate-100 hover:bg-teal-50 hover:text-teal-800 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {term}
                 </button>

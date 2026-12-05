@@ -148,12 +148,12 @@ export function CompanyCareerPageView({
   return (
     <div className="min-h-screen bg-slate-50 pb-20">
       {/* Sub-navigation bar */}
-      <div className="bg-white/95 backdrop-blur-sm border-b border-slate-200 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
+      <div className="bg-white/95 backdrop-blur-sm border-b border-slate-200 sticky top-14 md:top-16 z-30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-12 sm:h-14 flex items-center justify-between gap-4">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-slate-950 transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 rounded-lg px-2 py-1 -ml-2"
+            className="inline-flex items-center gap-2 min-h-[44px] text-sm font-semibold text-slate-700 hover:text-slate-950 transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 rounded-lg px-2 py-1 -ml-2"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>Voltar ao Portal</span>
@@ -275,11 +275,11 @@ export function CompanyCareerPageView({
               </div>
 
               {/* Action Controls */}
-              <div className="flex flex-wrap sm:flex-nowrap lg:flex-col items-stretch sm:items-center lg:items-end gap-2.5 shrink-0">
+              <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-2.5 shrink-0">
                 <button
                   type="button"
                   onClick={scrollToJobs}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
                 >
                   <Briefcase className="w-4 h-4" aria-hidden="true" />
                   <span>
@@ -294,7 +294,7 @@ export function CompanyCareerPageView({
                     href={IQUEGAMI_BRAND.website}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-700 hover:text-slate-950 bg-slate-100 hover:bg-slate-200/80 rounded-xl transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[44px] text-xs font-semibold text-slate-700 hover:text-slate-950 bg-slate-100 hover:bg-slate-200/80 rounded-xl transition-colors whitespace-nowrap shrink-0"
                   >
                     <Globe className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                     <span>Site oficial</span>
@@ -356,13 +356,13 @@ export function CompanyCareerPageView({
             </div>
 
             {jobCategories.length > 2 && (
-              <div className="flex flex-wrap items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl self-start">
+              <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl max-w-full overflow-x-auto no-scrollbar self-start">
                 {jobCategories.map((cat) => (
                   <button
                     key={cat}
                     type="button"
                     onClick={() => setSelectedJobCategory(cat)}
-                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`px-3 py-1.5 min-h-[38px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       selectedJobCategory === cat
                         ? 'bg-slate-900 text-white'
                         : 'text-slate-600 hover:text-slate-950 hover:bg-slate-50'
@@ -533,13 +533,13 @@ export function CompanyCareerPageView({
             </div>
 
             {storeCities.length > 2 && (
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
                 {storeCities.map((city) => (
                   <button
                     key={city}
                     type="button"
                     onClick={() => setSelectedStoreCity(city)}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`px-3 py-1.5 min-h-[38px] text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       selectedStoreCity === city
                         ? 'bg-slate-900 text-white border-slate-900'
                         : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:text-slate-900'

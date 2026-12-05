@@ -12,6 +12,7 @@ import {
   Search,
   Share2,
   ShieldCheck,
+  SlidersHorizontal,
   X,
 } from 'lucide-react';
 import { PORTAL_BRAND, getCompanyLogo } from '../data/iquegamiStores';
@@ -97,9 +98,15 @@ export function JobsBoard({
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'split' | 'grid'>('grid');
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [selectedResumeId, setSelectedResumeId] = useState<string>('');
   const [sortOrder, setSortOrder] = useState<SortOrder>('newest');
   const [copiedJobId, setCopiedJobId] = useState<string | null>(null);
+
+  const activeFilterCount =
+    (selectedCity !== 'Todas' ? 1 : 0) +
+    (selectedContract !== 'Todos' ? 1 : 0) +
+    (selectedModality !== 'Todas' ? 1 : 0);
 
   // Application form state
   const [showCustomForm, setShowCustomForm] = useState(false);
@@ -724,7 +731,7 @@ export function JobsBoard({
       <div
         role="tablist"
         aria-label="Filtrar por departamento"
-        className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-4"
+        className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-4 snap-x no-scrollbar"
       >
         {(availableCategories && availableCategories.length > 0
           ? availableCategories
@@ -738,7 +745,7 @@ export function JobsBoard({
               role="tab"
               aria-selected={active}
               onClick={() => onCategoryChange(category)}
-              className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`px-3.5 min-h-[40px] text-xs sm:text-sm font-medium rounded-xl transition-colors whitespace-nowrap shrink-0 snap-start cursor-pointer ${
                 active
                   ? 'bg-red-600 text-white'
                   : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
@@ -750,10 +757,40 @@ export function JobsBoard({
         })}
       </div>
 
-      {/* Secondary Filter Toolbar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3 mb-6 space-y-2.5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <label className="flex items-center gap-2 border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus-within:bg-white focus-within:border-red-600">
+      {/* Secondary Filter Toolbar (Search + Mobile Collapsible Filters) */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-3 mb-6 space-y-2.5">
+        <div className="flex items-center gap-2 sm:hidden">
+          <label className="flex-1 flex items-center gap-2 border border-slate-200 rounded-xl px-3 min-h-[44px] bg-slate-50 focus-within:bg-white focus-within:border-red-600">
+            <Search className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => onQueryChange(e.target.value)}
+              placeholder="Cargo ou empresa..."
+              className="w-full text-sm text-slate-900 bg-transparent focus:outline-none"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => setMobileFiltersOpen((prev) => !prev)}
+            aria-expanded={mobileFiltersOpen}
+            className={`inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] text-xs font-semibold rounded-xl border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              mobileFiltersOpen || activeFilterCount > 0
+                ? 'border-red-600 bg-red-50 text-red-700'
+                : 'border-slate-200 bg-white text-slate-700'
+            }`}
+          >
+            <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+            <span>Filtros{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
+          </button>
+        </div>
+
+        <div
+          className={`${
+            mobileFiltersOpen ? 'grid' : 'hidden sm:grid'
+          } grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3`}
+        >
+          <label className="hidden sm:flex items-center gap-2 border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus-within:bg-white focus-within:border-red-600">
             <Search className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
             <input
               type="text"
@@ -764,7 +801,7 @@ export function JobsBoard({
             />
           </label>
 
-          <label className="flex items-center gap-2 border border-slate-200 rounded-lg px-3 py-2 bg-slate-50">
+          <label className="flex items-center gap-2 border border-slate-200 rounded-xl sm:rounded-lg px-3 min-h-[44px] sm:min-h-0 sm:py-2 bg-slate-50">
             <MapPin className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
             <select
               aria-label="Cidade"
@@ -784,7 +821,7 @@ export function JobsBoard({
             aria-label="Regime de contratação"
             value={selectedContract}
             onChange={(e) => onContractChange(e.target.value)}
-            className="border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 bg-slate-50 focus:outline-none focus:border-red-600 cursor-pointer"
+            className="border border-slate-200 rounded-xl sm:rounded-lg px-3 min-h-[44px] sm:min-h-0 sm:py-2 text-sm text-slate-800 bg-slate-50 focus:outline-none focus:border-red-600 cursor-pointer"
           >
             {CONTRACT_OPTIONS.map((ct) => (
               <option key={ct} value={ct}>
@@ -797,7 +834,7 @@ export function JobsBoard({
             aria-label="Modalidade de trabalho"
             value={selectedModality}
             onChange={(e) => onModalityChange(e.target.value)}
-            className="border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 bg-slate-50 focus:outline-none focus:border-red-600 cursor-pointer"
+            className="border border-slate-200 rounded-xl sm:rounded-lg px-3 min-h-[44px] sm:min-h-0 sm:py-2 text-sm text-slate-800 bg-slate-50 focus:outline-none focus:border-red-600 cursor-pointer"
           >
             {MODALITY_OPTIONS.map((m) => (
               <option key={m} value={m}>
@@ -995,7 +1032,7 @@ export function JobsBoard({
                     <button
                       type="button"
                       onClick={() => handleSelectJob(job.id)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1 px-4 min-h-[40px] bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl sm:rounded-lg transition-colors cursor-pointer"
                     >
                       <span>Ver vaga</span>
                       <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1113,29 +1150,34 @@ export function JobsBoard({
         </div>
       )}
 
-      {/* Responsive Detail Modal / Drawer (Mobile in split mode, All viewports in grid mode) */}
+      {/* Responsive Detail Modal / Bottom Sheet */}
       {detailModalOpen && activeJob && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label={activeJob.title}
-          className={`fixed inset-0 z-50 bg-slate-950/50 flex items-end sm:items-center justify-center ${
+          className={`fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-end sm:items-center justify-center ${
             viewMode === 'split' ? 'lg:hidden' : ''
           }`}
         >
-          <div className="bg-white w-full max-h-[90vh] rounded-t-2xl sm:rounded-2xl sm:max-w-2xl overflow-y-auto p-5 sm:p-6">
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
+          <div className="bg-white w-full max-h-[92dvh] rounded-t-3xl sm:rounded-2xl sm:max-w-2xl flex flex-col overflow-hidden">
+            <div className="sm:hidden pt-3 pb-1 flex justify-center shrink-0">
+              <span className="w-10 h-1.5 bg-slate-300 rounded-full" aria-hidden="true" />
+            </div>
+            <div className="flex items-center justify-between px-5 sm:px-6 py-3 border-b border-slate-200 shrink-0">
               <span className="text-xs font-semibold text-slate-500">Detalhes da vaga</span>
               <button
                 type="button"
                 onClick={() => setDetailModalOpen(false)}
                 aria-label="Fechar detalhes da vaga"
-                className="w-10 h-10 inline-flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer"
+                className="w-11 h-11 inline-flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            {renderJobDetailContent(activeJob)}
+            <div className="overflow-y-auto p-5 sm:p-6 pb-8">
+              {renderJobDetailContent(activeJob)}
+            </div>
           </div>
         </div>
       )}

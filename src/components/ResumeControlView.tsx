@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, CheckCircle2, Eye, EyeOff, LogIn, Plus, Printer, Trash2, User, X } from 'lucide-react';
 import { IQUEGAMI_STORES } from '../data/iquegamiStores';
 import { compressImageFile } from '../utils/imageUpload';
+import { calibratePrintSinglePage, printSinglePageElement } from '../utils/printSinglePage';
 import type {
   CandidateProfile,
   CourseItem,
@@ -66,9 +67,29 @@ export function ResumeControlView({
   const [selectedResumeId, setSelectedResumeId] = useState<string>('');
   const [isCreatingNew, setIsCreatingNew] = useState(false);
   const [previewMode, setPreviewMode] = useState(false);
+  const printSheetRef = useRef<HTMLDivElement | null>(null);
   const [editorSection, setEditorSection] = useState<
     'all' | 'pessoais' | 'objetivo' | 'resumo' | 'experiencias' | 'formacao' | 'extras'
   >('all');
+
+  useEffect(() => {
+    if (!previewMode) return;
+    let restore: (() => void) | null = null;
+    const handleBeforePrint = () => {
+      restore = calibratePrintSinglePage(printSheetRef.current);
+    };
+    const handleAfterPrint = () => {
+      restore?.();
+      restore = null;
+    };
+    window.addEventListener('beforeprint', handleBeforePrint);
+    window.addEventListener('afterprint', handleAfterPrint);
+    return () => {
+      window.removeEventListener('beforeprint', handleBeforePrint);
+      window.removeEventListener('afterprint', handleAfterPrint);
+      restore?.();
+    };
+  }, [previewMode]);
   const [authBusy, setAuthBusy] = useState(false);
   const [authFeedback, setAuthFeedback] = useState<{
     type: 'success' | 'error';
@@ -352,7 +373,7 @@ export function ResumeControlView({
   };
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6 sm:space-y-8 print:max-w-none print:p-0 print:m-0 print:space-y-0">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 print:hidden">
         <div>
@@ -427,7 +448,7 @@ export function ResumeControlView({
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start print:block print:gap-0 print:m-0">
         {/* Left: Candidate's Own Resume Versions & Completeness */}
         <aside className="lg:col-span-4 lg:sticky lg:top-20 space-y-4 print:hidden">
           <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
@@ -574,19 +595,22 @@ export function ResumeControlView({
         </aside>
 
         {/* Right: Structured Editor OR Print-Ready Preview */}
-        <div className="lg:col-span-8">
+        <div className="lg:col-span-8 print:w-full print:m-0">
           {previewMode ? (
             /* Printable Resume Sheet */
-            <div className="bg-white border border-slate-200 rounded-xl p-8 space-y-6">
+            <div
+              ref={printSheetRef}
+              className="print-resume-sheet bg-white border border-slate-200 rounded-xl p-5 sm:p-8 space-y-6"
+            >
               <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 print:hidden">
                 <span className="text-xs font-semibold text-slate-500">
-                  Pré-visualização do meu currículo / impressão
+                  Pré-visualização do meu currículo / impressão (1 folha A4)
                 </span>
                 <div className="flex items-center gap-2.5">
                   <button
                     type="button"
-                    onClick={() => window.print()}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-lg cursor-pointer"
+                    onClick={() => printSinglePageElement(printSheetRef.current)}
+                    className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-lg cursor-pointer"
                   >
                     <Printer className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Imprimir / Salvar PDF</span>
@@ -594,55 +618,57 @@ export function ResumeControlView({
                   <button
                     type="button"
                     onClick={() => setPreviewMode(false)}
-                    className="px-3.5 py-2 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
+                    className="px-3.5 min-h-[40px] py-2 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
                   >
                     Editar currículo
                   </button>
                 </div>
               </div>
 
-              <div className="space-y-6">
-                <div className="pb-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-start gap-5">
+              <div className="print-sheet-body space-y-6">
+                <div className="print-sheet-header pb-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-start gap-5">
                   {photoUrl && (
                     <img
                       src={photoUrl}
                       alt={`Foto de ${fullName || 'Candidato'}`}
-                      className="w-24 h-24 rounded-2xl object-cover border border-slate-200 shrink-0 shadow-xs"
+                      className="print-sheet-photo w-24 h-24 rounded-2xl object-cover border border-slate-200 shrink-0 shadow-xs"
                     />
                   )}
                   <div className="flex-1 min-w-0">
-                    <h2 className="font-display text-2xl font-bold text-slate-900">
+                    <h2 className="print-sheet-title font-display text-2xl font-bold text-slate-900">
                       {fullName || 'Seu Nome'}
                     </h2>
-                    <p className="text-base font-medium text-blue-800 mt-0.5">
+                    <p className="print-sheet-subtitle text-base font-medium text-blue-800 mt-0.5">
                       {desiredRole}
                       {experienceLevel ? ` · ${experienceLevel}` : ''}
                     </p>
-                  <p className="text-sm text-slate-600 mt-2">
-                    {address ? `${address}, ` : ''}
-                    {neighborhood ? `${neighborhood} — ` : ''}
-                    {city}, SP{zipCode ? ` · CEP ${zipCode}` : ''}
-                  </p>
-                  <p className="text-sm text-slate-600 mt-1">
-                    {phone}
-                    {secondaryPhone ? ` / ${secondaryPhone}` : ''} · {email}
-                    {birthDate ? ` · Nasc.: ${birthDate}` : ''}
-                  </p>
-                  <p className="text-xs text-slate-500 mt-1.5">
-                    {hasDriversLicense}
-                    {hasOwnTransport ? ` · Locomoção: ${hasOwnTransport}` : ''} · Disponibilidade:{' '}
-                    {availability}
-                    {salaryExpectation ? ` · Pretensão: ${salaryExpectation}` : ''}
-                    {isPcd ? ` · PCD${pcdDetails ? ` (${pcdDetails})` : ''}` : ''}
-                  </p>
-                  {linkedinOrPortfolio && (
-                    <p className="text-xs text-blue-800 mt-1">{linkedinOrPortfolio}</p>
-                  )}
+                    <p className="print-sheet-meta text-sm text-slate-600 mt-2">
+                      {address ? `${address}, ` : ''}
+                      {neighborhood ? `${neighborhood} — ` : ''}
+                      {city}, SP{zipCode ? ` · CEP ${zipCode}` : ''}
+                    </p>
+                    <p className="print-sheet-meta text-sm text-slate-600 mt-1">
+                      {phone}
+                      {secondaryPhone ? ` / ${secondaryPhone}` : ''} · {email}
+                      {birthDate ? ` · Nasc.: ${birthDate}` : ''}
+                    </p>
+                    <p className="print-sheet-meta text-xs text-slate-500 mt-1.5">
+                      {hasDriversLicense}
+                      {hasOwnTransport ? ` · Locomoção: ${hasOwnTransport}` : ''} · Disponibilidade:{' '}
+                      {availability}
+                      {salaryExpectation ? ` · Pretensão: ${salaryExpectation}` : ''}
+                      {isPcd ? ` · PCD${pcdDetails ? ` (${pcdDetails})` : ''}` : ''}
+                    </p>
+                    {linkedinOrPortfolio && (
+                      <p className="print-sheet-meta text-xs text-blue-800 mt-1 break-all">
+                        {linkedinOrPortfolio}
+                      </p>
+                    )}
                   </div>
                 </div>
 
                 {(desiredDepartments.length > 0 || preferredStoreUnit) && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-slate-700">
+                  <div className="print-sheet-grid-2 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-slate-700">
                     {desiredDepartments.length > 0 && (
                       <div>
                         <p className="text-xs font-semibold text-slate-500">Setores de interesse</p>
@@ -659,17 +685,17 @@ export function ResumeControlView({
                 )}
 
                 {summary && (
-                  <div>
-                    <h3 className="font-display text-sm font-bold text-slate-900 mb-1.5">
+                  <div className="print-avoid-break">
+                    <h3 className="print-sheet-heading font-display text-sm font-bold text-slate-900 mb-1.5">
                       Resumo Profissional
                     </h3>
-                    <p className="text-sm text-slate-700 leading-relaxed">{summary}</p>
+                    <p className="text-sm text-slate-700 leading-relaxed print:leading-snug">{summary}</p>
                   </div>
                 )}
 
                 {parsedSkills.length > 0 && (
-                  <div className="pt-4 border-t border-slate-100">
-                    <h3 className="font-display text-sm font-bold text-slate-900 mb-1.5">
+                  <div className="print-sheet-section print-avoid-break pt-4 border-t border-slate-100">
+                    <h3 className="print-sheet-heading font-display text-sm font-bold text-slate-900 mb-1.5">
                       Competências e Habilidades
                     </h3>
                     <p className="text-sm text-slate-700">{parsedSkills.join(' · ')}</p>
@@ -677,69 +703,81 @@ export function ResumeControlView({
                 )}
 
                 {experiences.length > 0 && (
-                  <div className="pt-4 border-t border-slate-100 space-y-3">
-                    <h3 className="font-display text-sm font-bold text-slate-900">
+                  <div className="print-sheet-section pt-4 border-t border-slate-100 space-y-3">
+                    <h3 className="print-sheet-heading font-display text-sm font-bold text-slate-900">
                       Experiência Profissional
                     </h3>
                     {experiences.map((exp) => (
-                      <div key={exp.id}>
+                      <div key={exp.id} className="print-avoid-break">
                         <p className="text-sm font-semibold text-slate-900">
-                          {exp.role} — {exp.company}
+                          {exp.role} — {exp.company}{' '}
+                          <span className="font-normal text-xs text-slate-500">({exp.period})</span>
                         </p>
-                        <p className="text-xs text-slate-500">{exp.period}</p>
-                        <p className="text-sm text-slate-700 mt-1">{exp.description}</p>
+                        {exp.description && (
+                          <p className="text-sm text-slate-700 mt-0.5 leading-snug">{exp.description}</p>
+                        )}
                       </div>
                     ))}
                   </div>
                 )}
 
-                {(educationLevel || education.length > 0) && (
-                  <div className="pt-4 border-t border-slate-100 space-y-2">
-                    <h3 className="font-display text-sm font-bold text-slate-900">
-                      Formação Acadêmica
-                    </h3>
-                    {educationLevel && (
-                      <p className="text-sm text-slate-700">
-                        Escolaridade: <strong>{educationLevel}</strong>
-                      </p>
+                {(educationLevel || education.length > 0 || courses.length > 0 || languages.length > 0) && (
+                  <div className="print-sheet-section print-sheet-grid-2 pt-4 border-t border-slate-100 grid grid-cols-1 gap-4">
+                    {(educationLevel || education.length > 0) && (
+                      <div className="print-avoid-break space-y-1.5">
+                        <h3 className="print-sheet-heading font-display text-sm font-bold text-slate-900">
+                          Formação Acadêmica
+                        </h3>
+                        {educationLevel && (
+                          <p className="text-sm text-slate-700">
+                            Escolaridade: <strong>{educationLevel}</strong>
+                          </p>
+                        )}
+                        {education.map((edu) => (
+                          <p key={edu.id} className="text-sm text-slate-700">
+                            <strong>{edu.course}</strong> · {edu.institution} ({edu.year}
+                            {edu.status ? ` — ${edu.status}` : ''})
+                          </p>
+                        ))}
+                      </div>
                     )}
-                    {education.map((edu) => (
-                      <p key={edu.id} className="text-sm text-slate-700">
-                        <strong>{edu.course}</strong> · {edu.institution} ({edu.year}
-                        {edu.status ? ` — ${edu.status}` : ''})
-                      </p>
-                    ))}
-                  </div>
-                )}
 
-                {courses.length > 0 && (
-                  <div className="pt-4 border-t border-slate-100 space-y-1.5">
-                    <h3 className="font-display text-sm font-bold text-slate-900">
-                      Cursos e Certificações
-                    </h3>
-                    {courses.map((c) => (
-                      <p key={c.id} className="text-sm text-slate-700">
-                        <strong>{c.name}</strong>
-                        {c.institution ? ` · ${c.institution}` : ''}
-                        {c.hours ? ` · ${c.hours}` : ''}
-                        {c.year ? ` (${c.year})` : ''}
-                      </p>
-                    ))}
-                  </div>
-                )}
+                    {(courses.length > 0 || languages.length > 0) && (
+                      <div className="print-avoid-break space-y-2.5">
+                        {courses.length > 0 && (
+                          <div className="space-y-1">
+                            <h3 className="print-sheet-heading font-display text-sm font-bold text-slate-900">
+                              Cursos e Certificações
+                            </h3>
+                            {courses.map((c) => (
+                              <p key={c.id} className="text-sm text-slate-700">
+                                <strong>{c.name}</strong>
+                                {c.institution ? ` · ${c.institution}` : ''}
+                                {c.hours ? ` · ${c.hours}` : ''}
+                                {c.year ? ` (${c.year})` : ''}
+                              </p>
+                            ))}
+                          </div>
+                        )}
 
-                {languages.length > 0 && (
-                  <div className="pt-4 border-t border-slate-100 space-y-1.5">
-                    <h3 className="font-display text-sm font-bold text-slate-900">Idiomas</h3>
-                    <p className="text-sm text-slate-700">
-                      {languages.map((l) => `${l.language} (${l.level})`).join(' · ')}
-                    </p>
+                        {languages.length > 0 && (
+                          <div className="space-y-1">
+                            <h3 className="print-sheet-heading font-display text-sm font-bold text-slate-900">
+                              Idiomas
+                            </h3>
+                            <p className="text-sm text-slate-700">
+                              {languages.map((l) => `${l.language} (${l.level})`).join(' · ')}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
 
                 {(workedAtIquegamiBefore || referralInfo || additionalNotes) && (
-                  <div className="pt-4 border-t border-slate-100 space-y-1.5 text-sm text-slate-700">
-                    <h3 className="font-display text-sm font-bold text-slate-900">
+                  <div className="print-sheet-section print-avoid-break pt-4 border-t border-slate-100 space-y-1 text-sm text-slate-700">
+                    <h3 className="print-sheet-heading font-display text-sm font-bold text-slate-900">
                       Informações Adicionais
                     </h3>
                     {workedAtIquegamiBefore && (
@@ -755,7 +793,7 @@ export function ResumeControlView({
             /* Structured Resume Editor */
             <form
               onSubmit={handleSaveCurrent}
-              className="bg-white border border-slate-200 rounded-xl p-6 sm:p-7 space-y-7"
+              className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-7 space-y-6 sm:space-y-7"
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
                 <div>
@@ -769,11 +807,11 @@ export function ResumeControlView({
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setPreviewMode(true)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[44px] sm:min-h-0 sm:py-2 border border-slate-200 rounded-xl sm:rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
                   >
                     <Printer className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Visualizar / PDF</span>
@@ -785,7 +823,7 @@ export function ResumeControlView({
                         await onDeleteResume(activeResume.id);
                         setSaveMessage(null);
                       }}
-                      className="inline-flex items-center gap-1 px-3 py-2 border border-slate-200 rounded-lg text-xs font-medium text-slate-600 hover:text-red-700 cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1 px-3 min-h-[44px] sm:min-h-0 sm:py-2 border border-slate-200 rounded-xl sm:rounded-lg text-xs font-medium text-slate-600 hover:text-red-700 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Excluir</span>
@@ -798,7 +836,7 @@ export function ResumeControlView({
                         setIsCreatingNew(false);
                         setSaveMessage(null);
                       }}
-                      className="px-3 py-2 border border-slate-200 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"
+                      className="px-3 min-h-[44px] sm:min-h-0 sm:py-2 border border-slate-200 rounded-xl sm:rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"
                     >
                       Cancelar
                     </button>
@@ -806,7 +844,7 @@ export function ResumeControlView({
                   <button
                     type="submit"
                     disabled={saving}
-                    className="px-4 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                    className="col-span-2 sm:col-span-1 px-4 min-h-[44px] sm:min-h-0 sm:py-2 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-xs font-semibold rounded-xl sm:rounded-lg transition-colors cursor-pointer"
                   >
                     {saving
                       ? 'Salvando...'
@@ -889,7 +927,7 @@ export function ResumeControlView({
               <div
                 role="tablist"
                 aria-label="Seções do currículo"
-                className="flex items-center gap-1.5 overflow-x-auto pb-1"
+                className="flex items-center gap-1.5 overflow-x-auto pb-1.5 snap-x no-scrollbar"
               >
                 {(
                   [
@@ -910,7 +948,7 @@ export function ResumeControlView({
                       role="tab"
                       aria-selected={active}
                       onClick={() => setEditorSection(sec.id)}
-                      className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      className={`px-3.5 min-h-[40px] text-xs font-semibold rounded-xl border transition-colors whitespace-nowrap shrink-0 snap-start cursor-pointer ${
                         active
                           ? 'border-red-600 bg-red-50 text-red-700'
                           : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'

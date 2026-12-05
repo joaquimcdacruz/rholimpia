@@ -9,6 +9,7 @@ import { Header, type ActiveTab } from './components/Header';
 import { HeroSection } from './components/HeroSection';
 import { HomeLandingView } from './components/HomeLandingView';
 import { JobsBoard } from './components/JobsBoard';
+import { MobileBottomNav } from './components/MobileBottomNav';
 import { NotificationToast } from './components/NotificationToast';
 import { ResumeControlView } from './components/ResumeControlView';
 import { RhAccessView } from './components/RhAccessView';
@@ -1262,7 +1263,7 @@ export default function App() {
   }, [toastNotifications]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 print:min-h-0 print:block print:bg-white">
       <Header
         activeTab={activeTab}
         isRhMode={isRhMode}
@@ -1278,7 +1279,7 @@ export default function App() {
         onExitRh={handleExitRh}
       />
 
-      <main className="flex-1">
+      <main className="flex-1 print:flex-none">
         {selectedCareerCompany ? (
           <CompanyCareerPageView
             key={selectedCareerCompany}
@@ -1499,6 +1500,14 @@ export default function App() {
       />
 
       <Footer onNavigate={handleNavigate} onOpenRhAccess={handleOpenRhAccess} />
+
+      <MobileBottomNav
+        activeTab={activeTab}
+        isRhMode={isRhMode}
+        unreadNotificationsCount={headerNotifications.filter((n) => !n.read).length}
+        onNavigate={handleNavigate}
+        onExitRh={handleExitRh}
+      />
     </div>
   );
 }

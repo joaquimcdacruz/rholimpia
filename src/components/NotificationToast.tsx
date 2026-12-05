@@ -18,7 +18,7 @@ export function NotificationToast({
   return (
     <div
       aria-live="polite"
-      className="fixed bottom-4 right-4 z-50 flex flex-col gap-2.5 w-[calc(100vw-2rem)] max-w-sm print:hidden"
+      className="fixed bottom-20 md:bottom-4 right-3 sm:right-4 z-50 flex flex-col gap-2.5 w-[calc(100vw-1.5rem)] sm:w-[calc(100vw-2rem)] max-w-sm print:hidden"
     >
       {toasts.slice(0, 3).map((ntf) => {
         const waHref = ntf.recipientPhone

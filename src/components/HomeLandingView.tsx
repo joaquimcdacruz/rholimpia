@@ -56,26 +56,26 @@ export function HomeLandingView({
   return (
     <div className="space-y-16 pb-20">
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#071d2b] via-[#0d3b52] to-[#0a2336] text-white py-16 sm:py-20 px-4 sm:px-6 lg:px-8 shadow-xl">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#071d2b] via-[#0d3b52] to-[#0a2336] text-white py-10 sm:py-20 px-4 sm:px-6 lg:px-8 shadow-xl">
         <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]" />
-        <div className="max-w-7xl mx-auto relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <div className="lg:col-span-7 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-900/60 border border-teal-500/40 text-xs font-semibold tracking-wide text-teal-200">
-              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+        <div className="max-w-7xl mx-auto relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          <div className="lg:col-span-7 space-y-5 sm:space-y-6">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-teal-900/60 border border-teal-500/40 text-[11px] sm:text-xs font-semibold tracking-wide text-teal-200">
+              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0" />
               <span>{PORTAL_BRAND.name} · Portal de Empresas & Oportunidades</span>
             </div>
-            <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-none">
+            <h1 className="font-display text-[1.9rem] sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.12] text-balance">
               O Portal de Empresas & Talentos de <span className="text-[#38bdf8]">Olímpia e Região</span>
             </h1>
-            <p className="text-base sm:text-lg text-slate-200 font-normal leading-relaxed max-w-2xl">
+            <p className="text-sm sm:text-lg text-slate-200 font-normal leading-relaxed max-w-2xl">
               Conectamos empresas em busca de profissionais qualificados a candidatos em busca de novas oportunidades.
               Cadastre vagas, gerencie processos com Kanban e receba currículos com indicadores visuais de preenchimento.
             </p>
-            <div className="flex flex-wrap items-center gap-3.5 pt-2">
+            <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-3 pt-1">
               <button
                 type="button"
                 onClick={() => onNavigate('vagas')}
-                className="inline-flex items-center gap-2 px-6 py-3.5 text-sm font-bold bg-[#38bdf8] hover:bg-[#0284c7] text-slate-950 hover:text-white rounded-xl transition-all shadow-lg cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 min-h-[48px] text-sm font-bold bg-[#38bdf8] hover:bg-[#0284c7] text-slate-950 hover:text-white rounded-xl transition-all shadow-lg cursor-pointer"
               >
                 <Briefcase className="w-4 h-4" />
                 <span>Ver Vagas em Aberto</span>
@@ -84,7 +84,7 @@ export function HomeLandingView({
               <button
                 type="button"
                 onClick={() => onNavigate('curriculos')}
-                className="inline-flex items-center gap-2 px-6 py-3.5 text-sm font-bold bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-xl transition-all cursor-pointer shadow-md backdrop-blur-xs"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 min-h-[48px] text-sm font-bold bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-xl transition-all cursor-pointer shadow-md backdrop-blur-xs"
               >
                 <Users className="w-4 h-4" />
                 <span>Cadastrar Meu Currículo</span>
@@ -92,7 +92,7 @@ export function HomeLandingView({
               <button
                 type="button"
                 onClick={() => setShowRegisterModal(true)}
-                className="inline-flex items-center gap-2 px-6 py-3.5 text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl transition-all cursor-pointer shadow-md"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 min-h-[48px] text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl transition-all cursor-pointer shadow-md"
               >
                 <Building2 className="w-4 h-4" />
                 <span>Cadastrar Nova Empresa / RH</span>

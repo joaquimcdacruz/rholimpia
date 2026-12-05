@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
   Briefcase,
@@ -37,6 +37,7 @@ import {
 import { IQUEGAMI_BRAND, IQUEGAMI_STORES, PORTAL_BRAND, getCompanyLogo } from '../data/iquegamiStores';
 import type { AdminUserRecord } from '../services/firestoreData';
 import { compressImageFile } from '../utils/imageUpload';
+import { printSinglePageElement } from '../utils/printSinglePage';
 import type {
   Application,
   ApplicationStatus,
@@ -240,6 +241,8 @@ export function EmployerAreaView({
   onSendManualWhatsappNotification,
 }: EmployerAreaViewProps) {
   const [subTab, setSubTab] = useState<EmployerSubTab>(initialMode);
+  const dossierPrintRef = useRef<HTMLDivElement | null>(null);
+  const modalDossierPrintRef = useRef<HTMLDivElement | null>(null);
   const [showAuthBox, setShowAuthBox] = useState(false);
   const [newAdminUid, setNewAdminUid] = useState('');
   const [newAdminEmail, setNewAdminEmail] = useState('');
@@ -1339,7 +1342,10 @@ export function EmployerAreaView({
       : []),
   ];
 
-  const renderResumeDossier = (resume: ResumeRecord) => {
+  const renderResumeDossier = (
+    resume: ResumeRecord,
+    sheetRef: RefObject<HTMLDivElement | null>
+  ) => {
     const ctrl = controlsByResumeId.get(resume.id);
     const currentStage: EmployerResumeStage = ctrl?.stage ?? 'Novo';
     const stageMeta = getEmployerStageMeta(currentStage);
@@ -1354,35 +1360,37 @@ export function EmployerAreaView({
     const whatsappHref = formatWhatsAppHref(resume.phone, defaultWhatsappMessage);
 
     return (
-      <div className="space-y-6">
+      <div ref={sheetRef} className="print-resume-sheet space-y-6">
         {/* Candidate Dossier Header */}
-        <div className="pb-5 border-b border-slate-200 flex flex-col gap-4">
+        <div className="print-sheet-header pb-5 border-b border-slate-200 flex flex-col gap-4">
           <div className="flex items-start gap-4 w-full min-w-0">
             {resume.photoUrl && (
               <img
                 src={resume.photoUrl}
                 alt={`Foto de ${resume.fullName}`}
                 referrerPolicy="no-referrer"
-                className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border border-slate-200 shrink-0 shadow-xs"
+                className="print-sheet-photo w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border border-slate-200 shrink-0 shadow-xs"
               />
             )}
             <div className="space-y-1 flex-1 min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <h3 className="font-display text-xl font-bold text-slate-900">{resume.fullName}</h3>
-                <span aria-hidden="true" className="text-slate-300">
+                <h3 className="print-sheet-title font-display text-xl font-bold text-slate-900">
+                  {resume.fullName}
+                </h3>
+                <span aria-hidden="true" className="text-slate-300 print:hidden">
                   ·
                 </span>
-                <span className={`text-xs ${stageMeta.textClass}`}>{stageMeta.label}</span>
-                <span aria-hidden="true" className="text-slate-300">
+                <span className={`text-xs print:hidden ${stageMeta.textClass}`}>{stageMeta.label}</span>
+                <span aria-hidden="true" className="text-slate-300 print:hidden">
                   ·
                 </span>
                 <span
-                  className={`font-mono text-xs font-bold tabular-nums ${completenessMeta.textClass}`}
+                  className={`font-mono text-xs font-bold tabular-nums print:hidden ${completenessMeta.textClass}`}
                 >
                   {completeness}% preenchido
                 </span>
               </div>
-              <div className="flex items-center gap-2.5 pt-1 max-w-xs">
+              <div className="flex items-center gap-2.5 pt-1 max-w-xs print:hidden">
                 <div
                   className={`flex-1 h-1.5 ${completenessMeta.trackClass} rounded-full overflow-hidden`}
                 >
@@ -1395,29 +1403,31 @@ export function EmployerAreaView({
                   {completenessMeta.label}
                 </span>
               </div>
-              <p className="text-sm font-medium text-blue-800 pt-0.5">
+              <p className="print-sheet-subtitle text-sm font-medium text-blue-800 pt-0.5">
                 {resume.desiredRole || resume.label}
                 {resume.experienceLevel ? ` · ${resume.experienceLevel}` : ''}
               </p>
-              <p className="text-xs text-slate-600 pt-1 break-words">
+              <p className="print-sheet-meta text-xs text-slate-600 pt-1 break-words">
                 {resume.address ? `${resume.address}, ` : ''}
                 {resume.neighborhood || 'Centro'} — {resume.city}, SP
                 {resume.zipCode ? ` · CEP ${resume.zipCode}` : ''}
               </p>
-              <p className="text-xs text-slate-600 break-words">
+              <p className="print-sheet-meta text-xs text-slate-600 break-words">
                 {resume.availability} · {resume.hasDriversLicense}
                 {resume.hasOwnTransport ? ` · ${resume.hasOwnTransport}` : ''}
                 {resume.salaryExpectation ? ` · Pretensão: ${resume.salaryExpectation}` : ''}
                 {resume.isPcd ? ` · PCD${resume.pcdDetails ? ` (${resume.pcdDetails})` : ''}` : ''}
               </p>
-              <p className="text-xs text-slate-500 font-mono tabular-nums break-words">
+              <p className="print-sheet-meta text-xs text-slate-500 font-mono tabular-nums break-words">
                 {resume.phone || 'Telefone não informado'}
                 {resume.secondaryPhone ? ` / ${resume.secondaryPhone}` : ''} · {resume.email}
                 {resume.birthDate ? ` · Nasc.: ${resume.birthDate}` : ''} · Atualizado em{' '}
                 {formatShortDate(resume.updatedAt)}
               </p>
               {resume.linkedinOrPortfolio && (
-                <p className="text-xs text-blue-800 pt-0.5 break-all">{resume.linkedinOrPortfolio}</p>
+                <p className="print-sheet-meta text-xs text-blue-800 pt-0.5 break-all">
+                  {resume.linkedinOrPortfolio}
+                </p>
               )}
             </div>
           </div>
@@ -1479,7 +1489,7 @@ export function EmployerAreaView({
 
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={() => printSinglePageElement(sheetRef.current)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1605,13 +1615,13 @@ export function EmployerAreaView({
         </div>
 
         {/* Structured Resume Sections */}
-        <div className="space-y-5 text-sm text-slate-700">
+        <div className="print-sheet-body space-y-5 text-sm text-slate-700">
           {((resume.desiredDepartments && resume.desiredDepartments.length > 0) ||
             resume.preferredStoreUnit) && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-4 border-b border-slate-100">
+            <div className="print-sheet-grid-2 grid grid-cols-1 sm:grid-cols-2 gap-3 pb-4 border-b border-slate-100">
               {resume.desiredDepartments && resume.desiredDepartments.length > 0 && (
                 <div>
-                  <h4 className="font-display text-xs font-semibold text-slate-500 mb-0.5">
+                  <h4 className="print-sheet-heading font-display text-xs font-semibold text-slate-500 mb-0.5">
                     Setores de interesse
                   </h4>
                   <p className="text-slate-800">{resume.desiredDepartments.join(' · ')}</p>
@@ -1619,7 +1629,7 @@ export function EmployerAreaView({
               )}
               {resume.preferredStoreUnit && (
                 <div>
-                  <h4 className="font-display text-xs font-semibold text-slate-500 mb-0.5">
+                  <h4 className="print-sheet-heading font-display text-xs font-semibold text-slate-500 mb-0.5">
                     Unidade preferida
                   </h4>
                   <p className="text-slate-800">{resume.preferredStoreUnit}</p>
@@ -1628,85 +1638,105 @@ export function EmployerAreaView({
             </div>
           )}
 
-          <div>
-            <h4 className="font-display text-sm font-bold text-slate-900 mb-1.5">
+          <div className="print-avoid-break">
+            <h4 className="print-sheet-heading font-display text-sm font-bold text-slate-900 mb-1.5">
               Resumo Profissional
             </h4>
-            <p className="leading-relaxed">
+            <p className="leading-relaxed print:leading-snug">
               {resume.summary || 'O candidato não preencheu um resumo profissional.'}
             </p>
           </div>
 
           {resume.skills.length > 0 && (
-            <div className="pt-4 border-t border-slate-100">
-              <h4 className="font-display text-sm font-bold text-slate-900 mb-1.5">Competências</h4>
+            <div className="print-sheet-section print-avoid-break pt-4 border-t border-slate-100">
+              <h4 className="print-sheet-heading font-display text-sm font-bold text-slate-900 mb-1.5">
+                Competências
+              </h4>
               <p className="text-slate-700">{resume.skills.join(' · ')}</p>
             </div>
           )}
 
           {resume.experiences.length > 0 && (
-            <div className="pt-4 border-t border-slate-100 space-y-3">
-              <h4 className="font-display text-sm font-bold text-slate-900">
+            <div className="print-sheet-section pt-4 border-t border-slate-100 space-y-3">
+              <h4 className="print-sheet-heading font-display text-sm font-bold text-slate-900">
                 Experiência Profissional
               </h4>
               {resume.experiences.map((exp) => (
-                <div key={exp.id}>
+                <div key={exp.id} className="print-avoid-break">
                   <p className="font-semibold text-slate-900">
-                    {exp.role} — {exp.company}
+                    {exp.role} — {exp.company}{' '}
+                    <span className="font-normal text-xs text-slate-500">({exp.period})</span>
                   </p>
-                  <p className="text-xs text-slate-500">{exp.period}</p>
-                  {exp.description && <p className="text-slate-700 mt-1">{exp.description}</p>}
+                  {exp.description && (
+                    <p className="text-slate-700 mt-0.5 leading-snug">{exp.description}</p>
+                  )}
                 </div>
               ))}
             </div>
           )}
 
-          {(resume.educationLevel || resume.education.length > 0) && (
-            <div className="pt-4 border-t border-slate-100 space-y-1.5">
-              <h4 className="font-display text-sm font-bold text-slate-900">Formação Acadêmica</h4>
-              {resume.educationLevel && (
-                <p>
-                  Escolaridade: <strong className="text-slate-900">{resume.educationLevel}</strong>
-                </p>
+          {(resume.educationLevel ||
+            resume.education.length > 0 ||
+            (resume.courses && resume.courses.length > 0) ||
+            (resume.languages && resume.languages.length > 0)) && (
+            <div className="print-sheet-section print-sheet-grid-2 pt-4 border-t border-slate-100 grid grid-cols-1 gap-4">
+              {(resume.educationLevel || resume.education.length > 0) && (
+                <div className="print-avoid-break space-y-1.5">
+                  <h4 className="print-sheet-heading font-display text-sm font-bold text-slate-900">
+                    Formação Acadêmica
+                  </h4>
+                  {resume.educationLevel && (
+                    <p>
+                      Escolaridade: <strong className="text-slate-900">{resume.educationLevel}</strong>
+                    </p>
+                  )}
+                  {resume.education.map((edu) => (
+                    <p key={edu.id}>
+                      <strong className="text-slate-900">{edu.course}</strong> · {edu.institution} (
+                      {edu.year}
+                      {edu.status ? ` — ${edu.status}` : ''})
+                    </p>
+                  ))}
+                </div>
               )}
-              {resume.education.map((edu) => (
-                <p key={edu.id}>
-                  <strong className="text-slate-900">{edu.course}</strong> · {edu.institution} (
-                  {edu.year}
-                  {edu.status ? ` — ${edu.status}` : ''})
-                </p>
-              ))}
-            </div>
-          )}
 
-          {resume.courses && resume.courses.length > 0 && (
-            <div className="pt-4 border-t border-slate-100 space-y-1.5">
-              <h4 className="font-display text-sm font-bold text-slate-900">
-                Cursos e Certificações
-              </h4>
-              {resume.courses.map((c) => (
-                <p key={c.id}>
-                  <strong className="text-slate-900">{c.name}</strong>
-                  {c.institution ? ` · ${c.institution}` : ''}
-                  {c.hours ? ` · ${c.hours}` : ''}
-                  {c.year ? ` (${c.year})` : ''}
-                </p>
-              ))}
-            </div>
-          )}
+              {((resume.courses && resume.courses.length > 0) ||
+                (resume.languages && resume.languages.length > 0)) && (
+                <div className="print-avoid-break space-y-2.5">
+                  {resume.courses && resume.courses.length > 0 && (
+                    <div className="space-y-1">
+                      <h4 className="print-sheet-heading font-display text-sm font-bold text-slate-900">
+                        Cursos e Certificações
+                      </h4>
+                      {resume.courses.map((c) => (
+                        <p key={c.id}>
+                          <strong className="text-slate-900">{c.name}</strong>
+                          {c.institution ? ` · ${c.institution}` : ''}
+                          {c.hours ? ` · ${c.hours}` : ''}
+                          {c.year ? ` (${c.year})` : ''}
+                        </p>
+                      ))}
+                    </div>
+                  )}
 
-          {resume.languages && resume.languages.length > 0 && (
-            <div className="pt-4 border-t border-slate-100 space-y-1.5">
-              <h4 className="font-display text-sm font-bold text-slate-900">Idiomas</h4>
-              <p className="text-slate-700">
-                {resume.languages.map((l) => `${l.language} (${l.level})`).join(' · ')}
-              </p>
+                  {resume.languages && resume.languages.length > 0 && (
+                    <div className="space-y-1">
+                      <h4 className="print-sheet-heading font-display text-sm font-bold text-slate-900">
+                        Idiomas
+                      </h4>
+                      <p className="text-slate-700">
+                        {resume.languages.map((l) => `${l.language} (${l.level})`).join(' · ')}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
           {(resume.workedAtIquegamiBefore || resume.referralInfo || resume.additionalNotes) && (
-            <div className="pt-4 border-t border-slate-100 space-y-1 text-sm text-slate-700">
-              <h4 className="font-display text-sm font-bold text-slate-900 mb-1">
+            <div className="print-sheet-section print-avoid-break pt-4 border-t border-slate-100 space-y-1 text-sm text-slate-700">
+              <h4 className="print-sheet-heading font-display text-sm font-bold text-slate-900 mb-1">
                 Informações Adicionais
               </h4>
               {resume.workedAtIquegamiBefore && (
@@ -1722,38 +1752,38 @@ export function EmployerAreaView({
   };
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-7">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-5 sm:space-y-7 print:max-w-none print:p-0 print:m-0 print:space-y-0">
       {/* Top Employer Context Bar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5 print:hidden">
-        <div className="flex items-start gap-4">
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-5 print:hidden">
+        <div className="flex items-start gap-3 sm:gap-4 min-w-0">
           {activeEmployer && (activeEmployer.profilePhotoUrl || activeEmployer.logoUrl || getCompanyLogo(activeEmployer.companyName)) && (
-            <div className="flex items-center gap-2.5 shrink-0 pt-0.5">
+            <div className="flex items-center gap-2 shrink-0 pt-0.5">
               {activeEmployer.profilePhotoUrl && (
                 <img
                   src={activeEmployer.profilePhotoUrl}
                   alt={`Foto de perfil de ${activeEmployer.companyName}`}
-                  className="w-12 h-12 rounded-full object-cover border border-slate-200 shadow-xs"
+                  className="w-11 h-11 sm:w-12 sm:h-12 rounded-full object-cover border border-slate-200 shadow-xs"
                 />
               )}
               {(activeEmployer.logoUrl || getCompanyLogo(activeEmployer.companyName)) && (
                 <img
                   src={activeEmployer.logoUrl || getCompanyLogo(activeEmployer.companyName) || ''}
                   alt={`Logo de ${activeEmployer.companyName}`}
-                  className="h-9 max-w-[110px] w-auto object-contain rounded-lg border border-slate-100 bg-slate-50 px-2 py-1"
+                  className="h-8 sm:h-9 max-w-[96px] sm:max-w-[110px] w-auto object-contain rounded-lg border border-slate-100 bg-slate-50 px-2 py-1"
                 />
               )}
             </div>
           )}
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-0">
             <p className="text-xs font-semibold text-teal-700">
               {isSiteAdmin ? `Administração Geral · ${PORTAL_BRAND.name}` : `Área da Empresa · ${PORTAL_BRAND.name}`}
             </p>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+            <h1 className="font-display text-xl sm:text-3xl font-bold text-slate-900 tracking-tight break-words">
               {activeEmployer
                 ? activeEmployer.companyName
                 : `Portal de Seleção ${PORTAL_BRAND.name}`}
             </h1>
-            <p className="text-sm text-slate-600">
+            <p className="text-xs sm:text-sm text-slate-600 break-words">
               {activeEmployer
                 ? `${activeEmployer.cnpj ? `CNPJ ${activeEmployer.cnpj} · ` : ''}${activeEmployer.sector} · ${activeEmployer.city}, SP`
                 : 'Gerencie suas vagas, triagem de candidatos no Kanban e banco completo de currículos.'}
@@ -1761,11 +1791,11 @@ export function EmployerAreaView({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={() => setSubTab('curriculos')}
-            className={`px-4 py-2 text-sm font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`w-full sm:w-auto px-4 min-h-[44px] sm:min-h-0 sm:py-2 text-xs sm:text-sm font-semibold rounded-xl sm:rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               subTab === 'curriculos'
                 ? 'border-red-600 bg-red-50 text-red-700'
                 : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-800'
@@ -1776,7 +1806,7 @@ export function EmployerAreaView({
           <button
             type="button"
             onClick={() => setSubTab('post')}
-            className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="w-full sm:w-auto px-4 min-h-[44px] sm:min-h-0 sm:py-2 bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-semibold rounded-xl sm:rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             Anunciar Nova Vaga
           </button>
@@ -1784,7 +1814,7 @@ export function EmployerAreaView({
             <button
               type="button"
               onClick={() => setShowAuthBox((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] sm:min-h-0 sm:py-2 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium rounded-xl sm:rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <LogIn className="w-4 h-4" aria-hidden="true" />
               <span>{showAuthBox ? 'Fechar seleção' : 'Alternar Empresa'}</span>
@@ -1923,12 +1953,12 @@ export function EmployerAreaView({
       </div>
 
       {/* Modern SaaS Workspace Shell: Left Rail (Desktop) + Tabs (Mobile) + Content */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start print:block print:gap-0 print:m-0">
         {/* Left Navigation Sidebar (Desktop) & Segmented Strip (Mobile/Tablet) */}
         <aside className="lg:col-span-3 print:hidden">
           <nav
             aria-label="Menu da Área da Empresa"
-            className="bg-white border border-slate-200 rounded-xl p-2 flex lg:flex-col gap-1 overflow-x-auto"
+            className="bg-white border border-slate-200 rounded-2xl p-2 flex lg:flex-col gap-1.5 overflow-x-auto snap-x no-scrollbar"
           >
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -1938,7 +1968,7 @@ export function EmployerAreaView({
                   key={item.id}
                   type="button"
                   onClick={() => setSubTab(item.id)}
-                  className={`flex items-center justify-between gap-2.5 px-3.5 py-2.5 text-sm rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`flex items-center justify-between gap-2.5 px-3.5 min-h-[44px] lg:min-h-0 lg:py-2.5 text-xs sm:text-sm rounded-xl lg:rounded-lg transition-colors whitespace-nowrap shrink-0 snap-start cursor-pointer ${
                     isActive
                       ? 'bg-red-50 text-red-700 font-semibold'
                       : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium'
@@ -1967,10 +1997,10 @@ export function EmployerAreaView({
         </aside>
 
         {/* Main Workspace Panel */}
-        <div className="lg:col-span-9 space-y-6 min-w-0">
+        <div className="lg:col-span-9 space-y-6 min-w-0 print:w-full print:m-0 print:space-y-0">
           {/* Sub-tab: Company Resume Control (Controle de Currículos) */}
           {subTab === 'curriculos' && (
-            <div className="space-y-5">
+            <div className="space-y-5 print:space-y-0">
               {/* Filter & Action Toolbar */}
               <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3 print:hidden">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2152,7 +2182,7 @@ export function EmployerAreaView({
                     </span>
                   </div>
 
-                  <div className="flex gap-4 overflow-x-auto pb-4 items-start">
+                  <div className="flex gap-3.5 sm:gap-4 overflow-x-auto pb-4 items-start snap-x snap-mandatory sm:snap-none">
                     {kanbanStagesToShow.map((stage) => {
                       const columnResumes = resumesByStage.get(stage) ?? [];
                       const isDropTarget = dragOverStage === stage;
@@ -2192,7 +2222,7 @@ export function EmployerAreaView({
                               }
                             }
                           }}
-                          className={`min-w-[275px] w-[280px] shrink-0 rounded-xl border border-t-4 ${stageBorderClass} transition-colors flex flex-col max-h-[calc(100vh-14rem)] ${
+                          className={`min-w-[82vw] sm:min-w-[275px] w-[82vw] sm:w-[280px] shrink-0 snap-center rounded-xl border border-t-4 ${stageBorderClass} transition-colors flex flex-col max-h-[calc(100dvh-14rem)] ${
                             isDropTarget
                               ? 'bg-red-50/70 border-red-400 ring-1 ring-red-400'
                               : 'bg-slate-100/80 border-slate-200'
@@ -2474,25 +2504,34 @@ export function EmployerAreaView({
 
                   {/* Right: Dossier & Control Panel (Desktop) */}
                   {activeResume && (
-                    <div className="hidden xl:block xl:col-span-7 bg-white border border-slate-200 rounded-xl p-6 sticky top-20 max-h-[calc(100vh-6.5rem)] overflow-y-auto overflow-x-hidden print:block print:border-0 print:max-h-none">
-                      {renderResumeDossier(activeResume)}
+                    <div
+                      className={`hidden xl:block xl:col-span-7 bg-white border border-slate-200 rounded-xl p-6 sticky top-20 max-h-[calc(100vh-6.5rem)] overflow-y-auto overflow-x-hidden ${
+                        dossierModalOpen
+                          ? 'print:hidden'
+                          : 'print:block print:static print:w-full print:p-0 print:border-0 print:max-h-none print:overflow-visible'
+                      }`}
+                    >
+                      {renderResumeDossier(activeResume, dossierPrintRef)}
                     </div>
                   )}
                 </div>
               )}
 
-              {/* Dossier Modal (Kanban all viewports + List mobile/tablet) */}
+              {/* Dossier Modal / Bottom Sheet (Kanban all viewports + List mobile/tablet) */}
               {dossierModalOpen && activeResume && (
                 <div
                   role="dialog"
                   aria-modal="true"
                   aria-label={activeResume.fullName}
-                  className={`fixed inset-0 z-50 bg-slate-950/50 flex items-end sm:items-center justify-center print:hidden ${
+                  className={`fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-end sm:items-center justify-center print:static print:inset-auto print:bg-white print:backdrop-blur-none print:block ${
                     resumeViewMode === 'list' ? 'xl:hidden' : ''
                   }`}
                 >
-                  <div className="bg-white w-full max-h-[90vh] rounded-t-2xl sm:rounded-2xl sm:max-w-3xl overflow-y-auto p-5 sm:p-6">
-                    <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
+                  <div className="bg-white w-full max-h-[92dvh] rounded-t-3xl sm:rounded-2xl sm:max-w-3xl flex flex-col overflow-hidden print:max-w-none print:max-h-none print:rounded-none print:overflow-visible print:block">
+                    <div className="sm:hidden pt-3 pb-1 flex justify-center shrink-0 print:hidden">
+                      <span className="w-10 h-1.5 bg-slate-300 rounded-full" aria-hidden="true" />
+                    </div>
+                    <div className="flex items-center justify-between px-5 sm:px-6 py-3 border-b border-slate-200 shrink-0 print:hidden">
                       <span className="text-xs font-semibold text-slate-500">
                         Dossiê e Controle de Currículo
                       </span>
@@ -2500,12 +2539,14 @@ export function EmployerAreaView({
                         type="button"
                         onClick={() => setDossierModalOpen(false)}
                         aria-label="Fechar currículo"
-                        className="w-10 h-10 inline-flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer"
+                        className="w-11 h-11 inline-flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 cursor-pointer"
                       >
                         <X className="w-5 h-5" />
                       </button>
                     </div>
-                    {renderResumeDossier(activeResume)}
+                    <div className="overflow-y-auto p-5 sm:p-6 pb-8 print:overflow-visible print:p-0">
+                      {renderResumeDossier(activeResume, modalDossierPrintRef)}
+                    </div>
                   </div>
                 </div>
               )}
@@ -4777,8 +4818,8 @@ export function EmployerAreaView({
       </div>
 
       {whatsappModalOpen && whatsappTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 space-y-5 animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl max-w-lg w-full max-h-[92dvh] overflow-y-auto p-5 sm:p-6 pb-8 sm:pb-6 space-y-5 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div className="flex items-center gap-2">
                 <div className="w-9 h-9 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-700">

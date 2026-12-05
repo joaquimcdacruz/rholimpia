@@ -173,17 +173,17 @@ export function CandidateAreaView({
   };
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6 sm:space-y-8">
       {/* Top Area Header + Account Control */}
-      <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div className="space-y-1">
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div className="space-y-1 min-w-0">
           <p className="text-xs font-semibold text-red-700">Área do Candidato</p>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+          <h1 className="font-display text-xl sm:text-3xl font-bold text-slate-900 tracking-tight break-words">
             {candidate ? `Olá, ${candidate.fullName}` : 'Acesso do Candidato'}
           </h1>
           {candidate ? (
-            <p className="text-sm text-slate-600">
-              {candidate.email} · {candidate.city}, SP ·{' '}
+            <p className="text-xs sm:text-sm text-slate-600 break-words">
+              <span className="break-all">{candidate.email}</span> · {candidate.city}, SP ·{' '}
               {candidate.desiredRole || 'Objetivo profissional não definido'}
             </p>
           ) : (
@@ -194,42 +194,42 @@ export function CandidateAreaView({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={onOpenResumeControl}
-            className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="w-full sm:w-auto px-4 min-h-[44px] bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             Controle de Currículo
           </button>
           {candidate ? (
-            <>
+            <div className="grid grid-cols-2 sm:flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={handleGoogleAuth}
                 disabled={authBusy}
-                className="inline-flex items-center gap-1.5 px-4 py-2 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <LogIn className="w-4 h-4" aria-hidden="true" />
-                <span>Trocar conta Google</span>
+                <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Trocar conta</span>
               </button>
               {onLogoutCandidate && (
                 <button
                   type="button"
                   onClick={onLogoutCandidate}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-slate-200 bg-white hover:bg-red-50 hover:text-red-700 hover:border-red-200 text-slate-600 text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] border border-slate-200 bg-white hover:bg-red-50 hover:text-red-700 hover:border-red-200 text-slate-600 text-xs sm:text-sm font-medium rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <LogOut className="w-4 h-4" aria-hidden="true" />
+                  <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>Sair</span>
                 </button>
               )}
-            </>
+            </div>
           ) : (
             <button
               type="button"
               onClick={handleGoogleAuth}
               disabled={authBusy}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 min-h-[44px] bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <LogIn className="w-4 h-4" aria-hidden="true" />
               <span>{authBusy ? 'Conectando...' : 'Entrar / Cadastrar com Google'}</span>
@@ -338,34 +338,34 @@ export function CandidateAreaView({
         </div>
       )}
 
-      {/* Candidate Segmented Control Tabs */}
-      <div className="inline-flex items-center p-1 bg-slate-200/70 rounded-lg overflow-x-auto max-w-full">
+      {/* Candidate Segmented Control Tabs (2x2 on mobile so nothing clips, inline bar on sm+) */}
+      <div className="grid grid-cols-2 sm:inline-flex items-center gap-1.5 sm:gap-1 p-1.5 sm:p-1 bg-slate-200/70 rounded-xl w-full sm:w-auto">
         <button
           type="button"
           onClick={() => setSubTab('candidaturas')}
-          className={`px-4 py-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`px-3 sm:px-4 min-h-[44px] sm:min-h-0 sm:py-2 text-xs sm:text-sm font-medium rounded-lg sm:rounded-md transition-colors whitespace-nowrap text-center cursor-pointer ${
             subTab === 'candidaturas'
               ? 'bg-white text-slate-900 shadow-sm font-semibold'
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          Minhas Candidaturas ({myApplications.length})
+          Candidaturas ({myApplications.length})
         </button>
         <button
           type="button"
           onClick={() => setSubTab('salvas')}
-          className={`px-4 py-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`px-3 sm:px-4 min-h-[44px] sm:min-h-0 sm:py-2 text-xs sm:text-sm font-medium rounded-lg sm:rounded-md transition-colors whitespace-nowrap text-center cursor-pointer ${
             subTab === 'salvas'
               ? 'bg-white text-slate-900 shadow-sm font-semibold'
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          Vagas Salvas ({savedJobs.length})
+          Salvas ({savedJobs.length})
         </button>
         <button
           type="button"
           onClick={() => setSubTab('notificacoes')}
-          className={`px-4 py-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`px-3 sm:px-4 min-h-[44px] sm:min-h-0 sm:py-2 text-xs sm:text-sm font-medium rounded-lg sm:rounded-md transition-colors whitespace-nowrap text-center cursor-pointer ${
             subTab === 'notificacoes'
               ? 'bg-white text-slate-900 shadow-sm font-semibold'
               : 'text-slate-600 hover:text-slate-900'
@@ -376,7 +376,7 @@ export function CandidateAreaView({
         <button
           type="button"
           onClick={() => setSubTab('preferencias')}
-          className={`px-4 py-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`px-3 sm:px-4 min-h-[44px] sm:min-h-0 sm:py-2 text-xs sm:text-sm font-medium rounded-lg sm:rounded-md transition-colors whitespace-nowrap text-center cursor-pointer ${
             subTab === 'preferencias'
               ? 'bg-white text-slate-900 shadow-sm font-semibold'
               : 'text-slate-600 hover:text-slate-900'
