@@ -62,7 +62,7 @@ interface JobsBoardProps {
     coverNote: string;
   }) => Promise<{ ok: boolean; error?: string }>;
   onGoToResume: () => void;
-  onGoToResumes: () => void;
+  onGoToResumes: (pendingJobId?: string) => void;
   onToggleSaveJob: (jobId: string) => Promise<void>;
   onSignInGoogle?: () => Promise<{ ok: boolean; error?: string }>;
   candidateResumes: ResumeRecord[];
@@ -222,25 +222,46 @@ export function JobsBoard({
     }
   };
 
+  const hasSavedResume = Boolean(candidate && candidateResumes.length > 0);
+  const chosenResume =
+    candidateResumes.find((r) => r.id === selectedResumeId) ??
+    candidateResumes.find((r) => r.isDefault) ??
+    candidateResumes[0];
+
   const handleApply = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!activeJob) return;
 
-    const name = showCustomForm ? customName : candidate?.fullName || customName;
-    const email = showCustomForm ? customEmail : candidate?.email || customEmail;
-    const phone = showCustomForm ? customPhone : candidate?.phone || customPhone;
-    const city = showCustomForm ? customCity : candidate?.city || customCity;
-
-    if (!name.trim() || !email.trim() || !phone.trim()) {
-      setShowCustomForm(true);
+    if (!candidate || candidateResumes.length === 0) {
+      setShowCustomForm(false);
       setFeedback({
         type: 'error',
-        message: 'Preencha seu nome, e-mail e WhatsApp/telefone para enviar a candidatura.',
+        message: 'Para se candidatar a uma vaga, você deve preencher e salvar seu currículo primeiro.',
       });
       return;
     }
 
-    const chosenResume = candidateResumes.find((r) => r.id === selectedResumeId);
+    const name = showCustomForm
+      ? customName
+      : chosenResume?.fullName || candidate.fullName || customName;
+    const email = showCustomForm
+      ? customEmail
+      : chosenResume?.email || candidate.email || customEmail;
+    const phone = showCustomForm
+      ? customPhone
+      : chosenResume?.phone || candidate.phone || customPhone;
+    const city = showCustomForm
+      ? customCity
+      : chosenResume?.city || candidate.city || customCity;
+
+    if (!name.trim() || !email.trim()) {
+      setShowCustomForm(true);
+      setFeedback({
+        type: 'error',
+        message: 'Confirme seu nome e e-mail do currículo para enviar a candidatura.',
+      });
+      return;
+    }
 
     setSubmitting(true);
     setFeedback(null);
@@ -250,9 +271,9 @@ export function JobsBoard({
       candidateEmail: email,
       candidatePhone: phone,
       candidateCity: city,
-      desiredRole: chosenResume?.desiredRole || candidate?.desiredRole || activeJob.title,
-      summary: chosenResume?.summary || candidate?.summary || '',
-      skills: chosenResume?.skills || candidate?.skills || [],
+      desiredRole: chosenResume?.desiredRole || candidate.desiredRole || activeJob.title,
+      summary: chosenResume?.summary || candidate.summary || '',
+      skills: chosenResume?.skills || candidate.skills || [],
       coverNote,
     });
     setSubmitting(false);
@@ -429,7 +450,47 @@ export function JobsBoard({
             </div>
           ) : (
             <div className="space-y-4">
-              {candidate && !showCustomForm ? (
+              {!hasSavedResume ? (
+                <div className="bg-amber-50/80 border border-amber-200 rounded-lg p-4 space-y-3">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">
+                      {candidate
+                        ? 'Complete seu currículo antes de se candidatar'
+                        : 'Cadastre seu currículo para se candidatar'}
+                    </p>
+                    <p className="text-xs text-slate-700 mt-1 leading-relaxed">
+                      {candidate
+                        ? `Olá, ${candidate.fullName}! Para enviar sua candidatura para ${job.company}, primeiro preencha e salve seu currículo no Controle de Currículo. Depois disso, a candidatura em 1 clique será liberada.`
+                        : `Para enviar seu currículo para ${job.company}, você precisa preencher e salvar seu currículo no portal primeiro. Se já tiver currículo salvo, entre com sua conta Google.`}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDetailModalOpen(false);
+                        onGoToResumes(job.id);
+                      }}
+                      className="px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      {candidate ? 'Preencher currículo agora' : 'Cadastrar currículo agora'}
+                    </button>
+
+                    {!candidate && onSignInGoogle && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await onSignInGoogle();
+                        }}
+                        className="px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Já tenho currículo · Entrar com Google
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ) : !showCustomForm ? (
                 <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
@@ -437,7 +498,8 @@ export function JobsBoard({
                         Currículo pronto para envio rápido
                       </p>
                       <p className="text-sm font-semibold text-slate-900">
-                        {candidate.fullName} · {candidate.email}
+                        {chosenResume?.fullName || candidate?.fullName} ·{' '}
+                        {chosenResume?.email || candidate?.email}
                       </p>
                     </div>
                     <button
@@ -455,7 +517,7 @@ export function JobsBoard({
                         Currículo selecionado para envio
                       </label>
                       <select
-                        value={selectedResumeId}
+                        value={chosenResume?.id || selectedResumeId}
                         onChange={(e) => setSelectedResumeId(e.target.value)}
                         className="w-full sm:w-80 px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
                       >
@@ -489,26 +551,13 @@ export function JobsBoard({
                       Enviar currículo para esta vaga
                     </p>
                     <div className="flex items-center gap-3">
-                      {!candidate && onSignInGoogle && (
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await onSignInGoogle();
-                          }}
-                          className="text-xs font-semibold text-blue-800 hover:text-blue-950 underline underline-offset-2 cursor-pointer"
-                        >
-                          Já tem conta? Entrar com Google
-                        </button>
-                      )}
-                      {candidate && (
-                        <button
-                          type="button"
-                          onClick={() => setShowCustomForm(false)}
-                          className="text-xs text-slate-600 hover:text-slate-900 cursor-pointer"
-                        >
-                          Usar envio em 1 clique
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => setShowCustomForm(false)}
+                        className="text-xs text-slate-600 hover:text-slate-900 cursor-pointer"
+                      >
+                        Usar envio em 1 clique
+                      </button>
                     </div>
                   </div>
 
@@ -910,7 +959,7 @@ export function JobsBoard({
             {totalPortalJobs === 0 ? (
               <button
                 type="button"
-                onClick={onGoToResumes}
+                onClick={() => onGoToResumes()}
                 className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
               >
                 Cadastrar meu currículo

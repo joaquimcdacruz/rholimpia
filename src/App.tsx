@@ -28,6 +28,7 @@ import {
   deleteResumeDoc,
   ensureCandidateProfileDoc,
   grantAdminDoc,
+  hasCandidateResumeDoc,
   inviteResumeToJobDoc,
   mapAdminUserDoc,
   mapApplicationDoc,
@@ -178,6 +179,7 @@ export default function App() {
   const [pendingCompanySlug, setPendingCompanySlug] = useState<string | null>(
     () => readInitialDeepLinkParams().companySlug
   );
+  const [pendingReturnJobId, setPendingReturnJobId] = useState<string | null>(null);
 
   const clearSubscriptions = useCallback(() => {
     for (const unsub of unsubsRef.current) {
@@ -714,6 +716,12 @@ export default function App() {
     return resumes.filter((r) => r.candidateId === candidate.id);
   }, [resumes, candidate]);
 
+  const pendingApplyJob = useMemo(() => {
+    if (!pendingReturnJobId) return null;
+    const found = activePublicJobs.find((j) => j.id === pendingReturnJobId);
+    return found ? { id: found.id, title: found.title, company: found.company } : null;
+  }, [pendingReturnJobId, activePublicJobs]);
+
   const availableJobCategories = useMemo(() => {
     const base = CATEGORY_OPTIONS.filter((c) => c !== 'Todas') as string[];
     const seen = new Set(base.map((c) => c.toLowerCase()));
@@ -927,6 +935,16 @@ export default function App() {
     }
 
     try {
+      const hasResume =
+        resumes.some((r) => r.candidateId === authRes.user!.uid) ||
+        (await hasCandidateResumeDoc(authRes.user.uid));
+      if (!hasResume) {
+        return {
+          ok: false,
+          error: 'Para se candidatar a uma vaga, você deve cadastrar e salvar seu currículo primeiro.',
+        };
+      }
+
       await ensureCandidateProfileDoc(authRes.user, {
         fullName: payload.candidateName,
         phone: payload.candidatePhone,
@@ -1465,7 +1483,10 @@ export default function App() {
                   applications={applications}
                   onSubmitApplication={handleSubmitApplication}
                   onGoToResume={() => handleNavigate('candidato')}
-                  onGoToResumes={() => handleNavigate('curriculos')}
+                  onGoToResumes={(pendingJobId) => {
+                    if (pendingJobId) setPendingReturnJobId(pendingJobId);
+                    handleNavigate('curriculos');
+                  }}
                   onToggleSaveJob={handleToggleSaveJob}
                   onSignInGoogle={handleSignInGoogle}
                   candidateResumes={candidateResumes}
@@ -1502,16 +1523,22 @@ export default function App() {
                 onToggleSaveJob={handleToggleSaveJob}
                 onApplySavedJob={async (job) => {
                   if (!candidate) return { ok: false, error: 'Entre com sua conta Google primeiro.' };
+                  if (candidateResumes.length === 0) {
+                    return {
+                      ok: false,
+                      error: 'Para se candidatar a uma vaga, cadastre e salve seu currículo primeiro.',
+                    };
+                  }
                   const defResume = candidateResumes.find((r) => r.isDefault) ?? candidateResumes[0];
                   return handleSubmitApplication({
                     jobId: job.id,
-                    candidateName: candidate.fullName,
-                    candidateEmail: candidate.email,
-                    candidatePhone: candidate.phone,
-                    candidateCity: candidate.city,
-                    desiredRole: defResume?.desiredRole || candidate.desiredRole || job.title,
-                    summary: defResume?.summary || candidate.summary,
-                    skills: defResume?.skills || candidate.skills,
+                    candidateName: defResume.fullName || candidate.fullName,
+                    candidateEmail: defResume.email || candidate.email,
+                    candidatePhone: defResume.phone || candidate.phone,
+                    candidateCity: defResume.city || candidate.city,
+                    desiredRole: defResume.desiredRole || candidate.desiredRole || job.title,
+                    summary: defResume.summary || candidate.summary,
+                    skills: defResume.skills || candidate.skills,
                     coverNote: '',
                   });
                 }}
@@ -1531,6 +1558,17 @@ export default function App() {
                 onDeleteResume={handleDeleteResume}
                 onOpenCandidateAuth={() => handleNavigate('candidato')}
                 onSignInGoogle={handleSignInGoogle}
+                pendingApplyJob={pendingApplyJob}
+                onReturnToPendingJob={() => {
+                  if (pendingReturnJobId) {
+                    const targetId = pendingReturnJobId;
+                    setPendingReturnJobId(null);
+                    setDeepLinkJobId(targetId);
+                    setActiveTabState('vagas');
+                    activeTabRef.current = 'vagas';
+                    syncUrlDeepLink({ jobId: targetId });
+                  }
+                }}
               />
             )}
 

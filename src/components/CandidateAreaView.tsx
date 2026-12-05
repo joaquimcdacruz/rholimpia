@@ -165,6 +165,12 @@ export function CandidateAreaView({
 
   const handleQuickApplySaved = async (job: Job) => {
     setActionFeedback(null);
+    if (resumesCount === 0) {
+      setActionFeedback(
+        'Cadastre e salve seu currículo antes de enviar sua candidatura para esta vaga.'
+      );
+      return;
+    }
     const res = await onApplySavedJob(job);
     if (res.ok) {
       setActionFeedback(`Candidatura enviada para "${job.title}".`);
@@ -563,6 +569,14 @@ export function CandidateAreaView({
                         <span className="text-xs font-semibold text-emerald-700">
                           Candidatura enviada
                         </span>
+                      ) : resumesCount === 0 ? (
+                        <button
+                          type="button"
+                          onClick={onOpenResumeControl}
+                          className="px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                        >
+                          Cadastrar currículo
+                        </button>
                       ) : (
                         <button
                           type="button"

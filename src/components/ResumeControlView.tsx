@@ -40,6 +40,8 @@ interface ResumeControlViewProps {
   onDeleteResume: (id: string) => Promise<void>;
   onOpenCandidateAuth?: () => void;
   onSignInGoogle?: () => Promise<{ ok: boolean; error?: string }>;
+  pendingApplyJob?: { id: string; title: string; company: string } | null;
+  onReturnToPendingJob?: () => void;
 }
 
 export function ResumeControlView({
@@ -51,6 +53,8 @@ export function ResumeControlView({
   onDeleteResume,
   onOpenCandidateAuth,
   onSignInGoogle,
+  pendingApplyJob,
+  onReturnToPendingJob,
 }: ResumeControlViewProps) {
   // Strictly scope to the authenticated candidate's own resumes
   const myResumes = useMemo(() => {
@@ -397,6 +401,36 @@ export function ResumeControlView({
           </button>
         )}
       </div>
+
+      {pendingApplyJob && (
+        <div className="bg-amber-50/90 border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden">
+          <div>
+            <p className="text-sm font-semibold text-slate-900">
+              {myResumes.length > 0
+                ? `Currículo salvo! Pronto para se candidatar a "${pendingApplyJob.title}"`
+                : `Cadastre seu currículo para se candidatar à vaga "${pendingApplyJob.title}"`}
+            </p>
+            <p className="text-xs text-slate-700 mt-0.5">
+              {myResumes.length > 0
+                ? `Volte para a vaga em ${pendingApplyJob.company} e clique em "Candidatar-se com 1 clique".`
+                : `Preencha e salve seu currículo abaixo. Assim que salvar, o envio rápido para ${pendingApplyJob.company} será liberado.`}
+            </p>
+          </div>
+          {onReturnToPendingJob && (
+            <button
+              type="button"
+              onClick={onReturnToPendingJob}
+              className={`px-4 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                myResumes.length > 0
+                  ? 'bg-red-600 hover:bg-red-700 text-white'
+                  : 'bg-white hover:bg-slate-50 border border-slate-300 text-slate-700'
+              }`}
+            >
+              {myResumes.length > 0 ? 'Voltar para a vaga agora' : 'Voltar para a vaga'}
+            </button>
+          )}
+        </div>
+      )}
 
       {!candidate && !isAuthenticated && onSignInGoogle && (
         <div className="bg-blue-50/70 border border-blue-200 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 print:hidden">

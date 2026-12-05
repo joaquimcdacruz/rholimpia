@@ -6,6 +6,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
   query,
   serverTimestamp,
   setDoc,
@@ -911,6 +912,17 @@ export async function deleteResumeDoc(id: string): Promise<void> {
     await deleteDoc(doc(db, 'resumes', id));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function hasCandidateResumeDoc(ownerUid: string): Promise<boolean> {
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'resumes'), where('ownerUid', '==', ownerUid), limit(1))
+    );
+    return !snap.empty;
+  } catch {
+    return false;
   }
 }
 
