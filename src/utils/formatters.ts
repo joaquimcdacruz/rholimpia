@@ -142,14 +142,13 @@ export function getChannelStatusMeta(status: DeliveryChannelStatus): {
 } {
   switch (status) {
     case 'enviado':
-      return { label: 'Enviado', textClass: 'text-emerald-700 font-semibold' };
-    case 'falha':
-      return { label: 'Falha no envio', textClass: 'text-rose-700 font-semibold' };
+      return { label: 'Aberto no WhatsApp', textClass: 'text-emerald-700 font-semibold' };
     case 'desativado':
-      return { label: 'Desativado', textClass: 'text-slate-400 font-medium' };
+      return { label: 'Aviso no portal', textClass: 'text-slate-500 font-medium' };
     case 'pendente':
+    case 'falha':
     default:
-      return { label: 'Aguardando provedor', textClass: 'text-amber-700 font-semibold' };
+      return { label: 'Contato manual', textClass: 'text-emerald-700 font-medium' };
   }
 }
 

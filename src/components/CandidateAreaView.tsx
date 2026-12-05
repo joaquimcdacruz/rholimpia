@@ -663,9 +663,6 @@ export function CandidateAreaView({
                           <span>WhatsApp: {waMeta.label}</span>
                         </span>
                       </div>
-                      {ntf.deliveryDetail && (
-                        <p className="text-[11px] text-slate-500">{ntf.deliveryDetail}</p>
-                      )}
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
