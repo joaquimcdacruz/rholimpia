@@ -212,6 +212,7 @@ interface EmployerAreaViewProps {
   onDeleteApplicationAdmin?: (appId: string) => Promise<void>;
   onDeleteEmployer?: (id: string) => Promise<void>;
   onDeleteAllEmployers?: () => Promise<void>;
+  onMigrateConfidentialJobs?: () => Promise<{ ok: boolean; migratedJobs: number; deletedCompanies: number }>;
   onSendManualWhatsappNotification?: (payload: {
     candidateId: string;
     candidateName: string;
@@ -270,6 +271,7 @@ export function EmployerAreaView({
   onDeleteApplicationAdmin,
   onDeleteEmployer,
   onDeleteAllEmployers,
+  onMigrateConfidentialJobs,
   onSendManualWhatsappNotification,
 }: EmployerAreaViewProps) {
   const [subTab, setSubTab] = useState<EmployerSubTab>(initialMode);
@@ -296,6 +298,8 @@ export function EmployerAreaView({
   const [deletingAppAdminId, setDeletingAppAdminId] = useState<string | null>(null);
   const [updatingResumeAdminId, setUpdatingResumeAdminId] = useState<string | null>(null);
   const [togglingVerifyId, setTogglingVerifyId] = useState<string | null>(null);
+  const [migratingConfidential, setMigratingConfidential] = useState(false);
+  const [migrationStatusText, setMigrationStatusText] = useState<string | null>(null);
   const [scopeFilter, setScopeFilter] = useState<'company' | 'all'>('company');
   const [selectedJobIdForAts, setSelectedJobIdForAts] = useState<string>('all');
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
@@ -4918,18 +4922,60 @@ export function EmployerAreaView({
                       <h3 className="text-sm font-bold text-slate-900">
                         Empresas no portal ({employers.length})
                       </h3>
-                      {employers.length > 0 && onDeleteAllEmployers && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {onMigrateConfidentialJobs && (
+                          <button
+                            type="button"
+                            disabled={migratingConfidential}
+                            onClick={async () => {
+                              setMigratingConfidential(true);
+                              setMigrationStatusText(null);
+                              const res = await onMigrateConfidentialJobs();
+                              setMigratingConfidential(false);
+                              if (res.ok) {
+                                setMigrationStatusText(
+                                  `Migração concluída com sucesso: ${res.migratedJobs} vagas migradas para a conta RH Olímpia e ${res.deletedCompanies} registro(s) de Empresa Confidencial excluído(s).`
+                                );
+                              } else {
+                                setMigrationStatusText('Erro ao executar a migração.');
+                              }
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg cursor-pointer transition-colors shadow-2xs"
+                          >
+                            <ShieldCheck className="w-3.5 h-3.5 text-teal-700" />
+                            <span>
+                              {migratingConfidential
+                                ? 'Migrando...'
+                                : 'Migrar Vagas Confidenciais para RH Olímpia'}
+                            </span>
+                          </button>
+                        )}
+                        {employers.length > 0 && onDeleteAllEmployers && (
+                          <button
+                            type="button"
+                            disabled={deletingAllEmployers}
+                            onClick={() => setShowConfirmDeleteAll(true)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg cursor-pointer transition-colors"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Excluir Todas as Empresas</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {migrationStatusText && (
+                      <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-semibold text-emerald-900 flex items-center justify-between gap-2">
+                        <span>{migrationStatusText}</span>
                         <button
                           type="button"
-                          disabled={deletingAllEmployers}
-                          onClick={() => setShowConfirmDeleteAll(true)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg cursor-pointer transition-colors"
+                          onClick={() => setMigrationStatusText(null)}
+                          className="text-emerald-700 hover:text-emerald-900 text-xs cursor-pointer"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>Excluir Todas as Empresas</span>
+                          ✕
                         </button>
-                      )}
-                    </div>
+                      </div>
+                    )}
 
                     {employers.length === 0 ? (
                       <div className="bg-slate-50 border border-slate-200 rounded-xl p-8 text-center space-y-2">

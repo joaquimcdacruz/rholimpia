@@ -32,9 +32,9 @@ service cloud.firestore {
       return isVerifiedUser() && request.auth.uid == uid;
     }
 
-    // Exclusive site administrator: ONLY joaquimcdacruz@gmail.com (verified email)
+    // Exclusive site administrator: joaquimcdacruz@gmail.com and joaquimcarlosdacruz@gmail.com
     function isRootAdminEmail(email) {
-      return email == 'joaquimcdacruz@gmail.com';
+      return email == 'joaquimcdacruz@gmail.com' || email == 'joaquimcarlosdacruz@gmail.com';
     }
 
     function isSiteAdmin() {
@@ -231,6 +231,7 @@ service cloud.firestore {
         && (!('status' in data) || data.status in ['Ativa', 'Pausada', 'Preenchida', 'Encerrada'])
         && (!('featured' in data) || data.featured is bool)
         && (!('planTier' in data) || data.planTier in ['Gratuito', 'Destaque 15d', 'Patrocinado 30d'])
+        && (!('employerId' in data) || isValidId(data.employerId))
         && (!('applicantsCount' in data) || (data.applicantsCount is number && data.applicantsCount >= 0))
         && (!('viewsCount' in data) || (data.viewsCount is number && data.viewsCount >= 0))
         && (!('expiresAt' in data) || isStringBounded(data.expiresAt, 4, 40));
@@ -644,7 +645,10 @@ service cloud.firestore {
             && (!('verified' in incoming()) || incoming().verified is bool)
           )
         );
-      allow delete: if isSiteAdmin() && isValidId(companyId);
+      allow delete: if isValidId(companyId) && (
+        isSiteAdmin()
+        || (isEmployerAccount() && !isCandidateAccount() && resource != null && existing().ownerUid == request.auth.uid)
+      );
     }
 
     // Job postings (public active read; restricted CRUD to owner company; full control to site admin)
@@ -695,7 +699,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && (!('id' in existing()) || incoming().id == existing().id)
         && (!('createdByUid' in existing()) || incoming().createdByUid == existing().createdByUid)
-        && (!('employerId' in existing()) || incoming().employerId == existing().employerId)
+        && (!('employerId' in existing()) || incoming().employerId == existing().employerId || isSiteAdmin())
         && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
         && (
           (
@@ -719,7 +723,7 @@ service cloud.firestore {
           || (
             isSiteAdmin()
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'title', 'company', 'companySector', 'companyVerified',
+              'title', 'company', 'companySector', 'companyVerified', 'employerId',
               'companyLogoUrl', 'companyProfilePhotoUrl', 'city',
               'neighborhood', 'category', 'contractType', 'modality', 'schedule',
               'salaryMin', 'salaryMax', 'salaryDisplay', 'benefits', 'description',
@@ -979,7 +983,10 @@ service cloud.firestore {
             && (!('verified' in incoming()) || incoming().verified is bool)
           )
         );
-      allow delete: if isSiteAdmin() && isValidId(employerId);
+      allow delete: if isValidId(employerId) && (
+        isSiteAdmin()
+        || (isEmployerAccount() && !isCandidateAccount() && resource != null && existing().createdByUid == request.auth.uid)
+      );
     }
 
     // Company private Kanban triage / notes ONLY for resumes submitted to that company (isolated per company owner; full control for site admin)

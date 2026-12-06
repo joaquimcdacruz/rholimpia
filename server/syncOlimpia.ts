@@ -288,7 +288,7 @@ async function fetchJobDetail(url: string): Promise<Job | null> {
     const rawCompany =
       raw.companyName && raw.companyName !== '$undefined' && raw.companyName.trim().length > 0
         ? raw.companyName.trim()
-        : 'Empresa confidencial';
+        : 'RH Olímpia';
 
     const keyMatch = url.match(/-(\d+)$/);
     const key = raw.key || (keyMatch ? keyMatch[1] : String(Date.now()));
@@ -310,7 +310,7 @@ async function fetchJobDetail(url: string): Promise<Job | null> {
       title,
       company: rawCompany,
       companySector: sector || category,
-      companyVerified: rawCompany !== 'Empresa confidencial',
+      companyVerified: true,
       city: raw.city?.trim() || 'Olímpia',
       neighborhood,
       category,

@@ -46,7 +46,7 @@ export function PartnerCompaniesSection({
 
   for (const pc of publicCompanies) {
     const norm = pc.companyName.trim().toLowerCase();
-    if (!norm || seenNames.has(norm)) continue;
+    if (!norm || seenNames.has(norm) || norm.includes('confidencial') || pc.id.toLowerCase().includes('confidencial')) continue;
     seenNames.add(norm);
     dynamicCards.push({
       id: pc.id,
@@ -66,7 +66,7 @@ export function PartnerCompaniesSection({
 
   for (const emp of employers) {
     const norm = emp.companyName.trim().toLowerCase();
-    if (!norm || seenNames.has(norm)) continue;
+    if (!norm || seenNames.has(norm) || norm.includes('confidencial') || emp.id.toLowerCase().includes('confidencial')) continue;
     seenNames.add(norm);
     dynamicCards.push({
       id: emp.id,
@@ -86,7 +86,7 @@ export function PartnerCompaniesSection({
 
   for (const comp of companies) {
     const norm = comp.name.trim().toLowerCase();
-    if (!norm || seenNames.has(norm)) continue;
+    if (!norm || seenNames.has(norm) || norm.includes('confidencial')) continue;
     seenNames.add(norm);
     dynamicCards.push({
       id: comp.name,

@@ -202,12 +202,15 @@ export function CompaniesDirectoryView({
     // 1. Companies actively advertising jobs on the site
     for (const job of jobs) {
       if (job.status !== 'Ativa') continue;
-      const entry = ensureEntry(job.company, {
+      const targetCompany = job.company.toLowerCase().includes('confidencial')
+        ? 'RH Olímpia'
+        : job.company;
+      const entry = ensureEntry(targetCompany, {
         sector: job.companySector,
         city: job.city,
         neighborhood: job.neighborhood,
-        verified: job.companyVerified,
-        logoUrl: job.companyLogoUrl,
+        verified: true,
+        logoUrl: targetCompany === 'RH Olímpia' ? '/assets/aistudio/Logo_RH_Portal_Ol_mpia_em_Azul_e_Teal_a2d57807.png' : job.companyLogoUrl,
         profilePhotoUrl: job.companyProfilePhotoUrl,
       });
       entry.openJobs.push(job);
@@ -218,15 +221,19 @@ export function CompaniesDirectoryView({
       if (!entry.profilePhotoUrl && job.companyProfilePhotoUrl) {
         entry.profilePhotoUrl = job.companyProfilePhotoUrl;
       }
-      if (job.companyVerified) entry.verified = true;
+      if (job.companyVerified || targetCompany === 'RH Olímpia') entry.verified = true;
     }
 
     // 2. Include registered showcase / partner companies
     for (const pc of publicCompanies) {
-      if (pc.companyName.trim()) ensureEntry(pc.companyName);
+      if (pc.companyName.trim() && !pc.companyName.toLowerCase().includes('confidencial')) {
+        ensureEntry(pc.companyName);
+      }
     }
     for (const emp of employers) {
-      if (emp.companyName.trim()) ensureEntry(emp.companyName);
+      if (emp.companyName.trim() && !emp.companyName.toLowerCase().includes('confidencial')) {
+        ensureEntry(emp.companyName);
+      }
     }
 
     // 3. Ensure Founding Partner Iquegami is always listed cleanly

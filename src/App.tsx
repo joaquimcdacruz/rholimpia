@@ -15,7 +15,7 @@ import { NotificationToast } from './components/NotificationToast';
 import { ResumeControlView } from './components/ResumeControlView';
 import { RhAccessView } from './components/RhAccessView';
 import { SectorsAndCompanies } from './components/SectorsAndCompanies';
-import { IQUEGAMI_BRAND } from './data/iquegamiStores';
+import { IQUEGAMI_BRAND, PORTAL_BRAND } from './data/iquegamiStores';
 import { OperationType, auth, db, googleProvider, handleFirestoreError } from './firebase';
 import {
   checkUserPortalRole,
@@ -49,6 +49,7 @@ import {
   sendTestNotificationDoc,
   deleteEmployerDoc,
   deleteAllEmployersDoc,
+  migrateConfidencialJobsToRhOlimpia,
   toggleSavedJobDoc,
   updateApplicationDoc,
   updateCandidateProfileDoc,
@@ -293,6 +294,11 @@ export default function App() {
       (snap) => {
         const list = snap.docs
           .map((d) => mapPublicCompanyDoc(d.id, d.data()))
+          .filter(
+            (c) =>
+              !c.companyName.trim().toLowerCase().includes('confidencial') &&
+              !c.id.toLowerCase().includes('confidencial')
+          )
           .sort((a, b) => a.companyName.localeCompare(b.companyName, 'pt-BR'));
         setPublicCompanies(list);
       },
@@ -376,6 +382,11 @@ export default function App() {
           (snap) => {
             const list = snap.docs
               .map((d) => mapEmployerDoc(d.id, d.data()))
+              .filter(
+                (e) =>
+                  !e.companyName.trim().toLowerCase().includes('confidencial') &&
+                  !e.id.toLowerCase().includes('confidencial')
+              )
               .sort((a, b) => a.companyName.localeCompare(b.companyName, 'pt-BR'));
             setEmployers(list);
             setActiveEmployer((prev) => {
@@ -620,6 +631,24 @@ export default function App() {
     clearSubscriptions,
   ]);
 
+  const ranConfidentialMigrationRef = useRef(false);
+  useEffect(() => {
+    if (!authReady || ranConfidentialMigrationRef.current) return;
+    const hasConfidentialJobs = rawJobs.some(
+      (j) =>
+        j.company.toLowerCase().includes('confidencial') ||
+        j.title.toLowerCase().includes('confidencial')
+    );
+    const hasConfidentialCompanies =
+      publicCompanies.some((c) => c.companyName.toLowerCase().includes('confidencial')) ||
+      employers.some((e) => e.companyName.toLowerCase().includes('confidencial'));
+
+    if (hasConfidentialJobs || hasConfidentialCompanies) {
+      ranConfidentialMigrationRef.current = true;
+      void migrateConfidencialJobsToRhOlimpia(firebaseUser?.uid);
+    }
+  }, [authReady, rawJobs, publicCompanies, employers, firebaseUser]);
+
   const publicCompanyByName = useMemo(() => {
     const map = new Map<string, PublicCompany>();
     for (const pc of publicCompanies) {
@@ -630,13 +659,24 @@ export default function App() {
 
   const allJobs = useMemo(() => {
     const enrichJobBranding = (job: Job) => {
+      const isConfidential =
+        job.company.trim().toLowerCase().includes('confidencial') ||
+        job.title.trim().toLowerCase().includes('confidencial');
+      const resolvedCompany = isConfidential ? 'RH Olímpia' : job.company;
       const pc =
         publicCompanies.find((c) => c.id === job.employerId) ??
-        publicCompanyByName.get(job.company.trim().toLowerCase());
+        publicCompanyByName.get(resolvedCompany.trim().toLowerCase());
       return {
         ...job,
-        companyLogoUrl: job.companyLogoUrl || pc?.logoUrl,
-        companyProfilePhotoUrl: job.companyProfilePhotoUrl || pc?.profilePhotoUrl,
+        company: resolvedCompany,
+        companySector: isConfidential ? 'Comércio e Serviços' : job.companySector,
+        companyVerified: isConfidential ? true : job.companyVerified,
+        companyLogoUrl: isConfidential
+          ? PORTAL_BRAND.logoPath
+          : (job.companyLogoUrl || pc?.logoUrl),
+        companyProfilePhotoUrl: isConfidential
+          ? undefined
+          : (job.companyProfilePhotoUrl || pc?.profilePhotoUrl),
       };
     };
 
@@ -1804,6 +1844,10 @@ export default function App() {
         isCompanyOnly={isCompanyOnly}
         isCandidateOnly={isCandidateOnly}
         isAuthenticated={Boolean(firebaseUser)}
+        firebaseUser={firebaseUser}
+        candidate={candidate}
+        activeEmployer={activeEmployer}
+        portalRole={portalRole}
         notifications={headerNotifications}
         onMarkNotificationRead={handleMarkNotificationRead}
         onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
@@ -1811,6 +1855,8 @@ export default function App() {
         onNavigate={handleNavigate}
         onRegisterResumeClick={() => handleNavigate('curriculos')}
         onExitRh={handleExitRh}
+        onSignOut={handleSignOutAll}
+        onSignIn={handleSignInGoogle}
       />
 
       <main className="flex-1 print:flex-none">
@@ -2098,6 +2144,11 @@ export default function App() {
                   }
                   onDeleteEmployer={portalRole.isSiteAdmin ? handleDeleteEmployer : undefined}
                   onDeleteAllEmployers={portalRole.isSiteAdmin ? handleDeleteAllEmployers : undefined}
+                  onMigrateConfidentialJobs={
+                    portalRole.isSiteAdmin
+                      ? () => migrateConfidencialJobsToRhOlimpia(firebaseUser.uid)
+                      : undefined
+                  }
                   onSendManualWhatsappNotification={handleSendManualWhatsappNotification}
                 />
               ) : (
