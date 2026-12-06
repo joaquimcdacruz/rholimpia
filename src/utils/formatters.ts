@@ -228,21 +228,21 @@ export function computeResumeCompleteness(r: {
   courses?: CourseItem[];
 }): number {
   let score = 0;
-  if ((r.fullName || '').trim()) score += 10;
-  if ((r.email || '').trim() && (r.phone || '').trim()) score += 10;
-  if ((r.birthDate || '').trim() || (r.neighborhood || '').trim()) score += 5;
+  if ((r.fullName || '').trim()) score += 12;
+  if ((r.email || '').trim() && (r.phone || '').trim()) score += 12;
+  if ((r.birthDate || '').trim() || (r.neighborhood || '').trim()) score += 10;
   if ((r.desiredRole || '').trim()) score += 15;
-  if ((r.educationLevel || '').trim()) score += 10;
-  if ((r.summary || '').trim().length >= 20) score += 15;
-  if ((r.skills || []).length >= 2) score += 15;
-  if ((r.experiences || []).some((e) => e.role.trim() && e.company.trim())) score += 10;
+  if ((r.educationLevel || '').trim()) score += 11;
+  if ((r.summary || '').trim().length >= 10) score += 15;
+  if ((r.skills || []).length >= 1) score += 10;
+  if ((r.experiences || []).some((e) => e.role.trim() || e.company.trim())) score += 8;
   if (
     (r.education || []).some((ed) => ed.course.trim()) ||
     (r.courses || []).some((c) => c.name.trim())
   ) {
-    score += 10;
+    score += 7;
   }
-  return Math.min(100, score);
+  return Math.min(100, Math.max(10, score));
 }
 
 export function getResumeCompletenessMeta(percent: number): {

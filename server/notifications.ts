@@ -23,6 +23,7 @@ const VALID_EVENT_TYPES: ReadonlySet<NotificationEventType> = new Set([
   'job_created',
   'job_status',
   'system_test',
+  'admin_announcement',
 ]);
 
 let cachedConfig: FirebaseAppletConfig | null = null;
@@ -88,7 +89,10 @@ export async function verifyFirebaseBearerToken(
 }
 
 export async function checkCallerIsRhAdmin(caller: VerifiedFirebaseCaller): Promise<boolean> {
-  if (ROOT_ADMIN_EMAILS.has(caller.email.toLowerCase()) && caller.emailVerified) {
+  if (!caller.emailVerified) {
+    return false;
+  }
+  if (ROOT_ADMIN_EMAILS.has(caller.email.toLowerCase())) {
     return true;
   }
   if (!VALID_ID_REGEX.test(caller.uid)) {

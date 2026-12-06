@@ -1,23 +1,32 @@
-# Security Specification & Payload-First Verification
+# Security Specification & Payload-First Verification (Portal RH Olímpia)
 
-## 1. Data Invariants
-1. **Strict Ownership of Candidate PII**: A document in `candidates/{candidateId}` can only be read, created, or updated by the Firebase Auth user whose `uid === candidateId` (`email_verified == true`), or read/deleted by a verified RH Admin (`isAdmin()`).
-2. **Scoped Resumes**: Every `resumes/{resumeId}` document must declare `ownerUid == request.auth.uid` and `candidateId == request.auth.uid` upon creation. Candidates can only read (`get` and `list`) or mutate resumes where `resource.data.ownerUid == request.auth.uid`. Blanket listing of resumes is only permitted for verified RH Admins (`isAdmin()`).
-3. **Referential & State Integrity on Applications**: An `applications/{applicationId}` document cannot be created unless the referenced `/jobs/{jobId}` document exists and has `status == 'Ativa'`. Non-admin candidates must create applications with `ownerUid == request.auth.uid`, `status == 'Recebido'`, and `recruiterNote == ''`. Only RH Admins can modify `status` or `recruiterNote`.
-4. **RH-Only Collections**: `employers`, `employerResumeControls`, and `jobs` writes are strictly restricted to verified RH Admins (`isAdmin()`). Only `jobs` with `status == 'Ativa'` are publicly readable.
-5. **No Self-Assigned Admin Escalation**: `admins/{adminId}` can only be created, updated, or deleted by an existing verified RH Admin (`isAdmin()`). The runtime owner account (`joaquimcdacruz@gmail.com` with `email_verified == true`) acts as the bootstrapped root admin.
-6. **Temporal & Structural Integrity**: All `createdAt` / `appliedAt` and `updatedAt` timestamps must match `request.time`. Creation timestamps and `ownerUid` fields are immutable on updates. All document IDs match `^[a-zA-Z0-9_-]+$` (`<= 128` chars) and all strings/arrays enforce strict upper bounds.
+## 1. Data Invariants & Role Separation
+1. **Exclusive Site Administrator**: Only `joaquimcdacruz@gmail.com` with `request.auth.token.email_verified == true` satisfies `isSiteAdmin()`. Only `isSiteAdmin()` can access `/admins`, list all candidates/resumes/employers/applications, verify or delete companies, and send global/broadcast notifications.
+2. **Verified Email Gate**: Every non-public read (`candidates`, `resumes`, `applications`, `employers`, `employerUsers`, `employerResumeControls`, `notifications`) and every write operation across all collections requires `request.auth.token.email_verified == true` (`isVerifiedUser()`).
+3. **Strict Mutual Exclusion Between Companies and Candidates**:
+   - Registered companies (`isEmployerAccount()` via `/employerUsers/{uid}`) cannot create or read `/candidates` or `/resumes`, cannot submit job applications as a candidate, and cannot delete `/employers` or `/publicCompanies`.
+   - Registered candidates (`isCandidateAccount()` via `/candidates/{uid}`) cannot register `/employers` or `/employerUsers`, cannot create/edit/delete `/jobs`, and cannot create `/resumes` without an existing `/candidates/{uid}` profile.
+4. **Private Resumes & Scoped Candidate PII**:
+   - `candidates/{candidateId}` can only be read or mutated by `request.auth.uid == candidateId` (non-company) or `isSiteAdmin()`.
+   - `resumes/{resumeId}` can only be read (`get`/`list`), created, updated, or deleted by the candidate whose `ownerUid == request.auth.uid` (or `isSiteAdmin()`). Companies cannot list or query `/resumes`.
+5. **Referential & State Integrity on Applications**:
+   - Candidate `applications/{applicationId}` creation requires an active job (`/jobs/{jobId}` with `status == 'Ativa'`), a real owned resume (`/resumes/{resumeId}` with `ownerUid == request.auth.uid`), `status == 'Recebido'`, and `recruiterNote == ''`.
+   - Companies can only read/update applications where `jobOwnerUid == request.auth.uid`, and can only create linked applications from an existing `sourceApplicationId` already owned by that company (`jobOwnerUid == request.auth.uid`).
+6. **Company Isolation on Jobs, Kanban Controls & Notifications**:
+   - Companies can only create/edit/delete `/jobs` where `createdByUid == request.auth.uid`, cannot self-verify (`companyVerified`), cannot tamper with `applicantsCount`/`viewsCount`, and must preserve `featured == (planTier != 'Gratuito')`.
+   - `employerResumeControls/{controlId}` can only be created/updated by the owning company (`employerOwnerUid == request.auth.uid`) for a valid application submitted to that company (`jobOwnerUid == request.auth.uid`) and an owned `linkedJobId`.
+   - Company-initiated `notifications` (`application_status`, `resume_stage`, `resume_invited`) must reference an existing `relatedApplicationId` owned by that company (`jobOwnerUid == request.auth.uid`) and targeting the applicant (`ownerUid == recipientUid`).
 
-## 2. The "Dirty Dozen" Adversarial Payloads (Must All Return PERMISSION_DENIED)
-1. **Shadow Field Injection on Resume Create**: Including `"isAdmin": true` or `"ghostField": "x"` in `resumes/{resumeId}` -> rejected by `keys().hasOnly(...)`.
-2. **Email Spoofing Admin Bypass**: Authenticating with `email: "joaquimcdacruz@gmail.com"` and `email_verified: false` to read `resumes` or write `jobs` -> rejected by `email_verified == true`.
-3. **PII Blanket Scrape on Candidates**: Authenticated User B attempting `getDocs(collection(db, 'candidates'))` or `getDoc(doc(db, 'candidates', userA.uid))` -> rejected by owner-scoped `get` and admin-only `list`.
-4. **Cross-Tenant Resume Hijack**: Authenticated User B querying `getDocs(collection(db, 'resumes'))` without `where('ownerUid', '==', userB.uid)` -> rejected by `resource.data.ownerUid == request.auth.uid`.
-5. **Candidate Self-Promotion in `/admins/{uid}`**: Authenticated candidate attempting `setDoc(doc(db, 'admins', uid), ...)` -> rejected by `isAdmin()`.
-6. **Fake Identity Spoofing on Resume Create**: User B creating `resumes/{id}` with `ownerUid: userA.uid` -> rejected by `incoming().ownerUid == request.auth.uid`.
-7. **Orphaned or Inactive Job Application**: Candidate creating `applications/{id}` with `jobId: "nonexistent-job"` or pointing to a `Pausada`/`Encerrada` job -> rejected by `exists(...) && get(...).data.status == 'Ativa'`.
-8. **Application Status Tampering**: Candidate creating or updating their own application with `status: "Selecionado"` or `recruiterNote: "Aprovado"` -> rejected by create invariant (`status == 'Recebido'`) and admin-only `update`.
-9. **Path Variable ID Poisoning**: Attempting `setDoc(doc(db, 'resumes', 'a'.repeat(300)), ...)` or ID containing `$` / spaces -> rejected by `isValidId(resumeId)`.
-10. **Denial-of-Wallet Oversized String**: Sending `summary` with `10,000` characters or `skills` with `100` items -> rejected by `.size() <= 2500` and `skills.size() <= 30`.
-11. **Timestamp Forgery**: Sending `createdAt: Timestamp.fromDate(new Date(0))` instead of `serverTimestamp()` -> rejected by `incoming().createdAt == request.time`.
-12. **Unauthenticated Job Write**: Anonymous/unauthenticated visitor attempting to create or delete `/jobs/{jobId}` -> rejected by `isAdmin()`.
+## 2. Adversarial Payloads ("Dirty Dozen" — Must All Return PERMISSION_DENIED)
+1. **Shadow Field Injection on Resume Create**: Adding unapproved key `isAdmin: true` to `resumes/{resumeId}` -> rejected by `keys().hasOnly(...)`.
+2. **Unverified Email Bypass**: Calling with `email_verified: false` (even with admin email) to read `resumes` or mutate any collection -> rejected by `isVerifiedUser()`.
+3. **Cross-Role Escalation (Candidate -> Employer)**: Candidate account with `/candidates/{uid}` attempting to create `/employers/{empId}` or `/employerUsers/{uid}` -> rejected by `!isCandidateAccount()`.
+4. **Cross-Role Escalation (Company -> Resume/Candidate)**: Company account in `/employerUsers/{uid}` attempting to create `/resumes/{id}` or `/candidates/{uid}` -> rejected by `!isEmployerAccount()`.
+5. **Orphaned Resume Role-Bypass**: Authenticated user without `/candidates/{uid}` attempting `setDoc` on `/resumes/{id}` before escalating to employer -> rejected by `isCandidateAccount()`.
+6. **Cross-Tenant Company Showcase Hijack**: Company A attempting to create/update `publicCompanies/{companyBId}` or set `verified: true` -> rejected by `createdByUid`/`ownerUid` and `isSiteAdmin()` checks.
+7. **Job Metric & Plan Tampering**: Company updating `applicantsCount`, `viewsCount`, `companyVerified: true`, or `featured: true` with `planTier: 'Gratuito'` -> rejected by `affectedKeys().hasOnly(...)` and `featured == (planTier != 'Gratuito')`.
+8. **Application Without Resume or to Inactive Job**: Candidate submitting `applications/{id}` without `resumeId`, with someone else's `resumeId`, or pointing to a `Pausada`/`Encerrada` job -> rejected by `exists()/get()` checks.
+9. **Unauthorized Resume Triage (`employerResumeControls`)**: Company A creating/updating `employerResumeControls` for a candidate who never applied to Company A or linking to Company B's `linkedJobId` -> rejected by `isControlMatchingApplication()` and `isOwnedJob()`.
+10. **Unauthorized Notification Broadcast**: Company or candidate attempting to create `admin_announcement` or notify a candidate who did not apply to their jobs -> rejected by `notifications` `create` rules.
+11. **Oversized Payload / Path Poisoning (Denial-of-Wallet)**: Document ID > 128 chars or with invalid characters, `summary` > 2500 chars, or `skills` > 30 items -> rejected by `isValidId()` and strict size bounds.
+12. **Client Timestamp Forgery**: Sending `createdAt` or `updatedAt` != `serverTimestamp()` -> rejected by `== request.time`.

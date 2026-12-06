@@ -2,7 +2,7 @@
   "entities": {
     "Job": {
       "title": "Job",
-      "description": "Vaga de emprego publicada pelo RH do Iquegami Supermercados.",
+      "description": "Vaga de emprego publicada por empresa cadastrada ou pelo administrador do portal.",
       "type": "object",
       "properties": {
         "id": {
@@ -571,7 +571,7 @@
     },
     "Employer": {
       "title": "Employer",
-      "description": "Unidade/loja do Iquegami Supermercados cadastrada para gestão pelo RH.",
+      "description": "Empresa ou unidade cadastrada para divulgação e gestão de vagas no Portal RH Olímpia.",
       "type": "object",
       "properties": {
         "companyName": {
@@ -618,6 +618,18 @@
         "profilePhotoUrl": {
           "type": "string",
           "maxLength": 260000
+        },
+        "bannerUrl": {
+          "type": "string",
+          "maxLength": 260000
+        },
+        "slug": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "accentColor": {
+          "type": "string",
+          "maxLength": 40
         },
         "stores": {
           "type": "array"
@@ -732,7 +744,7 @@
     },
     "AdminUser": {
       "title": "AdminUser",
-      "description": "Membro autorizado da equipe de RH com acesso administrativo.",
+      "description": "Registro exclusivo do administrador geral do portal (joaquimcdacruz@gmail.com).",
       "type": "object",
       "properties": {
         "uid": {
@@ -924,6 +936,18 @@
         "profilePhotoUrl": {
           "type": "string",
           "maxLength": 260000
+        },
+        "bannerUrl": {
+          "type": "string",
+          "maxLength": 260000
+        },
+        "slug": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "accentColor": {
+          "type": "string",
+          "maxLength": 40
         },
         "stores": {
           "type": "array"

@@ -29,7 +29,7 @@ service cloud.firestore {
     }
 
     function isOwner(uid) {
-      return isSignedIn() && request.auth.uid == uid;
+      return isVerifiedUser() && request.auth.uid == uid;
     }
 
     // Exclusive site administrator: ONLY joaquimcdacruz@gmail.com (verified email)
@@ -43,12 +43,12 @@ service cloud.firestore {
 
     // Independent registered company account (strictly isolated to its own documents)
     function isEmployerAccount() {
-      return isSignedIn() && exists(/databases/$(database)/documents/employerUsers/$(request.auth.uid));
+      return isVerifiedUser() && exists(/databases/$(database)/documents/employerUsers/$(request.auth.uid));
     }
 
     // Registered candidate account (cannot create companies or publish jobs)
     function isCandidateAccount() {
-      return isSignedIn() && exists(/databases/$(database)/documents/candidates/$(request.auth.uid));
+      return isVerifiedUser() && exists(/databases/$(database)/documents/candidates/$(request.auth.uid));
     }
 
     function isStringBounded(val, minLen, maxLen) {
@@ -69,6 +69,27 @@ service cloud.firestore {
 
     function isMapListBounded(val, maxItems) {
       return val is list && val.size() <= maxItems && (val.size() == 0 || val[0] is map);
+    }
+
+    function isOwnedJob(jobId, uid) {
+      return isValidId(jobId)
+        && exists(/databases/$(database)/documents/jobs/$(jobId))
+        && get(/databases/$(database)/documents/jobs/$(jobId)).data.createdByUid == uid;
+    }
+
+    function isControlMatchingApplication(appId, resumeId, uid) {
+      return isValidId(appId)
+        && exists(/databases/$(database)/documents/applications/$(appId))
+        && get(/databases/$(database)/documents/applications/$(appId)).data.jobOwnerUid == uid
+        && (
+          (
+            'resumeId' in get(/databases/$(database)/documents/applications/$(appId)).data
+            && get(/databases/$(database)/documents/applications/$(appId)).data.resumeId == resumeId
+          )
+          || resumeId == ('cand-' + get(/databases/$(database)/documents/applications/$(appId)).data.ownerUid)
+          || resumeId == ('app-' + appId)
+          || resumeId == get(/databases/$(database)/documents/applications/$(appId)).data.ownerUid
+        );
     }
 
     // --- Validation Blueprints ---
@@ -533,7 +554,7 @@ service cloud.firestore {
     match /employerUsers/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isSiteAdmin());
       allow list: if isSiteAdmin();
-      allow create: if isSignedIn()
+      allow create: if isVerifiedUser()
         && isValidId(userId)
         && (isSiteAdmin() || !isCandidateAccount())
         && (isOwner(userId) || isSiteAdmin())
@@ -548,7 +569,7 @@ service cloud.firestore {
         )
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
-      allow update: if isSignedIn()
+      allow update: if isVerifiedUser()
         && isValidId(userId)
         && (isSiteAdmin() || !isCandidateAccount())
         && (isOwner(userId) || isSiteAdmin())
@@ -573,20 +594,28 @@ service cloud.firestore {
       allow delete: if isSiteAdmin() && isValidId(userId);
     }
 
-    // Public company showcase (read-only for candidates/visitors; restricted write for verified company owner; verification exclusive to site admin)
+    // Public company showcase (read-only for candidates/visitors; restricted write for verified company owner; verification/deletion exclusive to site admin)
     match /publicCompanies/{companyId} {
       allow get: if isValidId(companyId);
       allow list: if true;
-      allow create: if isSignedIn()
+      allow create: if isVerifiedUser()
         && isValidId(companyId)
-        && (isSiteAdmin() || (isEmployerAccount() && !isCandidateAccount()))
+        && (
+          isSiteAdmin()
+          || (
+            isEmployerAccount()
+            && !isCandidateAccount()
+            && exists(/databases/$(database)/documents/employers/$(companyId))
+            && get(/databases/$(database)/documents/employers/$(companyId)).data.createdByUid == request.auth.uid
+          )
+        )
         && isValidPublicCompany(incoming())
         && incoming().id == companyId
         && (incoming().ownerUid == request.auth.uid || isSiteAdmin())
         && (incoming().verified == false || isSiteAdmin())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
-      allow update: if isSignedIn()
+      allow update: if isVerifiedUser()
         && isValidId(companyId)
         && incoming().updatedAt == request.time
         && (!('id' in existing()) || incoming().id == existing().id)
@@ -615,26 +644,23 @@ service cloud.firestore {
             && (!('verified' in incoming()) || incoming().verified is bool)
           )
         );
-      allow delete: if isValidId(companyId) && (
-        isSiteAdmin()
-        || (isSignedIn() && isEmployerAccount() && !isCandidateAccount() && resource != null && existing().ownerUid == request.auth.uid)
-      );
+      allow delete: if isSiteAdmin() && isValidId(companyId);
     }
 
     // Job postings (public active read; restricted CRUD to owner company; full control to site admin)
     match /jobs/{jobId} {
       allow get: if isValidId(jobId) && (
-        (resource == null && isSignedIn())
+        (resource == null && isVerifiedUser())
         || (resource != null && (
           resource.data.status == 'Ativa'
-          || (isSignedIn() && resource.data.createdByUid == request.auth.uid)
+          || (isVerifiedUser() && resource.data.createdByUid == request.auth.uid)
           || isSiteAdmin()
         ))
       );
       allow list: if resource.data.status == 'Ativa'
-        || (isSignedIn() && resource.data.createdByUid == request.auth.uid)
+        || (isVerifiedUser() && resource.data.createdByUid == request.auth.uid)
         || isSiteAdmin();
-      allow create: if (isSiteAdmin() || isEmployerAccount())
+      allow create: if (isSiteAdmin() || (isEmployerAccount() && !isCandidateAccount()))
         && isValidId(jobId)
         && isValidJob(incoming())
         && incoming().id == jobId
@@ -642,6 +668,9 @@ service cloud.firestore {
           isSiteAdmin()
           || (
             incoming().createdByUid == request.auth.uid
+            && incoming().featured == (incoming().planTier != 'Gratuito')
+            && incoming().applicantsCount == 0
+            && incoming().viewsCount <= 1
             && (
               !('employerId' in incoming())
               || (
@@ -661,7 +690,7 @@ service cloud.firestore {
         )
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
-      allow update: if isSignedIn()
+      allow update: if isVerifiedUser()
         && isValidId(jobId)
         && incoming().updatedAt == request.time
         && (!('id' in existing()) || incoming().id == existing().id)
@@ -671,6 +700,7 @@ service cloud.firestore {
         && (
           (
             isEmployerAccount()
+            && !isCandidateAccount()
             && existing().createdByUid == request.auth.uid
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'title', 'company', 'companySector',
@@ -678,9 +708,13 @@ service cloud.firestore {
               'neighborhood', 'category', 'contractType', 'modality', 'schedule',
               'salaryMin', 'salaryMax', 'salaryDisplay', 'benefits', 'description',
               'requirements', 'responsibilities', 'screeningQuestions', 'status', 'featured', 'planTier',
-              'applicantsCount', 'viewsCount', 'expiresAt', 'updatedAt'
+              'expiresAt', 'updatedAt'
             ])
             && isValidJobMutableFields(incoming())
+            && (
+              (!('featured' in incoming().diff(existing()).affectedKeys()) && !('planTier' in incoming().diff(existing()).affectedKeys()))
+              || incoming().featured == (incoming().planTier != 'Gratuito')
+            )
           )
           || (
             isSiteAdmin()
@@ -697,15 +731,15 @@ service cloud.firestore {
         );
       allow delete: if isValidId(jobId) && (
         isSiteAdmin()
-        || (isSignedIn() && isEmployerAccount() && resource != null && existing().createdByUid == request.auth.uid)
+        || (isEmployerAccount() && !isCandidateAccount() && resource != null && existing().createdByUid == request.auth.uid)
       );
     }
 
     // Candidate private account profiles (ONLY own non-company candidate or exclusive site admin — NO access/creation for companies)
     match /candidates/{candidateId} {
       allow get: if isValidId(candidateId) && (isOwner(candidateId) || isSiteAdmin());
-      allow list: if (isSignedIn() && resource.data.ownerUid == request.auth.uid) || isSiteAdmin();
-      allow create: if isSignedIn()
+      allow list: if (isVerifiedUser() && resource.data.ownerUid == request.auth.uid) || isSiteAdmin();
+      allow create: if isVerifiedUser()
         && isValidId(candidateId)
         && (isSiteAdmin() || !isEmployerAccount())
         && (isOwner(candidateId) || isSiteAdmin())
@@ -713,7 +747,7 @@ service cloud.firestore {
         && incoming().ownerUid == candidateId
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
-      allow update: if isSignedIn()
+      allow update: if isVerifiedUser()
         && isValidId(candidateId)
         && (isSiteAdmin() || !isEmployerAccount())
         && incoming().updatedAt == request.time
@@ -771,21 +805,21 @@ service cloud.firestore {
 
     // Resumes (STRICTLY private to the owner candidate + exclusive site admin; companies CANNOT create/edit/browse resumes)
     match /resumes/{resumeId} {
-      allow get: if isSignedIn() && isValidId(resumeId) && (
+      allow get: if isVerifiedUser() && isValidId(resumeId) && (
         isSiteAdmin()
         || (resource != null && resource.data.ownerUid == request.auth.uid)
       );
-      allow list: if isSiteAdmin() || (isSignedIn() && resource.data.ownerUid == request.auth.uid);
-      allow create: if isSignedIn()
+      allow list: if isSiteAdmin() || (isVerifiedUser() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isVerifiedUser()
         && isValidId(resumeId)
-        && (isSiteAdmin() || !isEmployerAccount())
+        && (isSiteAdmin() || (isCandidateAccount() && !isEmployerAccount()))
         && isValidResume(incoming())
         && (incoming().ownerUid == request.auth.uid || isSiteAdmin())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
-      allow update: if isSignedIn()
+      allow update: if isVerifiedUser()
         && isValidId(resumeId)
-        && (isSiteAdmin() || !isEmployerAccount())
+        && (isSiteAdmin() || (isCandidateAccount() && !isEmployerAccount()))
         && incoming().updatedAt == request.time
         && (!('ownerUid' in existing()) || incoming().ownerUid == existing().ownerUid)
         && (!('candidateId' in existing()) || incoming().candidateId == existing().candidateId)
@@ -812,7 +846,7 @@ service cloud.firestore {
       allow delete: if isValidId(resumeId) && (
         isSiteAdmin()
         || (
-          isSignedIn() && !isEmployerAccount() && resource != null && (
+          isVerifiedUser() && !isEmployerAccount() && resource != null && (
             ('ownerUid' in existing() && existing().ownerUid == request.auth.uid)
             || (!('ownerUid' in existing()) && 'candidateId' in existing() && existing().candidateId == request.auth.uid)
           )
@@ -820,9 +854,9 @@ service cloud.firestore {
       );
     }
 
-    // Job Applications (Candidate: create/read/delete own; Company: read/update ONLY submissions sent to own jobs; Site Admin: full control)
+    // Job Applications (Candidate: create with valid resume/read/delete own; Company: read/update ONLY submissions sent to own jobs; Site Admin: full control)
     match /applications/{applicationId} {
-      allow get: if isSignedIn() && isValidId(applicationId) && (
+      allow get: if isVerifiedUser() && isValidId(applicationId) && (
         (resource == null && (
           (applicationId.size() > request.auth.uid.size() + 1 && applicationId[0:request.auth.uid.size() + 1] == request.auth.uid + '_')
           || isSiteAdmin()
@@ -834,12 +868,12 @@ service cloud.firestore {
         ))
       );
       allow list: if (
-        isSignedIn() && (
+        isVerifiedUser() && (
           resource.data.ownerUid == request.auth.uid
           || ('jobOwnerUid' in resource.data && resource.data.jobOwnerUid == request.auth.uid)
         )
       ) || isSiteAdmin();
-      allow create: if isSignedIn()
+      allow create: if isVerifiedUser()
         && isValidId(applicationId)
         && isValidApplication(incoming())
         && incoming().appliedAt == request.time
@@ -860,13 +894,18 @@ service cloud.firestore {
         )
         && (
           (
-            !isEmployerAccount()
+            isCandidateAccount()
+            && !isEmployerAccount()
             && incoming().ownerUid == request.auth.uid
+            && 'resumeId' in incoming()
+            && exists(/databases/$(database)/documents/resumes/$(incoming().resumeId))
+            && get(/databases/$(database)/documents/resumes/$(incoming().resumeId)).data.ownerUid == request.auth.uid
             && incoming().status == 'Recebido'
             && incoming().recruiterNote == ''
           )
           || (
             isEmployerAccount()
+            && !isCandidateAccount()
             && get(/databases/$(database)/documents/jobs/$(incoming().jobId)).data.createdByUid == request.auth.uid
             && 'sourceApplicationId' in incoming()
             && exists(/databases/$(database)/documents/applications/$(incoming().sourceApplicationId))
@@ -875,14 +914,14 @@ service cloud.firestore {
           )
           || isSiteAdmin()
         );
-      allow update: if isSignedIn()
+      allow update: if isVerifiedUser()
         && isValidId(applicationId)
         && (!('ownerUid' in existing()) || incoming().ownerUid == existing().ownerUid)
         && (!('jobId' in existing()) || incoming().jobId == existing().jobId)
         && (!('appliedAt' in existing()) || incoming().appliedAt == existing().appliedAt)
         && incoming().updatedAt == request.time
         && (
-          (isEmployerAccount() && 'jobOwnerUid' in existing() && existing().jobOwnerUid == request.auth.uid)
+          (isEmployerAccount() && !isCandidateAccount() && 'jobOwnerUid' in existing() && existing().jobOwnerUid == request.auth.uid)
           || isSiteAdmin()
         )
         && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'recruiterNote', 'interviewDetails', 'updatedAt'])
@@ -891,26 +930,26 @@ service cloud.firestore {
         && (!('interviewDetails' in incoming()) || incoming().interviewDetails == null || (incoming().interviewDetails is map && incoming().interviewDetails.size() <= 8));
       allow delete: if isValidId(applicationId) && (
         isSiteAdmin()
-        || (isSignedIn() && resource != null && existing().ownerUid == request.auth.uid)
+        || (isVerifiedUser() && !isEmployerAccount() && resource != null && existing().ownerUid == request.auth.uid)
       );
     }
 
-    // Registered employers (restricted strictly to creator UID; candidates CANNOT create employers; global management exclusive to site admin)
+    // Registered employers (restricted strictly to creator UID; candidates CANNOT create employers; deletion/global management exclusive to site admin)
     match /employers/{employerId} {
       allow get: if isValidId(employerId) && (
         isSiteAdmin()
-        || (isSignedIn() && resource != null && resource.data.createdByUid == request.auth.uid)
+        || (isVerifiedUser() && resource != null && resource.data.createdByUid == request.auth.uid)
       );
-      allow list: if isSiteAdmin() || (isSignedIn() && resource.data.createdByUid == request.auth.uid);
-      allow create: if isSignedIn()
+      allow list: if isSiteAdmin() || (isVerifiedUser() && resource.data.createdByUid == request.auth.uid);
+      allow create: if isVerifiedUser()
         && isValidId(employerId)
-        && (isSiteAdmin() || !isCandidateAccount())
+        && (isSiteAdmin() || (!isCandidateAccount() && !isEmployerAccount()))
         && isValidEmployer(incoming())
         && incoming().createdByUid == request.auth.uid
         && (incoming().verified == false || isSiteAdmin())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
-      allow update: if isSignedIn()
+      allow update: if isVerifiedUser()
         && isValidId(employerId)
         && (!('createdByUid' in existing()) || incoming().createdByUid == existing().createdByUid)
         && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
@@ -918,6 +957,7 @@ service cloud.firestore {
         && (
           (
             isEmployerAccount()
+            && !isCandidateAccount()
             && existing().createdByUid == request.auth.uid
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'companyName', 'cnpj', 'sector', 'city', 'neighborhood',
@@ -939,20 +979,17 @@ service cloud.firestore {
             && (!('verified' in incoming()) || incoming().verified is bool)
           )
         );
-      allow delete: if isValidId(employerId) && (
-        isSiteAdmin()
-        || (isSignedIn() && isEmployerAccount() && resource != null && existing().createdByUid == request.auth.uid)
-      );
+      allow delete: if isSiteAdmin() && isValidId(employerId);
     }
 
     // Company private Kanban triage / notes ONLY for resumes submitted to that company (isolated per company owner; full control for site admin)
     match /employerResumeControls/{controlId} {
-      allow get: if isSignedIn() && isValidId(controlId) && (
+      allow get: if isVerifiedUser() && isValidId(controlId) && (
         (resource == null && (isEmployerAccount() || isSiteAdmin()))
         || (resource != null && (resource.data.employerOwnerUid == request.auth.uid || isSiteAdmin()))
       );
-      allow list: if isSiteAdmin() || (isSignedIn() && resource.data.employerOwnerUid == request.auth.uid);
-      allow create: if (isSiteAdmin() || isEmployerAccount())
+      allow list: if isSiteAdmin() || (isVerifiedUser() && resource.data.employerOwnerUid == request.auth.uid);
+      allow create: if (isSiteAdmin() || (isEmployerAccount() && !isCandidateAccount()))
         && isValidId(controlId)
         && isValidEmployerResumeControl(incoming())
         && incoming().updatedByUid == request.auth.uid
@@ -968,11 +1005,15 @@ service cloud.firestore {
           isSiteAdmin()
           || (
             'applicationId' in incoming()
-            && exists(/databases/$(database)/documents/applications/$(incoming().applicationId))
-            && get(/databases/$(database)/documents/applications/$(incoming().applicationId)).data.jobOwnerUid == request.auth.uid
+            && isControlMatchingApplication(incoming().applicationId, incoming().resumeId, request.auth.uid)
           )
+        )
+        && (
+          !('linkedJobId' in incoming())
+          || isSiteAdmin()
+          || isOwnedJob(incoming().linkedJobId, request.auth.uid)
         );
-      allow update: if isSignedIn()
+      allow update: if isVerifiedUser()
         && isValidId(controlId)
         && (!('employerId' in existing()) || incoming().employerId == existing().employerId)
         && (!('employerOwnerUid' in existing()) || incoming().employerOwnerUid == existing().employerOwnerUid)
@@ -981,7 +1022,7 @@ service cloud.firestore {
         && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
         && incoming().updatedAt == request.time
         && incoming().updatedByUid == request.auth.uid
-        && ((isEmployerAccount() && existing().employerOwnerUid == request.auth.uid) || isSiteAdmin())
+        && ((isEmployerAccount() && !isCandidateAccount() && existing().employerOwnerUid == request.auth.uid) || isSiteAdmin())
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'stage', 'note', 'favorite', 'linkedJobId', 'updatedByUid', 'updatedAt'
         ])
@@ -995,25 +1036,30 @@ service cloud.firestore {
         ])
         && (!('note' in incoming()) || isStringBounded(incoming().note, 0, 1500))
         && (!('favorite' in incoming()) || incoming().favorite is bool)
-        && (!('linkedJobId' in incoming()) || isValidId(incoming().linkedJobId));
+        && (!('linkedJobId' in incoming()) || isValidId(incoming().linkedJobId))
+        && (
+          !('linkedJobId' in incoming().diff(existing()).affectedKeys())
+          || isSiteAdmin()
+          || isOwnedJob(incoming().linkedJobId, request.auth.uid)
+        );
       allow delete: if isValidId(controlId) && (
         isSiteAdmin()
-        || (isSignedIn() && resource != null && existing().employerOwnerUid == request.auth.uid)
+        || (isVerifiedUser() && isEmployerAccount() && !isCandidateAccount() && resource != null && existing().employerOwnerUid == request.auth.uid)
       );
     }
 
     // Real-time notifications (recipient read/delete; scoped creation; full control for site admin)
     match /notifications/{notificationId} {
-      allow get: if isSignedIn() && isValidId(notificationId) && (
+      allow get: if isVerifiedUser() && isValidId(notificationId) && (
         (resource != null && resource.data.recipientUid == request.auth.uid)
         || isSiteAdmin()
       );
-      allow list: if isSiteAdmin() || (isSignedIn() && resource.data.recipientUid == request.auth.uid);
+      allow list: if isSiteAdmin() || (isVerifiedUser() && resource.data.recipientUid == request.auth.uid);
       // Notification creation rules:
       // 1. Exclusive site admin (joaquimcdacruz@gmail.com) can notify any company ('rh') or any candidate ('candidate').
       // 2. Registered companies can notify ONLY candidates who applied to their own jobs (verified via relatedApplicationId).
-      // 3. Candidates can only create self-receipts or application alerts linked to their own application.
-      allow create: if isSignedIn()
+      // 3. Candidates can only trigger application alerts linked to their own genuine application.
+      allow create: if isVerifiedUser()
         && isValidId(notificationId)
         && isValidNotification(incoming())
         && incoming().id == notificationId
@@ -1025,6 +1071,7 @@ service cloud.firestore {
           isSiteAdmin()
           || (
             isEmployerAccount()
+            && !isCandidateAccount()
             && incoming().recipientRole == 'candidate'
             && incoming().eventType in ['application_status', 'resume_stage', 'resume_invited']
             && 'relatedApplicationId' in incoming()
@@ -1058,9 +1105,13 @@ service cloud.firestore {
             incoming().recipientRole == 'candidate'
             && incoming().recipientUid == request.auth.uid
             && incoming().eventType == 'application_created'
+            && 'relatedApplicationId' in incoming()
+            && isValidId(incoming().relatedApplicationId)
+            && exists(/databases/$(database)/documents/applications/$(incoming().relatedApplicationId))
+            && get(/databases/$(database)/documents/applications/$(incoming().relatedApplicationId)).data.ownerUid == request.auth.uid
           )
         );
-      allow update: if isSignedIn()
+      allow update: if isVerifiedUser()
         && isValidId(notificationId)
         && (!('id' in existing()) || incoming().id == existing().id)
         && (!('actorUid' in existing()) || incoming().actorUid == existing().actorUid)
@@ -1088,7 +1139,7 @@ service cloud.firestore {
         );
       allow delete: if isValidId(notificationId) && (
         isSiteAdmin()
-        || (isSignedIn() && resource != null && existing().recipientUid == request.auth.uid)
+        || (isVerifiedUser() && resource != null && existing().recipientUid == request.auth.uid)
       );
     }
   }
