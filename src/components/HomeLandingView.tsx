@@ -90,10 +90,10 @@ export function HomeLandingView({
                 <button
                   type="button"
                   onClick={() => onNavigate('curriculos')}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 min-h-[48px] text-sm font-bold bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-xl transition-all cursor-pointer shadow-md backdrop-blur-xs"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 min-h-[48px] text-sm font-bold bg-red-600 hover:bg-red-700 text-white rounded-xl transition-all shadow-lg cursor-pointer"
                 >
                   <Users className="w-4 h-4" />
-                  <span>Cadastrar Meu Currículo</span>
+                  <span>Cadastrar Currículo</span>
                 </button>
               )}
               {isCompanyOnly && (
