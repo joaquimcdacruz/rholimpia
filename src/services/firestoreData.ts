@@ -515,9 +515,10 @@ export async function checkUserPortalRole(user: User | null): Promise<PortalUser
   if (!user) return { isSiteAdmin: false, isEmployer: false, isCandidate: false };
   const emailNorm = user.email?.trim().toLowerCase() ?? '';
   const isRootAdmin = Boolean(user.emailVerified && ROOT_ADMIN_EMAILS.includes(emailNorm));
+  const isExplicitCompany = ['joaquimcdacruz@gmail.com', 'naturalisofc@gmail.com'].includes(emailNorm);
 
   const isSiteAdmin = isRootAdmin;
-  let isEmployer = false;
+  let isEmployer = isExplicitCompany;
   let isCandidate = false;
 
   if (isRootAdmin) {
