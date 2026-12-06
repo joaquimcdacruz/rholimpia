@@ -45,6 +45,22 @@ import type {
 export const ROOT_ADMIN_EMAILS = ['joaquimcdacruz@gmail.com'];
 export const ROOT_ADMIN_EMAIL = 'joaquimcdacruz@gmail.com';
 
+export const EXPLICIT_CANDIDATE_EMAILS = [
+  'andreiagalleni10@gmail.com',
+  'fdemoraes1972@gmail.com',
+  'phernandynhasilva2@gmail.com',
+  'franpereira3222@gmail.com',
+  'pedefrutanopote@gmail.com',
+  'kc345558@gmail.com',
+  'maiconpanossi239@gmail.com',
+  'sirlenebatistacarvalho@gmail.com',
+];
+
+export const EXPLICIT_COMPANY_EMAILS = [
+  'joaquimcarlosdacruz@gmail.com',
+  'naturalisofc@gmail.com',
+];
+
 export interface PortalUserRole {
   isSiteAdmin: boolean;
   isEmployer: boolean;
@@ -515,11 +531,16 @@ export async function checkUserPortalRole(user: User | null): Promise<PortalUser
   if (!user) return { isSiteAdmin: false, isEmployer: false, isCandidate: false };
   const emailNorm = user.email?.trim().toLowerCase() ?? '';
   const isRootAdmin = Boolean(user.emailVerified && ROOT_ADMIN_EMAILS.includes(emailNorm));
-  const isExplicitCompany = ['joaquimcdacruz@gmail.com', 'naturalisofc@gmail.com'].includes(emailNorm);
+  const isExplicitCompany = EXPLICIT_COMPANY_EMAILS.includes(emailNorm);
+  const isExplicitCandidate = EXPLICIT_CANDIDATE_EMAILS.includes(emailNorm);
 
   const isSiteAdmin = isRootAdmin;
   let isEmployer = isExplicitCompany;
-  let isCandidate = false;
+  let isCandidate = isExplicitCandidate;
+
+  if (isExplicitCandidate) {
+    return { isSiteAdmin: false, isEmployer: false, isCandidate: true };
+  }
 
   if (isRootAdmin) {
     try {
