@@ -483,7 +483,8 @@ service cloud.firestore {
           'resume_updated',
           'job_created',
           'job_status',
-          'system_test'
+          'system_test',
+          'admin_announcement'
         ]
         && isStringBounded(data.title, 2, 160)
         && isStringBounded(data.message, 2, 1500)
@@ -994,6 +995,10 @@ service cloud.firestore {
         || isSiteAdmin()
       );
       allow list: if isSiteAdmin() || (isSignedIn() && resource.data.recipientUid == request.auth.uid);
+      // Notification creation rules:
+      // 1. Exclusive site admin (joaquimcdacruz@gmail.com) can notify any company ('rh') or any candidate ('candidate').
+      // 2. Registered companies can notify ONLY candidates who applied to their own jobs (verified via relatedApplicationId).
+      // 3. Candidates can only create self-receipts or application alerts linked to their own application.
       allow create: if isSignedIn()
         && isValidId(notificationId)
         && isValidNotification(incoming())
@@ -1003,28 +1008,43 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && (
-          (
+          isSiteAdmin()
+          || (
+            isEmployerAccount()
+            && incoming().recipientRole == 'candidate'
+            && incoming().eventType in ['application_status', 'resume_stage', 'resume_invited']
+            && 'relatedApplicationId' in incoming()
+            && isValidId(incoming().relatedApplicationId)
+            && exists(/databases/$(database)/documents/applications/$(incoming().relatedApplicationId))
+            && get(/databases/$(database)/documents/applications/$(incoming().relatedApplicationId)).data.jobOwnerUid == request.auth.uid
+            && get(/databases/$(database)/documents/applications/$(incoming().relatedApplicationId)).data.ownerUid == incoming().recipientUid
+            && (
+              !('relatedJobId' in incoming())
+              || (
+                isValidId(incoming().relatedJobId)
+                && get(/databases/$(database)/documents/applications/$(incoming().relatedApplicationId)).data.jobId == incoming().relatedJobId
+              )
+            )
+          )
+          || (
             incoming().recipientRole == 'rh'
             && incoming().recipientEmail == ''
             && incoming().recipientPhone == ''
-            && incoming().eventType in ['application_created', 'resume_updated']
+            && incoming().eventType == 'application_created'
+            && 'relatedApplicationId' in incoming()
+            && isValidId(incoming().relatedApplicationId)
+            && exists(/databases/$(database)/documents/applications/$(incoming().relatedApplicationId))
+            && get(/databases/$(database)/documents/applications/$(incoming().relatedApplicationId)).data.ownerUid == request.auth.uid
+            && get(/databases/$(database)/documents/applications/$(incoming().relatedApplicationId)).data.jobOwnerUid == incoming().recipientUid
             && 'relatedJobId' in incoming()
-            && exists(/databases/$(database)/documents/jobs/$(incoming().relatedJobId))
-            && incoming().recipientUid == get(/databases/$(database)/documents/jobs/$(incoming().relatedJobId)).data.createdByUid
+            && isValidId(incoming().relatedJobId)
+            && get(/databases/$(database)/documents/applications/$(incoming().relatedApplicationId)).data.jobId == incoming().relatedJobId
           )
           || (
             incoming().recipientRole == 'candidate'
             && incoming().recipientUid == request.auth.uid
             && incoming().eventType == 'application_created'
           )
-          || (
-            isEmployerAccount()
-            && (
-              (incoming().recipientRole == 'candidate' && incoming().eventType in ['application_status', 'resume_stage', 'resume_invited'])
-              || (incoming().recipientUid == request.auth.uid && incoming().eventType == 'system_test')
-            )
-          )
-          || isSiteAdmin()
         );
       allow update: if isSignedIn()
         && isValidId(notificationId)

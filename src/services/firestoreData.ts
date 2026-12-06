@@ -1738,6 +1738,111 @@ export async function deleteNotificationDoc(notificationId: string): Promise<voi
   }
 }
 
+export interface AdminNotificationRecipient {
+  uid: string;
+  role: 'candidate' | 'rh';
+  name: string;
+  phone?: string;
+}
+
+export async function sendAdminNotificationsBatchDoc(
+  adminUid: string,
+  recipients: AdminNotificationRecipient[],
+  payload: {
+    title: string;
+    message: string;
+    eventType?: NotificationEventType;
+  }
+): Promise<{ sentCount: number }> {
+  const uniqueMap = new Map<string, AdminNotificationRecipient>();
+  for (const r of recipients) {
+    const cleanUid = r.uid.trim();
+    if (!/^[a-zA-Z0-9_-]{2,128}$/.test(cleanUid)) continue;
+    const key = `${r.role}__${cleanUid}`;
+    if (!uniqueMap.has(key)) {
+      uniqueMap.set(key, {
+        uid: cleanUid,
+        role: r.role,
+        name: clip(r.name, 120) || (r.role === 'rh' ? 'Empresa' : 'Candidato'),
+        phone: clip(r.phone, 30),
+      });
+    }
+  }
+
+  const list = Array.from(uniqueMap.values());
+  if (list.length === 0) return { sentCount: 0 };
+
+  const cleanTitle = clip(payload.title, 160) || 'Comunicado do Administrador';
+  const cleanMessage = clip(payload.message, 1500) || 'Nova mensagem do Portal RH Olímpia.';
+  const eventType: NotificationEventType = payload.eventType ?? 'admin_announcement';
+  const cleanActorUid = safeId(adminUid);
+
+  try {
+    const chunkSize = 350;
+    for (let i = 0; i < list.length; i += chunkSize) {
+      const chunk = list.slice(i, i + chunkSize);
+      const batch = writeBatch(db);
+      chunk.forEach((recipient, idx) => {
+        const rand = Math.random().toString(36).slice(2, 7);
+        const notificationId = safeId(`ntf-${Date.now()}-${i + idx}-${rand}`);
+        const hasPhone = Boolean(recipient.phone);
+        batch.set(doc(db, 'notifications', notificationId), {
+          id: notificationId,
+          recipientRole: recipient.role,
+          recipientUid: recipient.uid,
+          recipientName: recipient.name,
+          recipientEmail: '',
+          recipientPhone: recipient.phone ?? '',
+          actorUid: cleanActorUid,
+          eventType,
+          title: cleanTitle,
+          message: cleanMessage,
+          read: false,
+          emailStatus: 'desativado' as DeliveryChannelStatus,
+          whatsappStatus: (hasPhone ? 'pendente' : 'desativado') as DeliveryChannelStatus,
+          deliveryDetail: 'Comunicado oficial enviado pelo administrador do portal.',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      });
+      await batch.commit();
+    }
+    return { sentCount: list.length };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'notifications');
+  }
+}
+
+export async function sendCompanyApplicantNotificationDoc(params: {
+  actorUid: string;
+  applicationId: string;
+  jobId: string;
+  candidateUid: string;
+  candidateName: string;
+  candidatePhone: string;
+  title: string;
+  message: string;
+  eventType?: 'application_status' | 'resume_stage' | 'resume_invited';
+  manualWhatsappOpened?: boolean;
+}): Promise<string | null> {
+  return createAndDispatchNotification({
+    actorUid: params.actorUid,
+    recipientRole: 'candidate',
+    recipientUid: params.candidateUid,
+    recipientName: params.candidateName,
+    recipientEmail: '',
+    recipientPhone: params.candidatePhone,
+    eventType: params.eventType ?? 'application_status',
+    title: params.title,
+    message: params.message,
+    relatedJobId: params.jobId,
+    relatedApplicationId: params.applicationId,
+    allowEmail: false,
+    allowWhatsapp: Boolean(clip(params.candidatePhone, 30)),
+    manualWhatsappOpened: params.manualWhatsappOpened,
+  });
+}
+
 export async function sendTestNotificationDoc(
   adminUid: string,
   payload: {

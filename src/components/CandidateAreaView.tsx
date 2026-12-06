@@ -664,6 +664,11 @@ export function CandidateAreaView({
                   >
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
+                        {ntf.eventType === 'admin_announcement' && (
+                          <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200">
+                            Mensagem do Administrador
+                          </span>
+                        )}
                         <h3 className="font-display text-sm font-bold text-slate-900">
                           {ntf.title}
                         </h3>
@@ -671,7 +676,9 @@ export function CandidateAreaView({
                           <span className="text-[11px] font-semibold text-red-700">Nova</span>
                         )}
                       </div>
-                      <p className="text-xs text-slate-700 leading-relaxed">{ntf.message}</p>
+                      <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line">
+                        {ntf.message}
+                      </p>
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] pt-1">
                         <span className="text-slate-500 font-mono">
                           {formatDateTimePtBr(ntf.createdAt)}
@@ -683,7 +690,16 @@ export function CandidateAreaView({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {ntf.eventType === 'admin_announcement' && (
+                        <button
+                          type="button"
+                          onClick={onOpenResumeControl}
+                          className="px-3 py-1.5 text-xs font-semibold bg-red-600 hover:bg-red-700 text-white rounded-lg cursor-pointer"
+                        >
+                          Completar meu currículo →
+                        </button>
+                      )}
                       {!ntf.read && onMarkNotificationRead && (
                         <button
                           type="button"

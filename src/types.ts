@@ -357,7 +357,8 @@ export type NotificationEventType =
   | 'resume_updated'
   | 'job_created'
   | 'job_status'
-  | 'system_test';
+  | 'system_test'
+  | 'admin_announcement';
 
 export type DeliveryChannelStatus = 'enviado' | 'pendente' | 'falha' | 'desativado';
 

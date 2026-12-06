@@ -111,6 +111,23 @@ interface EmployerAreaViewProps {
     title: string;
     message: string;
   }) => Promise<{ ok: boolean; error?: string }>;
+  onSendAdminBroadcast?: (payload: {
+    audience:
+      | 'all_candidates'
+      | 'incomplete_resumes'
+      | 'specific_candidate'
+      | 'all_employers'
+      | 'specific_employer';
+    targetUid?: string;
+    title: string;
+    message: string;
+  }) => Promise<{ ok: boolean; sentCount?: number; error?: string }>;
+  onNotifyApplicant?: (payload: {
+    applicationId: string;
+    title: string;
+    message: string;
+    eventType?: 'application_status' | 'resume_stage' | 'resume_invited';
+  }) => Promise<{ ok: boolean; error?: string }>;
   onSelectEmployer: (employer: EmployerAccount) => void;
   currentUserUid?: string;
   isSiteAdmin?: boolean;
@@ -229,6 +246,8 @@ export function EmployerAreaView({
   onMarkAllNotificationsRead,
   onDeleteNotification,
   onSendTestNotification,
+  onSendAdminBroadcast,
+  onNotifyApplicant,
   currentUserUid,
   isSiteAdmin = false,
   onSelectEmployer,
@@ -259,7 +278,7 @@ export function EmployerAreaView({
   const adminModalDossierPrintRef = useRef<HTMLDivElement | null>(null);
   const [showAuthBox, setShowAuthBox] = useState(false);
   const [adminSection, setAdminSection] = useState<
-    'empresas' | 'candidatos' | 'curriculos' | 'candidaturas'
+    'empresas' | 'candidatos' | 'curriculos' | 'candidaturas' | 'mensagens'
   >('empresas');
   const [adminSearch, setAdminSearch] = useState('');
   const [adminResumeVisFilter, setAdminResumeVisFilter] = useState<
@@ -465,15 +484,31 @@ export function EmployerAreaView({
 
   // Notifications & Manual WhatsApp State
   const [notifScopeFilter, setNotifScopeFilter] = useState<'all' | 'rh' | 'candidate'>('all');
-  const [testTargetRole, setTestTargetRole] = useState<'rh' | 'candidate'>('rh');
-  const [testName, setTestName] = useState('Equipe RH');
-  const [testPhone, setTestPhone] = useState('');
-  const [testTitle, setTestTitle] = useState('Aviso interno no portal');
-  const [testMessage, setTestMessage] = useState(
-    'Novo comunicado registrado no Portal RH Olímpia.'
+  const [broadcastAudience, setBroadcastAudience] = useState<
+    | 'all_candidates'
+    | 'incomplete_resumes'
+    | 'specific_candidate'
+    | 'all_employers'
+    | 'specific_employer'
+  >('all_candidates');
+  const [broadcastTargetUid, setBroadcastTargetUid] = useState('');
+  const [broadcastTitle, setBroadcastTitle] = useState(
+    'Complete seu currículo para ter mais chances de contratação'
   );
-  const [sendingTest, setSendingTest] = useState(false);
-  const [testFeedback, setTestFeedback] = useState<{
+  const [broadcastMessage, setBroadcastMessage] = useState(
+    'Olá! Manter seu currículo completo no Portal RH Olímpia (com experiência, habilidades, escolaridade e telefone atualizado) aumenta muito suas chances de ser chamado para entrevistas pelas empresas da região. Acesse a aba Meu Currículo e complete seus dados agora!'
+  );
+  const [sendingBroadcast, setSendingBroadcast] = useState(false);
+  const [broadcastFeedback, setBroadcastFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  const [notifyAppId, setNotifyAppId] = useState('');
+  const [notifyAppTitle, setNotifyAppTitle] = useState('Atualização sobre sua candidatura');
+  const [notifyAppMessage, setNotifyAppMessage] = useState('');
+  const [sendingApplicantNotify, setSendingApplicantNotify] = useState(false);
+  const [applicantNotifyFeedback, setApplicantNotifyFeedback] = useState<{
     type: 'success' | 'error';
     text: string;
   } | null>(null);
@@ -516,7 +551,6 @@ export function EmployerAreaView({
       setCity(activeEmployer.city || 'Olímpia');
       setNeighborhood(activeEmployer.neighborhood || 'Centro');
       setStoreCity(activeEmployer.city || 'Olímpia');
-      setTestName(`Equipe RH — ${activeEmployer.companyName}`);
       setSelectedJobIdForAts('all');
       setEditingJob(null);
       setManageJobBanner(null);
@@ -577,6 +611,50 @@ export function EmployerAreaView({
     }
     return applications;
   }, [applications, visibleJobs, scopeFilter, isSiteAdmin, activeEmployer, currentUserUid]);
+
+  const adminCandidateStats = useMemo(() => {
+    const resumesByUid = new Map<string, ResumeRecord[]>();
+    for (const r of resumes) {
+      if (!r.candidateId) continue;
+      const list = resumesByUid.get(r.candidateId) ?? [];
+      list.push(r);
+      resumesByUid.set(r.candidateId, list);
+    }
+    const candidateMap = new Map<
+      string,
+      { uid: string; name: string; email: string; resumeCount: number; maxCompleteness: number }
+    >();
+    for (const c of allCandidates) {
+      const candResumes = resumesByUid.get(c.id) ?? [];
+      const maxCompleteness =
+        candResumes.length === 0
+          ? 0
+          : Math.max(...candResumes.map((r) => computeResumeCompleteness(r)));
+      candidateMap.set(c.id, {
+        uid: c.id,
+        name: c.fullName || 'Candidato',
+        email: c.email,
+        resumeCount: candResumes.length,
+        maxCompleteness,
+      });
+    }
+    for (const [uid, list] of resumesByUid.entries()) {
+      if (candidateMap.has(uid)) continue;
+      const maxCompleteness = Math.max(...list.map((r) => computeResumeCompleteness(r)));
+      candidateMap.set(uid, {
+        uid,
+        name: list[0]?.fullName || 'Candidato',
+        email: list[0]?.email || '',
+        resumeCount: list.length,
+        maxCompleteness,
+      });
+    }
+    const list = Array.from(candidateMap.values()).sort((a, b) =>
+      a.name.localeCompare(b.name, 'pt-BR')
+    );
+    const incompleteCount = list.filter((c) => c.maxCompleteness < 80).length;
+    return { list, totalCount: list.length, incompleteCount };
+  }, [allCandidates, resumes]);
 
   const receivedResumesData = useMemo(() => {
     const resumeMap = new Map<string, ResumeRecord>();
@@ -1501,6 +1579,7 @@ export function EmployerAreaView({
     sheetRef: RefObject<HTMLDivElement | null>
   ) => {
     const ctrl = controlsByResumeId.get(resume.id);
+    const primaryApp = receivedResumesData.primaryAppByResumeId.get(resume.id);
     const currentStage: EmployerResumeStage = ctrl?.stage ?? 'Novo';
     const stageMeta = getEmployerStageMeta(currentStage);
     const completeness = computeResumeCompleteness(resume);
@@ -1509,7 +1588,7 @@ export function EmployerAreaView({
     const defaultWhatsappMessage = getWhatsappTemplateText(
       'entrevista',
       resume.fullName,
-      resume.desiredRole || resume.label
+      primaryApp?.jobTitle || resume.desiredRole || resume.label
     );
     const whatsappHref = formatWhatsAppHref(resume.phone, defaultWhatsappMessage);
 
@@ -1632,10 +1711,12 @@ export function EmployerAreaView({
               type="button"
               onClick={() =>
                 openWhatsappModal({
-                  candidateId: resume.candidateId,
+                  candidateId: primaryApp?.ownerUid || resume.candidateId,
                   candidateName: resume.fullName,
                   candidatePhone: resume.phone,
-                  jobTitle: resume.desiredRole || resume.label,
+                  jobTitle: primaryApp?.jobTitle || resume.desiredRole || resume.label,
+                  jobId: primaryApp?.jobId,
+                  applicationId: primaryApp?.id,
                 })
               }
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors whitespace-nowrap cursor-pointer shadow-sm"
@@ -1643,6 +1724,28 @@ export function EmployerAreaView({
               <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Enviar WhatsApp</span>
             </button>
+
+            {primaryApp && onNotifyApplicant && (
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifyAppId(primaryApp.id);
+                  setNotifyAppTitle(
+                    `Atualização — ${primaryApp.jobTitle} (${activeEmployer?.companyName || primaryApp.companyName})`
+                  );
+                  setNotifyAppMessage(
+                    `Olá ${primaryApp.candidateName.split(' ')[0] || primaryApp.candidateName}, recebemos sua candidatura para a vaga de ${primaryApp.jobTitle} e atualizamos seu processo.`
+                  );
+                  setApplicantNotifyFeedback(null);
+                  setDossierModalOpen(false);
+                  setSubTab('notificacoes');
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <Bell className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Notificar</span>
+              </button>
+            )}
 
             <a
               href={`mailto:${resume.email}`}
@@ -3381,7 +3484,7 @@ export function EmployerAreaView({
                                   type="button"
                                   onClick={() =>
                                     openWhatsappModal({
-                                      candidateId: app.ownerUid || "",
+                                      candidateId: app.ownerUid || '',
                                       candidateName: app.candidateName,
                                       candidatePhone: app.candidatePhone,
                                       jobTitle: app.jobTitle,
@@ -3394,6 +3497,26 @@ export function EmployerAreaView({
                                   <MessageCircle className="w-3.5 h-3.5" />
                                   <span>Enviar WhatsApp</span>
                                 </button>
+                                {onNotifyApplicant && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setNotifyAppId(app.id);
+                                      setNotifyAppTitle(
+                                        `Atualização — ${app.jobTitle} (${activeEmployer?.companyName || app.companyName})`
+                                      );
+                                      setNotifyAppMessage(
+                                        `Olá ${app.candidateName.split(' ')[0] || app.candidateName}, recebemos sua candidatura para ${app.jobTitle} e temos novidades no processo seletivo.`
+                                      );
+                                      setApplicantNotifyFeedback(null);
+                                      setSubTab('notificacoes');
+                                    }}
+                                    className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 rounded-md transition-colors cursor-pointer"
+                                  >
+                                    <Bell className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span>Notificar</span>
+                                  </button>
+                                )}
                                 <span className="font-mono text-xs text-slate-500 tabular-nums">
                                   {formatShortDate(app.appliedAt)}
                                 </span>
@@ -3888,139 +4011,368 @@ export function EmployerAreaView({
                 </div>
               </div>
 
-              {/* Register Portal Alert Form */}
-              {onSendTestNotification && (
+              {/* Exclusive Admin Communication vs Company Applicant Notification */}
+              {isSiteAdmin && onSendAdminBroadcast ? (
                 <form
                   onSubmit={async (e) => {
                     e.preventDefault();
-                    setSendingTest(true);
-                    setTestFeedback(null);
-                    const res = await onSendTestNotification({
-                      targetRole: testTargetRole,
-                      recipientName: testName.trim(),
-                      recipientEmail: '',
-                      recipientPhone: testPhone.trim(),
-                      title: testTitle.trim(),
-                      message: testMessage.trim(),
+                    setSendingBroadcast(true);
+                    setBroadcastFeedback(null);
+                    const res = await onSendAdminBroadcast({
+                      audience: broadcastAudience,
+                      targetUid: broadcastTargetUid || undefined,
+                      title: broadcastTitle.trim(),
+                      message: broadcastMessage.trim(),
                     });
-                    setSendingTest(false);
-                    setTestFeedback(
+                    setSendingBroadcast(false);
+                    setBroadcastFeedback(
                       res.ok
                         ? {
                             type: 'success',
-                            text: 'Aviso registrado no portal. Se informou telefone, use o botão WhatsApp abaixo para abrir a conversa.',
+                            text: `Mensagem enviada em tempo real para ${res.sentCount ?? 1} ${
+                              (res.sentCount ?? 1) === 1 ? 'destinatário' : 'destinatários'
+                            }.`,
                           }
                         : {
                             type: 'error',
-                            text: res.error || 'Não foi possível registrar o aviso.',
+                            text: res.error || 'Não foi possível enviar as notificações.',
                           }
                     );
                   }}
                   className="bg-white border border-slate-200 rounded-xl p-6 space-y-4"
                 >
-                  <div>
-                    <h3 className="font-display text-base font-bold text-slate-900">
-                      Registrar Aviso no Portal / Preparar WhatsApp
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Registre um aviso no histórico do portal e gere o link direto para abrir no
-                      WhatsApp.
-                    </p>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200">
+                    <div>
+                      <h3 className="font-display text-base font-bold text-slate-900">
+                        Comunicação Oficial do Administrador
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Apenas <strong>joaquimcdacruz@gmail.com</strong> pode enviar notificações para
+                        todos os candidatos, candidatos com currículo incompleto ou empresas cadastradas.
+                      </p>
+                    </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
-                        Destinatário
-                      </label>
-                      <select
-                        value={isSiteAdmin ? testTargetRole : 'rh'}
-                        disabled={!isSiteAdmin}
-                        onChange={(e) =>
-                          setTestTargetRole(e.target.value as 'rh' | 'candidate')
-                        }
-                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600 disabled:bg-slate-50 disabled:text-slate-600"
-                      >
-                        <option value="rh">Equipe RH</option>
-                        {isSiteAdmin && <option value="candidate">Candidato</option>}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
-                        Nome do contato
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={testName}
-                        onChange={(e) => setTestName(e.target.value)}
-                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
-                        WhatsApp destino
-                      </label>
-                      <input
-                        type="tel"
-                        value={testPhone}
-                        onChange={(e) => setTestPhone(e.target.value)}
-                        placeholder={activeEmployer?.contactPhone || '(17) 99999-0000'}
-                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
-                      />
-                    </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBroadcastAudience('all_candidates');
+                        setBroadcastTitle('Complete seu currículo para ter mais chances de contratação');
+                        setBroadcastMessage(
+                          'Olá! Manter seu currículo completo no Portal RH Olímpia (com experiência, habilidades, escolaridade e telefone atualizado) aumenta muito suas chances de ser chamado para entrevistas pelas empresas da região. Acesse a aba Meu Currículo e complete seus dados agora!'
+                        );
+                      }}
+                      className="px-3 py-1.5 text-xs font-semibold border border-teal-200 bg-teal-50 hover:bg-teal-100 text-teal-900 rounded-lg cursor-pointer"
+                    >
+                      Modelo: Completar currículo (Todos os candidatos)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBroadcastAudience('incomplete_resumes');
+                        setBroadcastTitle('Finalize seu currículo no Portal RH Olímpia');
+                        setBroadcastMessage(
+                          'Olá! Identificamos que seu currículo ainda não está completo. Preencha seu objetivo profissional, experiências, cursos e telefone para aumentar suas chances de contratação pelas empresas da região!'
+                        );
+                      }}
+                      className="px-3 py-1.5 text-xs font-semibold border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-900 rounded-lg cursor-pointer"
+                    >
+                      Modelo: Sem currículo / incompleto ({adminCandidateStats.incompleteCount})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBroadcastAudience('all_employers');
+                        setBroadcastTitle('Comunicado do Administrador — Portal RH Olímpia');
+                        setBroadcastMessage(
+                          'Olá! Confira os novos currículos recebidos nas suas vagas abertas e mantenha os candidatos notificados pelo painel.'
+                        );
+                      }}
+                      className="px-3 py-1.5 text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 rounded-lg cursor-pointer"
+                    >
+                      Modelo: Comunicado às empresas ({employers.length})
+                    </button>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-medium text-slate-700 mb-1">
-                        Título do aviso
+                        Público destinatário
                       </label>
-                      <input
-                        type="text"
-                        required
-                        value={testTitle}
-                        onChange={(e) => setTestTitle(e.target.value)}
-                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
-                      />
+                      <select
+                        value={broadcastAudience}
+                        onChange={(e) => {
+                          setBroadcastAudience(
+                            e.target.value as
+                              | 'all_candidates'
+                              | 'incomplete_resumes'
+                              | 'specific_candidate'
+                              | 'all_employers'
+                              | 'specific_employer'
+                          );
+                          setBroadcastTargetUid('');
+                        }}
+                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600 cursor-pointer"
+                      >
+                        <option value="all_candidates">
+                          Todos os candidatos ({adminCandidateStats.totalCount})
+                        </option>
+                        <option value="incomplete_resumes">
+                          Candidatos sem currículo ou incompleto ({adminCandidateStats.incompleteCount})
+                        </option>
+                        <option value="specific_candidate">Candidato específico</option>
+                        <option value="all_employers">
+                          Todas as empresas cadastradas ({employers.length})
+                        </option>
+                        <option value="specific_employer">Empresa específica</option>
+                      </select>
                     </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
-                        Mensagem
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={testMessage}
-                        onChange={(e) => setTestMessage(e.target.value)}
-                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
-                      />
-                    </div>
+
+                    {broadcastAudience === 'specific_candidate' && (
+                      <div>
+                        <label className="block text-xs font-medium text-slate-700 mb-1">
+                          Selecionar candidato *
+                        </label>
+                        <select
+                          required
+                          value={broadcastTargetUid}
+                          onChange={(e) => setBroadcastTargetUid(e.target.value)}
+                          className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600 cursor-pointer"
+                        >
+                          <option value="">Escolha um candidato...</option>
+                          {adminCandidateStats.list.map((c) => (
+                            <option key={c.uid} value={c.uid}>
+                              {c.name} ({c.email || c.uid}) ·{' '}
+                              {c.resumeCount === 0
+                                ? 'Sem currículo'
+                                : `${c.maxCompleteness}% completo`}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+
+                    {broadcastAudience === 'specific_employer' && (
+                      <div>
+                        <label className="block text-xs font-medium text-slate-700 mb-1">
+                          Selecionar empresa *
+                        </label>
+                        <select
+                          required
+                          value={broadcastTargetUid}
+                          onChange={(e) => setBroadcastTargetUid(e.target.value)}
+                          className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600 cursor-pointer"
+                        >
+                          <option value="">Escolha uma empresa...</option>
+                          {employers.map((emp) => (
+                            <option key={emp.id} value={emp.id}>
+                              {emp.companyName} ({emp.city})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      Título da mensagem *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={160}
+                      value={broadcastTitle}
+                      onChange={(e) => setBroadcastTitle(e.target.value)}
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      Mensagem *
+                    </label>
+                    <textarea
+                      rows={3}
+                      required
+                      maxLength={1500}
+                      value={broadcastMessage}
+                      onChange={(e) => setBroadcastMessage(e.target.value)}
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                    />
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    {testFeedback ? (
+                    {broadcastFeedback ? (
                       <p
                         role="status"
                         className={`text-xs font-medium ${
-                          testFeedback.type === 'error' ? 'text-red-700' : 'text-emerald-700'
+                          broadcastFeedback.type === 'error' ? 'text-red-700' : 'text-emerald-700'
                         }`}
                       >
-                        {testFeedback.text}
+                        {broadcastFeedback.text}
                       </p>
                     ) : (
                       <span />
                     )}
                     <button
                       type="submit"
-                      disabled={sendingTest}
+                      disabled={sendingBroadcast}
                       className="inline-flex items-center gap-1.5 px-4 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>{sendingTest ? 'Registrando...' : 'Registrar aviso'}</span>
+                      <span>{sendingBroadcast ? 'Enviando...' : 'Enviar notificação agora'}</span>
                     </button>
                   </div>
                 </form>
+              ) : (
+                onNotifyApplicant && (
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (!notifyAppId) {
+                        setApplicantNotifyFeedback({
+                          type: 'error',
+                          text: 'Selecione um candidato que se candidatou a uma de suas vagas.',
+                        });
+                        return;
+                      }
+                      setSendingApplicantNotify(true);
+                      setApplicantNotifyFeedback(null);
+                      const res = await onNotifyApplicant({
+                        applicationId: notifyAppId,
+                        title: notifyAppTitle.trim(),
+                        message: notifyAppMessage.trim(),
+                        eventType: 'application_status',
+                      });
+                      setSendingApplicantNotify(false);
+                      if (res.ok) {
+                        const targetApp = companyScopedApplications.find((a) => a.id === notifyAppId);
+                        setApplicantNotifyFeedback({
+                          type: 'success',
+                          text: `Notificação enviada no portal para ${targetApp?.candidateName || 'o candidato'}.`,
+                        });
+                        setNotifyAppMessage('');
+                      } else {
+                        setApplicantNotifyFeedback({
+                          type: 'error',
+                          text: res.error || 'Não foi possível enviar a notificação.',
+                        });
+                      }
+                    }}
+                    className="bg-white border border-slate-200 rounded-xl p-6 space-y-4"
+                  >
+                    <div>
+                      <h3 className="font-display text-base font-bold text-slate-900">
+                        Notificar Candidato das Suas Vagas
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Sua empresa pode enviar notificações apenas para candidatos que se candidataram às
+                        suas vagas. Comunicados para empresas ou todos os candidatos são exclusivos do
+                        administrador do site.
+                      </p>
+                    </div>
+
+                    {companyScopedApplications.length === 0 ? (
+                      <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+                        Ainda não há candidaturas recebidas nas vagas da sua empresa para notificar.
+                      </div>
+                    ) : (
+                      <>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-medium text-slate-700 mb-1">
+                              Candidato / Vaga *
+                            </label>
+                            <select
+                              required
+                              value={notifyAppId}
+                              onChange={(e) => {
+                                const id = e.target.value;
+                                setNotifyAppId(id);
+                                const app = companyScopedApplications.find((a) => a.id === id);
+                                if (app) {
+                                  setNotifyAppTitle(
+                                    `Atualização — ${app.jobTitle} (${activeEmployer?.companyName || app.companyName})`
+                                  );
+                                  if (!notifyAppMessage.trim()) {
+                                    setNotifyAppMessage(
+                                      `Olá ${app.candidateName.split(' ')[0] || app.candidateName}, recebemos sua candidatura para a vaga de ${app.jobTitle} e atualizamos seu processo.`
+                                    );
+                                  }
+                                }
+                              }}
+                              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600 cursor-pointer"
+                            >
+                              <option value="">Selecione um candidato inscrito...</option>
+                              {companyScopedApplications.map((app) => (
+                                <option key={app.id} value={app.id}>
+                                  {app.candidateName} — {app.jobTitle} ({app.status})
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-slate-700 mb-1">
+                              Título da notificação *
+                            </label>
+                            <input
+                              type="text"
+                              required
+                              maxLength={160}
+                              value={notifyAppTitle}
+                              onChange={(e) => setNotifyAppTitle(e.target.value)}
+                              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-medium text-slate-700 mb-1">
+                            Mensagem para o candidato *
+                          </label>
+                          <textarea
+                            rows={3}
+                            required
+                            maxLength={1500}
+                            value={notifyAppMessage}
+                            onChange={(e) => setNotifyAppMessage(e.target.value)}
+                            placeholder="Ex.: Convidamos você para entrevista presencial nesta semana..."
+                            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                          />
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          {applicantNotifyFeedback ? (
+                            <p
+                              role="status"
+                              className={`text-xs font-medium ${
+                                applicantNotifyFeedback.type === 'error'
+                                  ? 'text-red-700'
+                                  : 'text-emerald-700'
+                              }`}
+                            >
+                              {applicantNotifyFeedback.text}
+                            </p>
+                          ) : (
+                            <span />
+                          )}
+                          <button
+                            type="submit"
+                            disabled={sendingApplicantNotify}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                          >
+                            <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>
+                              {sendingApplicantNotify ? 'Enviando...' : 'Notificar candidato'}
+                            </span>
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </form>
+                )
               )}
 
               {/* Live Notifications Feed */}
@@ -4493,6 +4845,7 @@ export function EmployerAreaView({
                       { id: 'candidatos' as const, label: `Candidatos (${allCandidates.length})`, icon: Users },
                       { id: 'curriculos' as const, label: `Currículos (${resumes.length})`, icon: FileText },
                       { id: 'candidaturas' as const, label: `Candidaturas (${applications.length})`, icon: Briefcase },
+                      { id: 'mensagens' as const, label: 'Enviar Mensagens', icon: Send },
                     ].map((tab) => {
                       const Icon = tab.icon;
                       const active = adminSection === tab.id;
@@ -4680,6 +5033,24 @@ export function EmployerAreaView({
                                   >
                                     {isSelected ? 'Selecionada' : 'Gerenciar'}
                                   </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setBroadcastAudience('specific_employer');
+                                      setBroadcastTargetUid(emp.id);
+                                      setBroadcastTitle(
+                                        `Comunicado para ${emp.companyName} — Portal RH Olímpia`
+                                      );
+                                      setBroadcastMessage(
+                                        `Olá ${emp.companyName}! Verifique os currículos recebidos e as atualizações de suas vagas no Portal RH Olímpia.`
+                                      );
+                                      setBroadcastFeedback(null);
+                                      setAdminSection('mensagens');
+                                    }}
+                                    className="px-2.5 py-1.5 text-xs font-semibold border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 rounded-lg shrink-0 cursor-pointer"
+                                  >
+                                    Notificar
+                                  </button>
                                   {onDeleteEmployer && (
                                     <button
                                       type="button"
@@ -4739,6 +5110,10 @@ export function EmployerAreaView({
                             const candAppsCount = applications.filter(
                               (a) => a.ownerUid === cand.id
                             ).length;
+                            const maxCompleteness =
+                              candResumes.length === 0
+                                ? 0
+                                : Math.max(...candResumes.map((r) => computeResumeCompleteness(r)));
                             return (
                               <div
                                 key={cand.id}
@@ -4754,6 +5129,19 @@ export function EmployerAreaView({
                                         {cand.desiredRole}
                                       </span>
                                     )}
+                                    <span
+                                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-md border ${
+                                        candResumes.length === 0
+                                          ? 'bg-red-50 border-red-200 text-red-700'
+                                          : maxCompleteness < 80
+                                            ? 'bg-amber-50 border-amber-200 text-amber-800'
+                                            : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                                      }`}
+                                    >
+                                      {candResumes.length === 0
+                                        ? 'Sem currículo'
+                                        : `Currículo ${maxCompleteness}%`}
+                                    </span>
                                   </div>
                                   <p className="text-xs text-slate-600 font-mono break-all">
                                     {cand.email}
@@ -4779,6 +5167,31 @@ export function EmployerAreaView({
                                       <span>Ver currículo</span>
                                     </button>
                                   )}
+                                  {onSendAdminBroadcast && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setBroadcastAudience('specific_candidate');
+                                        setBroadcastTargetUid(cand.id);
+                                        setBroadcastTitle(
+                                          maxCompleteness < 80
+                                            ? 'Complete seu currículo para ter mais chances de contratação'
+                                            : 'Comunicado do Administrador — Portal RH Olímpia'
+                                        );
+                                        setBroadcastMessage(
+                                          maxCompleteness < 80
+                                            ? `Olá ${cand.fullName.split(' ')[0] || cand.fullName}! Complete seu currículo na aba Meu Currículo para aumentar suas chances de contratação pelas empresas da região.`
+                                            : `Olá ${cand.fullName.split(' ')[0] || cand.fullName}! Confira as novas oportunidades no Portal RH Olímpia.`
+                                        );
+                                        setBroadcastFeedback(null);
+                                        setAdminSection('mensagens');
+                                      }}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg cursor-pointer"
+                                    >
+                                      <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                                      <span>Enviar aviso</span>
+                                    </button>
+                                  )}
                                   {onDeleteCandidate && (
                                     <button
                                       type="button"
@@ -4797,6 +5210,225 @@ export function EmployerAreaView({
                       </div>
                     )}
                   </div>
+                )}
+
+                {/* Admin Section: Enviar Mensagens (Comunicados do Administrador) */}
+                {adminSection === 'mensagens' && onSendAdminBroadcast && (
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      setSendingBroadcast(true);
+                      setBroadcastFeedback(null);
+                      const res = await onSendAdminBroadcast({
+                        audience: broadcastAudience,
+                        targetUid: broadcastTargetUid || undefined,
+                        title: broadcastTitle.trim(),
+                        message: broadcastMessage.trim(),
+                      });
+                      setSendingBroadcast(false);
+                      setBroadcastFeedback(
+                        res.ok
+                          ? {
+                              type: 'success',
+                              text: `Mensagem enviada em tempo real para ${res.sentCount ?? 1} ${
+                                (res.sentCount ?? 1) === 1 ? 'destinatário' : 'destinatários'
+                              }.`,
+                            }
+                          : {
+                              type: 'error',
+                              text: res.error || 'Não foi possível enviar as notificações.',
+                            }
+                      );
+                    }}
+                    className="space-y-4 pt-2"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-sm font-bold text-slate-900">
+                          Enviar Mensagens e Notificações (Exclusivo Administrador)
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          Comunique-se com todos os candidatos para incentivar o preenchimento completo do
+                          currículo, ou envie notificações para empresas e candidatos específicos.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBroadcastAudience('all_candidates');
+                          setBroadcastTitle('Complete seu currículo para ter mais chances de contratação');
+                          setBroadcastMessage(
+                            'Olá! Manter seu currículo completo no Portal RH Olímpia (com experiência, habilidades, escolaridade e telefone atualizado) aumenta muito suas chances de ser chamado para entrevistas pelas empresas da região. Acesse a aba Meu Currículo e complete seus dados agora!'
+                          );
+                        }}
+                        className="px-3 py-1.5 text-xs font-semibold border border-teal-200 bg-teal-50 hover:bg-teal-100 text-teal-900 rounded-lg cursor-pointer"
+                      >
+                        Todos os candidatos: Completar currículo ({adminCandidateStats.totalCount})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBroadcastAudience('incomplete_resumes');
+                          setBroadcastTitle('Finalize seu currículo no Portal RH Olímpia');
+                          setBroadcastMessage(
+                            'Olá! Identificamos que seu currículo ainda não está completo. Preencha seu objetivo profissional, experiências, cursos e telefone para aumentar suas chances de contratação pelas empresas da região!'
+                          );
+                        }}
+                        className="px-3 py-1.5 text-xs font-semibold border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-900 rounded-lg cursor-pointer"
+                      >
+                        Sem currículo / incompleto ({adminCandidateStats.incompleteCount})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBroadcastAudience('all_employers');
+                          setBroadcastTitle('Comunicado do Administrador — Portal RH Olímpia');
+                          setBroadcastMessage(
+                            'Olá! Confira os novos currículos recebidos nas suas vagas abertas e utilize a triagem do portal para acompanhar e notificar seus candidatos.'
+                          );
+                        }}
+                        className="px-3 py-1.5 text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 rounded-lg cursor-pointer"
+                      >
+                        Todas as empresas ({employers.length})
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-medium text-slate-700 mb-1">
+                          Público destinatário
+                        </label>
+                        <select
+                          value={broadcastAudience}
+                          onChange={(e) => {
+                            setBroadcastAudience(
+                              e.target.value as
+                                | 'all_candidates'
+                                | 'incomplete_resumes'
+                                | 'specific_candidate'
+                                | 'all_employers'
+                                | 'specific_employer'
+                            );
+                            setBroadcastTargetUid('');
+                          }}
+                          className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600 cursor-pointer"
+                        >
+                          <option value="all_candidates">
+                            Todos os candidatos ({adminCandidateStats.totalCount})
+                          </option>
+                          <option value="incomplete_resumes">
+                            Candidatos sem currículo ou incompleto ({adminCandidateStats.incompleteCount})
+                          </option>
+                          <option value="specific_candidate">Candidato específico</option>
+                          <option value="all_employers">
+                            Todas as empresas cadastradas ({employers.length})
+                          </option>
+                          <option value="specific_employer">Empresa específica</option>
+                        </select>
+                      </div>
+
+                      {broadcastAudience === 'specific_candidate' && (
+                        <div>
+                          <label className="block text-xs font-medium text-slate-700 mb-1">
+                            Selecionar candidato *
+                          </label>
+                          <select
+                            required
+                            value={broadcastTargetUid}
+                            onChange={(e) => setBroadcastTargetUid(e.target.value)}
+                            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600 cursor-pointer"
+                          >
+                            <option value="">Escolha um candidato...</option>
+                            {adminCandidateStats.list.map((c) => (
+                              <option key={c.uid} value={c.uid}>
+                                {c.name} ({c.email || c.uid}) ·{' '}
+                                {c.resumeCount === 0
+                                  ? 'Sem currículo'
+                                  : `${c.maxCompleteness}% completo`}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+
+                      {broadcastAudience === 'specific_employer' && (
+                        <div>
+                          <label className="block text-xs font-medium text-slate-700 mb-1">
+                            Selecionar empresa *
+                          </label>
+                          <select
+                            required
+                            value={broadcastTargetUid}
+                            onChange={(e) => setBroadcastTargetUid(e.target.value)}
+                            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600 cursor-pointer"
+                          >
+                            <option value="">Escolha uma empresa...</option>
+                            {employers.map((emp) => (
+                              <option key={emp.id} value={emp.id}>
+                                {emp.companyName} ({emp.city})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                        Título da mensagem *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        maxLength={160}
+                        value={broadcastTitle}
+                        onChange={(e) => setBroadcastTitle(e.target.value)}
+                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                        Mensagem *
+                      </label>
+                      <textarea
+                        rows={3}
+                        required
+                        maxLength={1500}
+                        value={broadcastMessage}
+                        onChange={(e) => setBroadcastMessage(e.target.value)}
+                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      {broadcastFeedback ? (
+                        <p
+                          role="status"
+                          className={`text-xs font-medium ${
+                            broadcastFeedback.type === 'error' ? 'text-red-700' : 'text-emerald-700'
+                          }`}
+                        >
+                          {broadcastFeedback.text}
+                        </p>
+                      ) : (
+                        <span />
+                      )}
+                      <button
+                        type="submit"
+                        disabled={sendingBroadcast}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                      >
+                        <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>
+                          {sendingBroadcast ? 'Enviando...' : 'Enviar notificação agora'}
+                        </span>
+                      </button>
+                    </div>
+                  </form>
                 )}
 
                 {/* Admin Section: Currículos (Públicos e Privados) */}

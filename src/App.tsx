@@ -43,6 +43,8 @@ import {
   markNotificationReadDoc,
   registerNewCompanyAccount,
   saveEmployerResumeControlDoc,
+  sendAdminNotificationsBatchDoc,
+  sendCompanyApplicantNotificationDoc,
   sendManualWhatsappNotification,
   sendTestNotificationDoc,
   deleteEmployerDoc,
@@ -55,6 +57,7 @@ import {
   updateJobStatusDoc,
   updateResumeDoc,
   updateResumeStatusByAdminDoc,
+  type AdminNotificationRecipient,
   type PortalUserRole,
 } from './services/firestoreData';
 import type {
@@ -74,7 +77,7 @@ import type {
   ResumeRecord,
 } from './types';
 
-import { CATEGORY_OPTIONS } from './utils/formatters';
+import { CATEGORY_OPTIONS, computeResumeCompleteness } from './utils/formatters';
 import {
   readInitialDeepLinkParams,
   slugifyCompany,
@@ -1437,19 +1440,193 @@ export default function App() {
       title: string;
       message: string;
     }): Promise<{ ok: boolean; error?: string }> => {
-      if (!firebaseUser || !canAccessRh) {
-        return { ok: false, error: 'Acesso restrito a empresas cadastradas ou RH.' };
+      if (!firebaseUser || !portalRole.isSiteAdmin) {
+        return {
+          ok: false,
+          error: 'Apenas o administrador do site pode enviar notificações gerais ou para empresas.',
+        };
       }
-      const effectivePayload =
-        !portalRole.isSiteAdmin && payload.targetRole !== 'rh'
-          ? { ...payload, targetRole: 'rh' as const }
-          : payload;
-      const createdId = await sendTestNotificationDoc(firebaseUser.uid, effectivePayload);
+      const createdId = await sendTestNotificationDoc(firebaseUser.uid, payload);
       return createdId
         ? { ok: true }
         : { ok: false, error: 'Não foi possível registrar a notificação.' };
     },
-    [firebaseUser, canAccessRh, portalRole.isSiteAdmin]
+    [firebaseUser, portalRole.isSiteAdmin]
+  );
+
+  const handleSendAdminBroadcast = useCallback(
+    async (payload: {
+      audience:
+        | 'all_candidates'
+        | 'incomplete_resumes'
+        | 'specific_candidate'
+        | 'all_employers'
+        | 'specific_employer';
+      targetUid?: string;
+      title: string;
+      message: string;
+    }): Promise<{ ok: boolean; sentCount?: number; error?: string }> => {
+      if (!firebaseUser || !portalRole.isSiteAdmin) {
+        return {
+          ok: false,
+          error: 'Apenas o administrador do site pode enviar mensagens para empresas e candidatos.',
+        };
+      }
+      if (payload.title.trim().length < 2 || payload.message.trim().length < 2) {
+        return { ok: false, error: 'Informe um título e uma mensagem válidos (mínimo 2 caracteres).' };
+      }
+
+      // Build unified candidate directory combining CandidateProfile and Resume owners
+      const candidateMap = new Map<
+        string,
+        { uid: string; name: string; phone: string; maxCompleteness: number }
+      >();
+      const resumesByUid = new Map<string, ResumeRecord[]>();
+      for (const r of resumes) {
+        if (!r.candidateId) continue;
+        const list = resumesByUid.get(r.candidateId) ?? [];
+        list.push(r);
+        resumesByUid.set(r.candidateId, list);
+      }
+
+      for (const c of allCandidates) {
+        const candResumes = resumesByUid.get(c.id) ?? [];
+        const maxCompleteness =
+          candResumes.length === 0
+            ? 0
+            : Math.max(...candResumes.map((r) => computeResumeCompleteness(r)));
+        candidateMap.set(c.id, {
+          uid: c.id,
+          name: c.fullName || 'Candidato',
+          phone: c.phone || candResumes[0]?.phone || '',
+          maxCompleteness,
+        });
+      }
+      for (const [uid, list] of resumesByUid.entries()) {
+        if (candidateMap.has(uid)) continue;
+        const maxCompleteness = Math.max(...list.map((r) => computeResumeCompleteness(r)));
+        candidateMap.set(uid, {
+          uid,
+          name: list[0]?.fullName || 'Candidato',
+          phone: list[0]?.phone || '',
+          maxCompleteness,
+        });
+      }
+
+      const recipients: AdminNotificationRecipient[] = [];
+      if (payload.audience === 'all_candidates') {
+        for (const c of candidateMap.values()) {
+          recipients.push({ uid: c.uid, role: 'candidate', name: c.name, phone: c.phone });
+        }
+      } else if (payload.audience === 'incomplete_resumes') {
+        for (const c of candidateMap.values()) {
+          if (c.maxCompleteness < 80) {
+            recipients.push({ uid: c.uid, role: 'candidate', name: c.name, phone: c.phone });
+          }
+        }
+      } else if (payload.audience === 'specific_candidate') {
+        if (!payload.targetUid) {
+          return { ok: false, error: 'Selecione um candidato para enviar a mensagem.' };
+        }
+        const target = candidateMap.get(payload.targetUid);
+        if (!target) {
+          return { ok: false, error: 'Candidato selecionado não encontrado.' };
+        }
+        recipients.push({
+          uid: target.uid,
+          role: 'candidate',
+          name: target.name,
+          phone: target.phone,
+        });
+      } else if (payload.audience === 'all_employers') {
+        for (const emp of employers) {
+          if (!emp.createdByUid) continue;
+          recipients.push({
+            uid: emp.createdByUid,
+            role: 'rh',
+            name: emp.companyName,
+            phone: emp.contactPhone,
+          });
+        }
+      } else if (payload.audience === 'specific_employer') {
+        const targetEmp = employers.find(
+          (e) => e.id === payload.targetUid || e.createdByUid === payload.targetUid
+        );
+        if (!targetEmp || !targetEmp.createdByUid) {
+          return { ok: false, error: 'Selecione uma empresa cadastrada válida.' };
+        }
+        recipients.push({
+          uid: targetEmp.createdByUid,
+          role: 'rh',
+          name: targetEmp.companyName,
+          phone: targetEmp.contactPhone,
+        });
+      }
+
+      if (recipients.length === 0) {
+        return {
+          ok: false,
+          error: 'Nenhum destinatário encontrado para o público selecionado.',
+        };
+      }
+
+      try {
+        const { sentCount } = await sendAdminNotificationsBatchDoc(firebaseUser.uid, recipients, {
+          title: payload.title,
+          message: payload.message,
+          eventType: 'admin_announcement',
+        });
+        return { ok: true, sentCount };
+      } catch {
+        return { ok: false, error: 'Não foi possível enviar as notificações no momento.' };
+      }
+    },
+    [firebaseUser, portalRole.isSiteAdmin, allCandidates, resumes, employers]
+  );
+
+  const handleNotifyApplicant = useCallback(
+    async (payload: {
+      applicationId: string;
+      title: string;
+      message: string;
+      eventType?: 'application_status' | 'resume_stage' | 'resume_invited';
+    }): Promise<{ ok: boolean; error?: string }> => {
+      if (!firebaseUser || !canAccessRh) {
+        return { ok: false, error: 'Acesso restrito a empresas cadastradas ou administrador.' };
+      }
+      const targetApp = applications.find((a) => a.id === payload.applicationId);
+      if (!targetApp) {
+        return { ok: false, error: 'Candidatura não encontrada.' };
+      }
+      if (!portalRole.isSiteAdmin && targetApp.jobOwnerUid !== firebaseUser.uid) {
+        return {
+          ok: false,
+          error:
+            'Empresas só podem enviar notificações para candidatos que se candidataram às suas vagas.',
+        };
+      }
+      if (!targetApp.ownerUid) {
+        return {
+          ok: false,
+          error: 'Esta candidatura não possui conta de candidato vinculada.',
+        };
+      }
+      const createdId = await sendCompanyApplicantNotificationDoc({
+        actorUid: firebaseUser.uid,
+        applicationId: targetApp.id,
+        jobId: targetApp.jobId,
+        candidateUid: targetApp.ownerUid,
+        candidateName: targetApp.candidateName,
+        candidatePhone: targetApp.candidatePhone,
+        title: payload.title,
+        message: payload.message,
+        eventType: payload.eventType ?? 'application_status',
+      });
+      return createdId
+        ? { ok: true }
+        : { ok: false, error: 'Não foi possível enviar a notificação ao candidato.' };
+    },
+    [firebaseUser, canAccessRh, applications, portalRole.isSiteAdmin]
   );
 
   const handleSendManualWhatsappNotification = useCallback(
@@ -1465,12 +1642,39 @@ export default function App() {
       if (!firebaseUser || !canAccessRh) {
         return { ok: false, error: 'Acesso restrito a empresas cadastradas ou RH.' };
       }
-      const createdId = await sendManualWhatsappNotification(payload);
+      const matchingApp =
+        (payload.relatedApplicationId
+          ? applications.find(
+              (a) =>
+                a.id === payload.relatedApplicationId &&
+                (portalRole.isSiteAdmin || a.jobOwnerUid === firebaseUser.uid)
+            )
+          : undefined) ??
+        applications.find(
+          (a) =>
+            (portalRole.isSiteAdmin || a.jobOwnerUid === firebaseUser.uid) &&
+            a.ownerUid === payload.candidateId &&
+            (!payload.relatedJobId || a.jobId === payload.relatedJobId)
+        );
+
+      if (!portalRole.isSiteAdmin && !matchingApp) {
+        return {
+          ok: false,
+          error:
+            'Empresas só podem enviar notificações para candidatos que se candidataram às suas vagas.',
+        };
+      }
+
+      const createdId = await sendManualWhatsappNotification({
+        ...payload,
+        relatedApplicationId: matchingApp?.id || payload.relatedApplicationId,
+        relatedJobId: matchingApp?.jobId || payload.relatedJobId,
+      });
       return createdId
         ? { ok: true }
         : { ok: false, error: 'Não foi possível disparar a mensagem via WhatsApp.' };
     },
-    [firebaseUser, canAccessRh]
+    [firebaseUser, canAccessRh, applications, portalRole.isSiteAdmin]
   );
 
 
@@ -1731,7 +1935,13 @@ export default function App() {
                   onMarkNotificationRead={handleMarkNotificationRead}
                   onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
                   onDeleteNotification={handleDeleteNotification}
-                  onSendTestNotification={handleSendTestNotification}
+                  onSendTestNotification={
+                    portalRole.isSiteAdmin ? handleSendTestNotification : undefined
+                  }
+                  onSendAdminBroadcast={
+                    portalRole.isSiteAdmin ? handleSendAdminBroadcast : undefined
+                  }
+                  onNotifyApplicant={handleNotifyApplicant}
                   onSelectEmployer={(emp) => setActiveEmployer(emp)}
                   onAuthEmployer={handleAuthEmployer}
                   onUpdateEmployer={handleUpdateEmployer}

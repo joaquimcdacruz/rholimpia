@@ -54,7 +54,11 @@ export function NotificationToast({
               <div className="flex items-center gap-3 text-slate-500">
                 <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
                   <MessageCircle className="w-3 h-3" aria-hidden="true" />
-                  <span>Aviso do portal</span>
+                  <span>
+                    {ntf.eventType === 'admin_announcement'
+                      ? 'Comunicado do Administrador'
+                      : 'Aviso do portal'}
+                  </span>
                 </span>
               </div>
               <span className="text-slate-400 font-mono">{formatDateTimePtBr(ntf.createdAt)}</span>
