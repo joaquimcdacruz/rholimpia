@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { User } from 'firebase/auth';
-import { ArrowLeft, Building2, Check, Copy, LogOut, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Building2, LogOut, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { PORTAL_BRAND } from '../data/iquegamiStores';
 
 interface RhAccessViewProps {
@@ -24,7 +24,6 @@ export function RhAccessView({
 }: RhAccessViewProps) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [copiedUid, setCopiedUid] = useState(false);
 
   const handleGoogleLogin = async () => {
     setError(null);
@@ -33,17 +32,6 @@ export function RhAccessView({
     setSubmitting(false);
     if (!res.ok && res.error) {
       setError(res.error);
-    }
-  };
-
-  const handleCopyUid = async () => {
-    if (!firebaseUser) return;
-    try {
-      await navigator.clipboard.writeText(firebaseUser.uid);
-      setCopiedUid(true);
-      setTimeout(() => setCopiedUid(false), 2000);
-    } catch {
-      // ignore clipboard restriction
     }
   };
 
@@ -61,14 +49,15 @@ export function RhAccessView({
           </div>
           <div className="inline-flex items-center gap-2 text-xs font-semibold text-teal-800">
             <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-            <span>{PORTAL_BRAND.name} · Painel Admin & Empresas</span>
+            <span>{PORTAL_BRAND.name} · Acesso Restrito</span>
           </div>
           <h1 className="font-display text-2xl font-bold text-slate-900 tracking-tight">
-            Acesso Admin & RH
+            Área da Empresa & RH
           </h1>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Área exclusiva do administrador do portal e das empresas cadastradas para publicação de
-            vagas, triagem de candidatos e gestão do banco de currículos.
+            Empresas cadastradas têm acesso restrito às próprias vagas, candidaturas e banco de
+            currículos públicos. Contas de candidatos não possuem acesso empresarial nem
+            administrativo.
           </p>
         </div>
 
@@ -79,43 +68,20 @@ export function RhAccessView({
             <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 space-y-2">
               <div className="flex items-start gap-2.5">
                 <ShieldAlert className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <p className="text-sm font-semibold text-amber-950">
-                    Conta ainda não vinculada a uma empresa ou RH
+                    Conta sem acesso empresarial ou administrativo
                   </p>
                   <p className="text-xs text-amber-900 leading-relaxed">
-                    Você entrou como <strong className="break-all">{firebaseUser.email}</strong>. Se você representa uma
-                    empresa, clique em <strong>Cadastrar Minha Empresa / RH</strong> abaixo para
-                    criar seu painel isolado. Para acesso administrativo global, peça autorização ao
-                    administrador do portal informando seu UID.
+                    Você entrou como <strong className="break-all">{firebaseUser.email}</strong>.
+                    Candidatos não têm acesso ao painel das empresas. A administração geral do
+                    portal é exclusiva de <strong>joaquimcdacruz@gmail.com</strong>.
                   </p>
-                </div>
-              </div>
-              <div className="pt-2 border-t border-amber-200/80">
-                <p className="text-[11px] font-medium text-amber-900 mb-1">
-                  Seu código de usuário (UID):
-                </p>
-                <div className="flex items-center gap-2">
-                  <code className="flex-1 text-[11px] font-mono bg-white border border-amber-200 rounded px-2.5 py-1.5 text-slate-800 truncate">
-                    {firebaseUser.uid}
-                  </code>
-                  <button
-                    type="button"
-                    onClick={handleCopyUid}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white border border-amber-300 rounded text-xs font-semibold text-amber-900 hover:bg-amber-100 cursor-pointer shrink-0"
-                  >
-                    {copiedUid ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
-                        <span>Copiado</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Copiar</span>
-                      </>
-                    )}
-                  </button>
+                  <p className="text-xs text-amber-900 leading-relaxed">
+                    Se você representa uma empresa e deseja divulgar vagas, clique em{' '}
+                    <strong>Cadastrar Minha Empresa / RH</strong> abaixo para criar seu acesso
+                    empresarial restrito.
+                  </p>
                 </div>
               </div>
             </div>

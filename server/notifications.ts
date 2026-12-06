@@ -10,7 +10,7 @@ interface FirebaseAppletConfig {
   firestoreDatabaseId?: string;
 }
 
-const ROOT_ADMIN_EMAILS = new Set(['joaquimcdacruz@gmail.com', 'joaquimcarlosdacruz@gmail.com']);
+const ROOT_ADMIN_EMAILS = new Set(['joaquimcdacruz@gmail.com']);
 const VALID_ID_REGEX = /^[a-zA-Z0-9_-]{2,128}$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -101,24 +101,6 @@ export async function checkCallerIsRhAdmin(caller: VerifiedFirebaseCaller): Prom
   )}/databases/${encodeURIComponent(databaseId)}/documents`;
 
   try {
-    if (caller.emailVerified) {
-      const adminResp = await fetch(`${baseDocUrl}/admins/${encodeURIComponent(caller.uid)}`, {
-        method: 'GET',
-        headers: {
-          Authorization: `Bearer ${caller.token}`,
-        },
-      });
-      if (adminResp.ok) {
-        const adminDoc = (await adminResp.json().catch(() => null)) as {
-          fields?: { addedByUid?: { stringValue?: string } };
-        } | null;
-        const addedByUid = adminDoc?.fields?.addedByUid?.stringValue ?? '';
-        if (addedByUid && addedByUid !== caller.uid) {
-          return true;
-        }
-      }
-    }
-
     const empResp = await fetch(`${baseDocUrl}/employerUsers/${encodeURIComponent(caller.uid)}`, {
       method: 'GET',
       headers: {

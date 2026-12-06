@@ -24,14 +24,13 @@ import {
   createJobDoc,
   createResumeDoc,
   deleteApplicationDoc,
+  deleteCandidateDoc,
   deleteJobDoc,
   deleteNotificationDoc,
   deleteResumeDoc,
   ensureCandidateProfileDoc,
-  grantAdminDoc,
   hasCandidateResumeDoc,
   inviteResumeToJobDoc,
-  mapAdminUserDoc,
   mapApplicationDoc,
   mapCandidateDoc,
   mapEmployerDoc,
@@ -43,7 +42,6 @@ import {
   markAllNotificationsReadDoc,
   markNotificationReadDoc,
   registerNewCompanyAccount,
-  revokeAdminDoc,
   saveEmployerResumeControlDoc,
   sendManualWhatsappNotification,
   sendTestNotificationDoc,
@@ -56,7 +54,7 @@ import {
   updateJobDoc,
   updateJobStatusDoc,
   updateResumeDoc,
-  type AdminUserRecord,
+  updateResumeStatusByAdminDoc,
   type PortalUserRole,
 } from './services/firestoreData';
 import type {
@@ -169,7 +167,7 @@ export default function App() {
   const [activeEmployer, setActiveEmployer] = useState<EmployerAccount | null>(null);
   const [resumeControls, setResumeControls] = useState<EmployerResumeControl[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
-  const [adminUsers, setAdminUsers] = useState<AdminUserRecord[]>([]);
+  const [allCandidates, setAllCandidates] = useState<CandidateProfile[]>([]);
   const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
   const [toastNotifications, setToastNotifications] = useState<NotificationRecord[]>([]);
   const [loadingJobs, setLoadingJobs] = useState(true);
@@ -243,7 +241,7 @@ export default function App() {
         setEmployers([]);
         setActiveEmployer(null);
         setResumeControls([]);
-        setAdminUsers([]);
+        setAllCandidates([]);
         setNotifications([]);
         setToastNotifications([]);
         seenNotificationIdsRef.current.clear();
@@ -407,18 +405,18 @@ export default function App() {
       if (isSiteAdmin) {
         unsubs.push(
           onSnapshot(
-            collection(db, 'admins'),
+            collection(db, 'candidates'),
             (snap) => {
               const list = snap.docs
-                .map((d) => mapAdminUserDoc(d.id, d.data()))
-                .sort((a, b) => a.email.localeCompare(b.email, 'pt-BR'));
-              setAdminUsers(list);
+                .map((d) => mapCandidateDoc(d.id, d.data()))
+                .sort((a, b) => a.fullName.localeCompare(b.fullName, 'pt-BR'));
+              setAllCandidates(list);
             },
-            (err) => handleFirestoreError(err, OperationType.LIST, 'admins')
+            (err) => handleFirestoreError(err, OperationType.LIST, 'candidates')
           )
         );
       } else {
-        setAdminUsers([]);
+        setAllCandidates([]);
       }
 
       notificationsInitializedRef.current = false;
@@ -460,7 +458,7 @@ export default function App() {
       setEmployers([]);
       setActiveEmployer(null);
       setResumeControls([]);
-      setAdminUsers([]);
+      setAllCandidates([]);
 
       const activeJobsQuery = query(collection(db, 'jobs'), where('status', '==', 'Ativa'));
       unsubs.push(
@@ -1112,11 +1110,24 @@ export default function App() {
     id: string,
     patch: Partial<Omit<EmployerAccount, 'id' | 'updatedAt'>>
   ): Promise<{ ok: boolean; error?: string }> => {
+    if (!firebaseUser || !canAccessRh) {
+      return { ok: false, error: 'Acesso restrito a empresas cadastradas ou administrador.' };
+    }
+    const targetEmp = employers.find((e) => e.id === id);
+    if (!portalRole.isSiteAdmin && targetEmp && targetEmp.createdByUid !== firebaseUser.uid) {
+      return {
+        ok: false,
+        error: 'Acesso negado: cada empresa só pode editar seu próprio cadastro.',
+      };
+    }
     if (patch.companyName !== undefined && patch.companyName.trim().length < 2) {
       return { ok: false, error: 'Informe o nome da empresa/unidade.' };
     }
+    const safePatch = portalRole.isSiteAdmin
+      ? patch
+      : (({ verified: _v, createdByUid: _c, ...rest }) => rest)(patch);
     try {
-      await updateEmployerDoc(id, patch);
+      await updateEmployerDoc(id, safePatch);
       return { ok: true };
     } catch {
       return { ok: false, error: 'Erro ao atualizar dados da unidade.' };
@@ -1216,6 +1227,14 @@ export default function App() {
     status: ApplicationStatus,
     recruiterNote: string
   ) => {
+    if (!firebaseUser || !canAccessRh) return;
+    if (!portalRole.isSiteAdmin) {
+      const targetApp = applications.find((a) => a.id === appId);
+      const targetJob = targetApp ? allJobs.find((j) => j.id === targetApp.jobId) : undefined;
+      const ownsApp =
+        targetApp?.jobOwnerUid === firebaseUser.uid || canCompanyManageJob(targetJob);
+      if (!ownsApp) return;
+    }
     await updateApplicationDoc(appId, status, recruiterNote);
   };
 
@@ -1231,6 +1250,16 @@ export default function App() {
   ): Promise<{ ok: boolean; error?: string }> => {
     if (!firebaseUser || !canAccessRh) {
       return { ok: false, error: 'Acesso restrito a empresas cadastradas.' };
+    }
+    if (!portalRole.isSiteAdmin) {
+      const targetEmp = employers.find((e) => e.id === patch.employerId);
+      if (targetEmp && targetEmp.createdByUid !== firebaseUser.uid) {
+        return { ok: false, error: 'Acesso negado a esta empresa.' };
+      }
+      const targetResume = resumes.find((r) => r.id === resumeId);
+      if (!targetResume || targetResume.visibility !== 'Público') {
+        return { ok: false, error: 'Apenas currículos públicos podem ser avaliados por empresas.' };
+      }
     }
     try {
       await saveEmployerResumeControlDoc(firebaseUser.uid, resumeId, {
@@ -1258,6 +1287,12 @@ export default function App() {
     if (!resume || !job) {
       return { ok: false, error: 'Currículo ou vaga não encontrados.' };
     }
+    if (!canCompanyManageJob(job)) {
+      return { ok: false, error: 'Selecione uma vaga pertencente à sua empresa.' };
+    }
+    if (!portalRole.isSiteAdmin && resume.visibility !== 'Público') {
+      return { ok: false, error: 'Apenas currículos públicos podem ser convidados por empresas.' };
+    }
     try {
       const res = await inviteResumeToJobDoc(firebaseUser.uid, {
         employerId: payload.employerId,
@@ -1272,25 +1307,6 @@ export default function App() {
     }
   };
 
-  const handleGrantAdmin = async (payload: {
-    uid: string;
-    email: string;
-    name: string;
-  }): Promise<{ ok: boolean; error?: string }> => {
-    if (!firebaseUser || !portalRole.isSiteAdmin) {
-      return { ok: false, error: 'Apenas o administrador do site pode autorizar novos membros.' };
-    }
-    if (payload.uid.trim().length < 6 || payload.email.trim().length < 5 || payload.name.trim().length < 2) {
-      return { ok: false, error: 'Preencha UID válido, e-mail Google e nome do recrutador.' };
-    }
-    try {
-      await grantAdminDoc(firebaseUser.uid, payload.uid, payload.email, payload.name);
-      return { ok: true };
-    } catch {
-      return { ok: false, error: 'Não foi possível autorizar o membro administrativo.' };
-    }
-  };
-
   const handleDeleteEmployer = async (id: string) => {
     if (!portalRole.isSiteAdmin) return;
     await deleteEmployerDoc(id);
@@ -1301,9 +1317,30 @@ export default function App() {
     await deleteAllEmployersDoc();
   };
 
-  const handleRevokeAdmin = async (uid: string) => {
-    if (!portalRole.isSiteAdmin) return;
-    await revokeAdminDoc(uid);
+  const handleDeleteCandidateByAdmin = async (candidateId: string) => {
+    if (!firebaseUser || !portalRole.isSiteAdmin) return;
+    await deleteCandidateDoc(candidateId);
+  };
+
+  const handleUpdateResumeAdmin = async (
+    resumeId: string,
+    patch: {
+      visibility?: 'Público' | 'Privado';
+      reviewStatus?: 'Disponível' | 'Em processo' | 'Contratado';
+    }
+  ) => {
+    if (!firebaseUser || !portalRole.isSiteAdmin) return;
+    await updateResumeStatusByAdminDoc(resumeId, patch);
+  };
+
+  const handleDeleteResumeByAdmin = async (resumeId: string) => {
+    if (!firebaseUser || !portalRole.isSiteAdmin) return;
+    await deleteResumeDoc(resumeId);
+  };
+
+  const handleDeleteApplicationByAdmin = async (appId: string) => {
+    if (!firebaseUser || !portalRole.isSiteAdmin) return;
+    await deleteApplicationDoc(appId);
   };
 
   // Real-time notification actions
@@ -1354,12 +1391,16 @@ export default function App() {
       if (!firebaseUser || !canAccessRh) {
         return { ok: false, error: 'Acesso restrito a empresas cadastradas ou RH.' };
       }
-      const createdId = await sendTestNotificationDoc(firebaseUser.uid, payload);
+      const effectivePayload =
+        !portalRole.isSiteAdmin && payload.targetRole !== 'rh'
+          ? { ...payload, targetRole: 'rh' as const }
+          : payload;
+      const createdId = await sendTestNotificationDoc(firebaseUser.uid, effectivePayload);
       return createdId
         ? { ok: true }
         : { ok: false, error: 'Não foi possível registrar a notificação.' };
     },
-    [firebaseUser, canAccessRh]
+    [firebaseUser, canAccessRh, portalRole.isSiteAdmin]
   );
 
   const handleSendManualWhatsappNotification = useCallback(
@@ -1654,9 +1695,19 @@ export default function App() {
                   onViewPublicBoard={() => handleNavigate('vagas')}
                   onFilterByCompanyPublic={handleSelectCompany}
                   onFilterByCityPublic={handleSelectCity}
-                  adminUsers={adminUsers}
-                  onGrantAdmin={portalRole.isSiteAdmin ? handleGrantAdmin : undefined}
-                  onRevokeAdmin={portalRole.isSiteAdmin ? handleRevokeAdmin : undefined}
+                  allCandidates={portalRole.isSiteAdmin ? allCandidates : []}
+                  onDeleteCandidate={
+                    portalRole.isSiteAdmin ? handleDeleteCandidateByAdmin : undefined
+                  }
+                  onUpdateResumeAdmin={
+                    portalRole.isSiteAdmin ? handleUpdateResumeAdmin : undefined
+                  }
+                  onDeleteResumeAdmin={
+                    portalRole.isSiteAdmin ? handleDeleteResumeByAdmin : undefined
+                  }
+                  onDeleteApplicationAdmin={
+                    portalRole.isSiteAdmin ? handleDeleteApplicationByAdmin : undefined
+                  }
                   onDeleteEmployer={portalRole.isSiteAdmin ? handleDeleteEmployer : undefined}
                   onDeleteAllEmployers={portalRole.isSiteAdmin ? handleDeleteAllEmployers : undefined}
                   onSendManualWhatsappNotification={handleSendManualWhatsappNotification}

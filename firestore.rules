@@ -32,19 +32,13 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == uid;
     }
 
-    // Root site admin (joaquimcdacruz@gmail.com & joaquimcarlosdacruz@gmail.com) + delegated admins
+    // Exclusive site administrator: ONLY joaquimcdacruz@gmail.com (verified email)
     function isRootAdminEmail(email) {
-      return email == 'joaquimcdacruz@gmail.com' || email == 'joaquimcarlosdacruz@gmail.com';
+      return email == 'joaquimcdacruz@gmail.com';
     }
 
     function isSiteAdmin() {
-      return isVerifiedUser() && (
-        isRootAdminEmail(request.auth.token.email) ||
-        (
-          exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
-          get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.addedByUid != request.auth.uid
-        )
-      );
+      return isVerifiedUser() && isRootAdminEmail(request.auth.token.email);
     }
 
     // Independent registered company account (strictly isolated to its own documents)
@@ -123,6 +117,20 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidPublicCompanyMutableFields(data) {
+      return (!('companyName' in data) || isStringBounded(data.companyName, 2, 140))
+        && (!('sector' in data) || isStringBounded(data.sector, 0, 120))
+        && (!('city' in data) || isStringBounded(data.city, 0, 80))
+        && (!('neighborhood' in data) || isStringBounded(data.neighborhood, 0, 80))
+        && (!('description' in data) || isStringBounded(data.description, 0, 1500))
+        && (!('logoUrl' in data) || isOptionalStringBounded(data, 'logoUrl', 260000))
+        && (!('profilePhotoUrl' in data) || isOptionalStringBounded(data, 'profilePhotoUrl', 260000))
+        && (!('bannerUrl' in data) || isOptionalStringBounded(data, 'bannerUrl', 260000))
+        && (!('slug' in data) || isOptionalStringBounded(data, 'slug', 100))
+        && (!('accentColor' in data) || isOptionalStringBounded(data, 'accentColor', 40))
+        && (!('stores' in data) || isMapListBounded(data.stores, 50));
+    }
+
     function isValidJob(data) {
       return data.keys().hasAll([
           'id', 'title', 'company', 'companySector', 'companyVerified', 'city',
@@ -173,6 +181,35 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidJobMutableFields(data) {
+      return (!('title' in data) || isStringBounded(data.title, 2, 140))
+        && (!('company' in data) || isStringBounded(data.company, 2, 120))
+        && (!('companySector' in data) || isStringBounded(data.companySector, 2, 120))
+        && (!('companyVerified' in data) || data.companyVerified is bool)
+        && (!('companyLogoUrl' in data) || isOptionalStringBounded(data, 'companyLogoUrl', 260000))
+        && (!('companyProfilePhotoUrl' in data) || isOptionalStringBounded(data, 'companyProfilePhotoUrl', 260000))
+        && (!('city' in data) || isStringBounded(data.city, 2, 80))
+        && (!('neighborhood' in data) || isStringBounded(data.neighborhood, 0, 80))
+        && (!('category' in data) || isStringBounded(data.category, 2, 80))
+        && (!('contractType' in data) || data.contractType in ['CLT', 'Temporário', 'Estágio', 'PJ', 'Jovem Aprendiz'])
+        && (!('modality' in data) || data.modality in ['Presencial', 'Híbrido', 'Remoto'])
+        && (!('schedule' in data) || isStringBounded(data.schedule, 0, 120))
+        && (!('salaryMin' in data) || data.salaryMin == null || data.salaryMin is number)
+        && (!('salaryMax' in data) || data.salaryMax == null || data.salaryMax is number)
+        && (!('salaryDisplay' in data) || isStringBounded(data.salaryDisplay, 0, 80))
+        && (!('benefits' in data) || isStringListBounded(data.benefits, 15))
+        && (!('description' in data) || isStringBounded(data.description, 10, 4000))
+        && (!('requirements' in data) || isStringListBounded(data.requirements, 20))
+        && (!('responsibilities' in data) || isStringListBounded(data.responsibilities, 20))
+        && (!('screeningQuestions' in data) || isStringListBounded(data.screeningQuestions, 5))
+        && (!('status' in data) || data.status in ['Ativa', 'Pausada', 'Preenchida', 'Encerrada'])
+        && (!('featured' in data) || data.featured is bool)
+        && (!('planTier' in data) || data.planTier in ['Gratuito', 'Destaque 15d', 'Patrocinado 30d'])
+        && (!('applicantsCount' in data) || (data.applicantsCount is number && data.applicantsCount >= 0))
+        && (!('viewsCount' in data) || (data.viewsCount is number && data.viewsCount >= 0))
+        && (!('expiresAt' in data) || isStringBounded(data.expiresAt, 4, 40));
+    }
+
     function isValidCandidate(data) {
       return data.keys().hasAll([
           'ownerUid', 'fullName', 'email', 'phone', 'city', 'neighborhood',
@@ -208,6 +245,27 @@ service cloud.firestore {
         && isOptionalBool(data, 'notifyWhatsapp')
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
+    }
+
+    function isValidCandidateMutableFields(data) {
+      return (!('fullName' in data) || isStringBounded(data.fullName, 2, 120))
+        && (!('email' in data) || isStringBounded(data.email, 5, 160))
+        && (!('phone' in data) || isStringBounded(data.phone, 0, 30))
+        && (!('city' in data) || isStringBounded(data.city, 2, 80))
+        && (!('neighborhood' in data) || isStringBounded(data.neighborhood, 0, 80))
+        && (!('desiredRole' in data) || isStringBounded(data.desiredRole, 0, 120))
+        && (!('experienceLevel' in data) || isStringBounded(data.experienceLevel, 0, 40))
+        && (!('summary' in data) || isStringBounded(data.summary, 0, 1500))
+        && (!('skills' in data) || isStringListBounded(data.skills, 25))
+        && (!('experiences' in data) || isMapListBounded(data.experiences, 15))
+        && (!('education' in data) || isMapListBounded(data.education, 10))
+        && (!('availability' in data) || isStringBounded(data.availability, 0, 60))
+        && (!('hasDriversLicense' in data) || isStringBounded(data.hasDriversLicense, 0, 40))
+        && (!('savedJobIds' in data) || isStringListBounded(data.savedJobIds, 50))
+        && (!('alertActive' in data) || data.alertActive is bool)
+        && (!('alertCategories' in data) || isStringListBounded(data.alertCategories, 12))
+        && (!('notifyEmail' in data) || isOptionalBool(data, 'notifyEmail'))
+        && (!('notifyWhatsapp' in data) || isOptionalBool(data, 'notifyWhatsapp'));
     }
 
     function isValidResume(data) {
@@ -339,6 +397,24 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidEmployerMutableFields(data) {
+      return (!('companyName' in data) || isStringBounded(data.companyName, 2, 140))
+        && (!('cnpj' in data) || isStringBounded(data.cnpj, 0, 24))
+        && (!('sector' in data) || isStringBounded(data.sector, 0, 120))
+        && (!('city' in data) || isStringBounded(data.city, 0, 80))
+        && (!('neighborhood' in data) || isStringBounded(data.neighborhood, 0, 80))
+        && (!('contactName' in data) || isStringBounded(data.contactName, 0, 120))
+        && (!('contactEmail' in data) || isStringBounded(data.contactEmail, 0, 160))
+        && (!('contactPhone' in data) || isStringBounded(data.contactPhone, 0, 30))
+        && (!('description' in data) || isStringBounded(data.description, 0, 1500))
+        && (!('logoUrl' in data) || isOptionalStringBounded(data, 'logoUrl', 260000))
+        && (!('profilePhotoUrl' in data) || isOptionalStringBounded(data, 'profilePhotoUrl', 260000))
+        && (!('bannerUrl' in data) || isOptionalStringBounded(data, 'bannerUrl', 260000))
+        && (!('slug' in data) || isOptionalStringBounded(data, 'slug', 100))
+        && (!('accentColor' in data) || isOptionalStringBounded(data, 'accentColor', 40))
+        && (!('stores' in data) || isMapListBounded(data.stores, 50));
+    }
+
     function isValidEmployerResumeControl(data) {
       return data.keys().hasAll([
           'employerId', 'employerOwnerUid', 'resumeId', 'stage', 'note',
@@ -411,21 +487,16 @@ service cloud.firestore {
     }
 
     // --- Collection Rules ---
+    // Exclusive site admin profile records (ONLY joaquimcdacruz@gmail.com)
     match /admins/{adminId} {
-      allow get: if isValidId(adminId) && (isOwner(adminId) || isSiteAdmin());
+      allow get: if isSiteAdmin() && isValidId(adminId);
       allow list: if isSiteAdmin();
-      allow create: if isVerifiedUser()
+      allow create: if isSiteAdmin()
         && isValidId(adminId)
         && isValidAdmin(incoming())
         && incoming().uid == adminId
-        && (
-          (isSiteAdmin() && incoming().addedByUid == request.auth.uid)
-          || (
-            isRootAdminEmail(request.auth.token.email)
-            && adminId == request.auth.uid
-            && incoming().addedByUid == request.auth.uid
-          )
-        )
+        && adminId == request.auth.uid
+        && incoming().addedByUid == request.auth.uid
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isSiteAdmin()
@@ -440,6 +511,7 @@ service cloud.firestore {
       allow delete: if isSiteAdmin() && isValidId(adminId);
     }
 
+    // Company account index (strictly restricted to owner or exclusive site admin)
     match /employerUsers/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isSiteAdmin());
       allow list: if isSiteAdmin();
@@ -448,6 +520,13 @@ service cloud.firestore {
         && (isOwner(userId) || isSiteAdmin())
         && isValidEmployerUser(incoming())
         && incoming().uid == userId
+        && (
+          isSiteAdmin()
+          || (
+            exists(/databases/$(database)/documents/employers/$(incoming().employerId))
+            && get(/databases/$(database)/documents/employers/$(incoming().employerId)).data.createdByUid == request.auth.uid
+          )
+        )
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isSignedIn()
@@ -459,12 +538,22 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'employerId', 'companyName', 'email', 'updatedAt'
         ])
-        && (!('employerId' in incoming()) || isValidId(incoming().employerId))
+        && (!('employerId' in incoming()) || (
+          isValidId(incoming().employerId)
+          && (
+            isSiteAdmin()
+            || (
+              exists(/databases/$(database)/documents/employers/$(incoming().employerId))
+              && get(/databases/$(database)/documents/employers/$(incoming().employerId)).data.createdByUid == request.auth.uid
+            )
+          )
+        ))
         && (!('companyName' in incoming()) || isStringBounded(incoming().companyName, 2, 140))
         && (!('email' in incoming()) || isStringBounded(incoming().email, 5, 160));
       allow delete: if isSiteAdmin() && isValidId(userId);
     }
 
+    // Public company showcase (read-only for candidates/visitors; restricted write for owner; verification exclusive to site admin)
     match /publicCompanies/{companyId} {
       allow get: if isValidId(companyId);
       allow list: if true;
@@ -488,28 +577,28 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'companyName', 'sector', 'city', 'neighborhood', 'description',
               'logoUrl', 'profilePhotoUrl', 'bannerUrl', 'slug', 'accentColor',
+              'stores', 'updatedAt'
+            ])
+            && isValidPublicCompanyMutableFields(incoming())
+          )
+          || (
+            isSiteAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'companyName', 'sector', 'city', 'neighborhood', 'description',
+              'logoUrl', 'profilePhotoUrl', 'bannerUrl', 'slug', 'accentColor',
               'stores', 'verified', 'updatedAt'
             ])
-            && (!('companyName' in incoming()) || isStringBounded(incoming().companyName, 2, 140))
-            && (!('sector' in incoming()) || isStringBounded(incoming().sector, 0, 120))
-            && (!('city' in incoming()) || isStringBounded(incoming().city, 0, 80))
-            && (!('neighborhood' in incoming()) || isStringBounded(incoming().neighborhood, 0, 80))
-            && (!('description' in incoming()) || isStringBounded(incoming().description, 0, 1500))
-            && (!('logoUrl' in incoming()) || isOptionalStringBounded(incoming(), 'logoUrl', 260000))
-            && (!('profilePhotoUrl' in incoming()) || isOptionalStringBounded(incoming(), 'profilePhotoUrl', 260000))
-            && (!('bannerUrl' in incoming()) || isOptionalStringBounded(incoming(), 'bannerUrl', 260000))
-            && (!('slug' in incoming()) || isOptionalStringBounded(incoming(), 'slug', 100))
-            && (!('accentColor' in incoming()) || isOptionalStringBounded(incoming(), 'accentColor', 40))
-            && (!('stores' in incoming()) || isMapListBounded(incoming().stores, 50))
+            && isValidPublicCompanyMutableFields(incoming())
             && (!('verified' in incoming()) || incoming().verified is bool)
           )
-          || isSiteAdmin()
         );
       allow delete: if isValidId(companyId) && (
-        (isSignedIn() && existing().ownerUid == request.auth.uid) || isSiteAdmin()
+        isSiteAdmin()
+        || (isSignedIn() && resource != null && existing().ownerUid == request.auth.uid)
       );
     }
 
+    // Job postings (public active read; restricted CRUD to owner company; full control to site admin)
     match /jobs/{jobId} {
       allow get: if isValidId(jobId) && (
         (resource == null && isSignedIn())
@@ -526,7 +615,27 @@ service cloud.firestore {
         && isValidId(jobId)
         && isValidJob(incoming())
         && incoming().id == jobId
-        && incoming().createdByUid == request.auth.uid
+        && (
+          isSiteAdmin()
+          || (
+            incoming().createdByUid == request.auth.uid
+            && (
+              !('employerId' in incoming())
+              || (
+                exists(/databases/$(database)/documents/employers/$(incoming().employerId))
+                && get(/databases/$(database)/documents/employers/$(incoming().employerId)).data.createdByUid == request.auth.uid
+              )
+            )
+            && (
+              incoming().companyVerified == false
+              || (
+                'employerId' in incoming()
+                && exists(/databases/$(database)/documents/employers/$(incoming().employerId))
+                && get(/databases/$(database)/documents/employers/$(incoming().employerId)).data.verified == true
+              )
+            )
+          )
+        )
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isSignedIn()
@@ -536,54 +645,48 @@ service cloud.firestore {
         && (!('createdByUid' in existing()) || incoming().createdByUid == existing().createdByUid)
         && (!('employerId' in existing()) || incoming().employerId == existing().employerId)
         && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
-        && ((isEmployerAccount() && existing().createdByUid == request.auth.uid) || isSiteAdmin())
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'title', 'company', 'companySector', 'companyVerified',
-          'companyLogoUrl', 'companyProfilePhotoUrl', 'city',
-          'neighborhood', 'category', 'contractType', 'modality', 'schedule',
-          'salaryMin', 'salaryMax', 'salaryDisplay', 'benefits', 'description',
-          'requirements', 'responsibilities', 'screeningQuestions', 'status', 'featured', 'planTier',
-          'applicantsCount', 'viewsCount', 'expiresAt', 'updatedAt'
-        ])
-        && (!('title' in incoming()) || isStringBounded(incoming().title, 2, 140))
-        && (!('company' in incoming()) || isStringBounded(incoming().company, 2, 120))
-        && (!('companySector' in incoming()) || isStringBounded(incoming().companySector, 2, 120))
-        && (!('companyVerified' in incoming()) || incoming().companyVerified is bool)
-        && (!('companyLogoUrl' in incoming()) || isOptionalStringBounded(incoming(), 'companyLogoUrl', 260000))
-        && (!('companyProfilePhotoUrl' in incoming()) || isOptionalStringBounded(incoming(), 'companyProfilePhotoUrl', 260000))
-        && (!('city' in incoming()) || isStringBounded(incoming().city, 2, 80))
-        && (!('neighborhood' in incoming()) || isStringBounded(incoming().neighborhood, 0, 80))
-        && (!('category' in incoming()) || isStringBounded(incoming().category, 2, 80))
-        && (!('contractType' in incoming()) || incoming().contractType in ['CLT', 'Temporário', 'Estágio', 'PJ', 'Jovem Aprendiz'])
-        && (!('modality' in incoming()) || incoming().modality in ['Presencial', 'Híbrido', 'Remoto'])
-        && (!('schedule' in incoming()) || isStringBounded(incoming().schedule, 0, 120))
-        && (!('salaryMin' in incoming()) || incoming().salaryMin == null || incoming().salaryMin is number)
-        && (!('salaryMax' in incoming()) || incoming().salaryMax == null || incoming().salaryMax is number)
-        && (!('salaryDisplay' in incoming()) || isStringBounded(incoming().salaryDisplay, 0, 80))
-        && (!('benefits' in incoming()) || isStringListBounded(incoming().benefits, 15))
-        && (!('description' in incoming()) || isStringBounded(incoming().description, 10, 4000))
-        && (!('requirements' in incoming()) || isStringListBounded(incoming().requirements, 20))
-        && (!('responsibilities' in incoming()) || isStringListBounded(incoming().responsibilities, 20))
-        && (!('screeningQuestions' in incoming()) || isStringListBounded(incoming().screeningQuestions, 5))
-        && (!('status' in incoming()) || incoming().status in ['Ativa', 'Pausada', 'Preenchida', 'Encerrada'])
-        && (!('featured' in incoming()) || incoming().featured is bool)
-        && (!('planTier' in incoming()) || incoming().planTier in ['Gratuito', 'Destaque 15d', 'Patrocinado 30d'])
-        && (!('applicantsCount' in incoming()) || (incoming().applicantsCount is number && incoming().applicantsCount >= 0))
-        && (!('viewsCount' in incoming()) || (incoming().viewsCount is number && incoming().viewsCount >= 0))
-        && (!('expiresAt' in incoming()) || isStringBounded(incoming().expiresAt, 4, 40));
+        && (
+          (
+            isEmployerAccount()
+            && existing().createdByUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'company', 'companySector',
+              'companyLogoUrl', 'companyProfilePhotoUrl', 'city',
+              'neighborhood', 'category', 'contractType', 'modality', 'schedule',
+              'salaryMin', 'salaryMax', 'salaryDisplay', 'benefits', 'description',
+              'requirements', 'responsibilities', 'screeningQuestions', 'status', 'featured', 'planTier',
+              'applicantsCount', 'viewsCount', 'expiresAt', 'updatedAt'
+            ])
+            && isValidJobMutableFields(incoming())
+          )
+          || (
+            isSiteAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'company', 'companySector', 'companyVerified',
+              'companyLogoUrl', 'companyProfilePhotoUrl', 'city',
+              'neighborhood', 'category', 'contractType', 'modality', 'schedule',
+              'salaryMin', 'salaryMax', 'salaryDisplay', 'benefits', 'description',
+              'requirements', 'responsibilities', 'screeningQuestions', 'status', 'featured', 'planTier',
+              'applicantsCount', 'viewsCount', 'expiresAt', 'updatedAt'
+            ])
+            && isValidJobMutableFields(incoming())
+          )
+        );
       allow delete: if isValidId(jobId) && (
-        (isSignedIn() && isEmployerAccount() && existing().createdByUid == request.auth.uid) || isSiteAdmin()
+        isSiteAdmin()
+        || (isSignedIn() && isEmployerAccount() && resource != null && existing().createdByUid == request.auth.uid)
       );
     }
 
+    // Candidate private account profiles (ONLY own candidate or exclusive site admin — NO access for companies)
     match /candidates/{candidateId} {
       allow get: if isValidId(candidateId) && (isOwner(candidateId) || isSiteAdmin());
       allow list: if (isSignedIn() && resource.data.ownerUid == request.auth.uid) || isSiteAdmin();
       allow create: if isSignedIn()
         && isValidId(candidateId)
-        && isOwner(candidateId)
+        && (isOwner(candidateId) || isSiteAdmin())
         && isValidCandidate(incoming())
-        && incoming().ownerUid == request.auth.uid
+        && incoming().ownerUid == candidateId
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isSignedIn()
@@ -591,40 +694,19 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && (!('ownerUid' in existing()) || incoming().ownerUid == existing().ownerUid)
         && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
-        && (
-          (
-            isSignedIn()
-            && isOwner(candidateId)
-            && incoming().diff(existing()).affectedKeys().hasOnly([
-              'fullName', 'email', 'phone', 'city', 'neighborhood',
-              'desiredRole', 'experienceLevel', 'summary', 'skills',
-              'experiences', 'education', 'availability', 'hasDriversLicense',
-              'savedJobIds', 'alertActive', 'alertCategories',
-              'notifyEmail', 'notifyWhatsapp', 'updatedAt'
-            ])
-            && (!('fullName' in incoming()) || isStringBounded(incoming().fullName, 2, 120))
-            && (!('email' in incoming()) || isStringBounded(incoming().email, 5, 160))
-            && (!('phone' in incoming()) || isStringBounded(incoming().phone, 0, 30))
-            && (!('city' in incoming()) || isStringBounded(incoming().city, 2, 80))
-            && (!('neighborhood' in incoming()) || isStringBounded(incoming().neighborhood, 0, 80))
-            && (!('desiredRole' in incoming()) || isStringBounded(incoming().desiredRole, 0, 120))
-            && (!('experienceLevel' in incoming()) || isStringBounded(incoming().experienceLevel, 0, 40))
-            && (!('summary' in incoming()) || isStringBounded(incoming().summary, 0, 1500))
-            && (!('skills' in incoming()) || isStringListBounded(incoming().skills, 25))
-            && (!('experiences' in incoming()) || isMapListBounded(incoming().experiences, 15))
-            && (!('education' in incoming()) || isMapListBounded(incoming().education, 10))
-            && (!('availability' in incoming()) || isStringBounded(incoming().availability, 0, 60))
-            && (!('hasDriversLicense' in incoming()) || isStringBounded(incoming().hasDriversLicense, 0, 40))
-            && (!('savedJobIds' in incoming()) || isStringListBounded(incoming().savedJobIds, 50))
-            && (!('alertActive' in incoming()) || incoming().alertActive is bool)
-            && (!('alertCategories' in incoming()) || isStringListBounded(incoming().alertCategories, 12))
-            && (!('notifyEmail' in incoming()) || isOptionalBool(incoming(), 'notifyEmail'))
-            && (!('notifyWhatsapp' in incoming()) || isOptionalBool(incoming(), 'notifyWhatsapp'))
-          )
-          || isSiteAdmin()
-        );
-      allow delete: if (isSignedIn() && isValidId(candidateId) && isOwner(candidateId))
-        || (isSiteAdmin() && isValidId(candidateId));
+        && (isOwner(candidateId) || isSiteAdmin())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'email', 'phone', 'city', 'neighborhood',
+          'desiredRole', 'experienceLevel', 'summary', 'skills',
+          'experiences', 'education', 'availability', 'hasDriversLicense',
+          'savedJobIds', 'alertActive', 'alertCategories',
+          'notifyEmail', 'notifyWhatsapp', 'updatedAt'
+        ])
+        && isValidCandidateMutableFields(incoming());
+      allow delete: if isValidId(candidateId) && (
+        (isSignedIn() && isOwner(candidateId))
+        || isSiteAdmin()
+      );
     }
 
     function isValidResumeUpdateFields(changedKeys, data) {
@@ -665,6 +747,7 @@ service cloud.firestore {
         && (!('isDefault' in changedKeys) || data.isDefault is bool);
     }
 
+    // Resumes (Owner candidate: full own CRUD; Companies: read-only on 'Público' resumes; Site Admin: full control)
     match /resumes/{resumeId} {
       allow get: if isSignedIn() && isValidId(resumeId) && (
         resource != null && (
@@ -679,7 +762,7 @@ service cloud.firestore {
       allow create: if isSignedIn()
         && isValidId(resumeId)
         && isValidResume(incoming())
-        && incoming().ownerUid == request.auth.uid
+        && (incoming().ownerUid == request.auth.uid || isSiteAdmin())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isSignedIn()
@@ -690,37 +773,35 @@ service cloud.firestore {
         && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
         && (
           (
-            isSignedIn()
-            && (
-              ('ownerUid' in existing() && existing().ownerUid == request.auth.uid)
-              || (!('ownerUid' in existing()) && 'candidateId' in existing() && existing().candidateId == request.auth.uid)
-            )
-            && incoming().diff(existing()).affectedKeys().hasOnly([
-              'label', 'fullName', 'photoUrl', 'email', 'phone', 'secondaryPhone',
-              'birthDate', 'zipCode', 'address', 'city', 'neighborhood',
-              'desiredRole', 'desiredDepartments', 'preferredStoreUnit',
-              'experienceLevel', 'salaryExpectation', 'educationLevel',
-              'summary', 'skills', 'experiences', 'education', 'courses',
-              'languages', 'availability', 'hasDriversLicense', 'hasOwnTransport',
-              'isPcd', 'pcdDetails', 'workedAtIquegamiBefore', 'referralInfo',
-              'linkedinOrPortfolio', 'additionalNotes', 'visibility',
-              'reviewStatus', 'isDefault', 'updatedAt'
-            ])
-            && isValidResumeUpdateFields(incoming().diff(existing()).affectedKeys(), incoming())
+            ('ownerUid' in existing() && existing().ownerUid == request.auth.uid)
+            || (!('ownerUid' in existing()) && 'candidateId' in existing() && existing().candidateId == request.auth.uid)
+            || isSiteAdmin()
           )
-          || isSiteAdmin()
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'label', 'fullName', 'photoUrl', 'email', 'phone', 'secondaryPhone',
+            'birthDate', 'zipCode', 'address', 'city', 'neighborhood',
+            'desiredRole', 'desiredDepartments', 'preferredStoreUnit',
+            'experienceLevel', 'salaryExpectation', 'educationLevel',
+            'summary', 'skills', 'experiences', 'education', 'courses',
+            'languages', 'availability', 'hasDriversLicense', 'hasOwnTransport',
+            'isPcd', 'pcdDetails', 'workedAtIquegamiBefore', 'referralInfo',
+            'linkedinOrPortfolio', 'additionalNotes', 'visibility',
+            'reviewStatus', 'isDefault', 'updatedAt'
+          ])
+          && isValidResumeUpdateFields(incoming().diff(existing()).affectedKeys(), incoming())
         );
       allow delete: if isValidId(resumeId) && (
-        (
-          isSignedIn() && (
+        isSiteAdmin()
+        || (
+          isSignedIn() && resource != null && (
             ('ownerUid' in existing() && existing().ownerUid == request.auth.uid)
             || (!('ownerUid' in existing()) && 'candidateId' in existing() && existing().candidateId == request.auth.uid)
           )
         )
-        || isSiteAdmin()
       );
     }
 
+    // Job Applications (Candidate: create/read/delete own; Company: read/update targeting own jobs; Site Admin: full control)
     match /applications/{applicationId} {
       allow get: if isSignedIn() && isValidId(applicationId) && (
         (resource == null && (
@@ -770,7 +851,7 @@ service cloud.firestore {
         && (!('appliedAt' in existing()) || incoming().appliedAt == existing().appliedAt)
         && incoming().updatedAt == request.time
         && (
-          ('jobOwnerUid' in existing() && existing().jobOwnerUid == request.auth.uid)
+          (isEmployerAccount() && 'jobOwnerUid' in existing() && existing().jobOwnerUid == request.auth.uid)
           || isSiteAdmin()
         )
         && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'recruiterNote', 'interviewDetails', 'updatedAt'])
@@ -778,13 +859,16 @@ service cloud.firestore {
         && (!('recruiterNote' in incoming()) || isStringBounded(incoming().recruiterNote, 0, 1000))
         && (!('interviewDetails' in incoming()) || incoming().interviewDetails == null || (incoming().interviewDetails is map && incoming().interviewDetails.size() <= 8));
       allow delete: if isValidId(applicationId) && (
-        (isSignedIn() && existing().ownerUid == request.auth.uid) || isSiteAdmin()
+        isSiteAdmin()
+        || (isSignedIn() && resource != null && existing().ownerUid == request.auth.uid)
       );
     }
 
+    // Registered employers (restricted strictly to creator UID; verification and global management exclusive to site admin)
     match /employers/{employerId} {
       allow get: if isValidId(employerId) && (
-        (isSignedIn() && resource.data.createdByUid == request.auth.uid) || isSiteAdmin()
+        isSiteAdmin()
+        || (isSignedIn() && resource != null && resource.data.createdByUid == request.auth.uid)
       );
       allow list: if isSiteAdmin() || (isSignedIn() && resource.data.createdByUid == request.auth.uid);
       allow create: if isSignedIn()
@@ -806,32 +890,29 @@ service cloud.firestore {
               'companyName', 'cnpj', 'sector', 'city', 'neighborhood',
               'contactName', 'contactEmail', 'contactPhone', 'description',
               'logoUrl', 'profilePhotoUrl', 'bannerUrl', 'slug', 'accentColor',
+              'stores', 'updatedAt'
+            ])
+            && isValidEmployerMutableFields(incoming())
+          )
+          || (
+            isSiteAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'companyName', 'cnpj', 'sector', 'city', 'neighborhood',
+              'contactName', 'contactEmail', 'contactPhone', 'description',
+              'logoUrl', 'profilePhotoUrl', 'bannerUrl', 'slug', 'accentColor',
               'stores', 'verified', 'updatedAt'
             ])
-            && (!('companyName' in incoming()) || isStringBounded(incoming().companyName, 2, 140))
-            && (!('cnpj' in incoming()) || isStringBounded(incoming().cnpj, 0, 24))
-            && (!('sector' in incoming()) || isStringBounded(incoming().sector, 0, 120))
-            && (!('city' in incoming()) || isStringBounded(incoming().city, 0, 80))
-            && (!('neighborhood' in incoming()) || isStringBounded(incoming().neighborhood, 0, 80))
-            && (!('contactName' in incoming()) || isStringBounded(incoming().contactName, 0, 120))
-            && (!('contactEmail' in incoming()) || isStringBounded(incoming().contactEmail, 0, 160))
-            && (!('contactPhone' in incoming()) || isStringBounded(incoming().contactPhone, 0, 30))
-            && (!('description' in incoming()) || isStringBounded(incoming().description, 0, 1500))
-            && (!('logoUrl' in incoming()) || isOptionalStringBounded(incoming(), 'logoUrl', 260000))
-            && (!('profilePhotoUrl' in incoming()) || isOptionalStringBounded(incoming(), 'profilePhotoUrl', 260000))
-            && (!('bannerUrl' in incoming()) || isOptionalStringBounded(incoming(), 'bannerUrl', 260000))
-            && (!('slug' in incoming()) || isOptionalStringBounded(incoming(), 'slug', 100))
-            && (!('accentColor' in incoming()) || isOptionalStringBounded(incoming(), 'accentColor', 40))
-            && (!('stores' in incoming()) || isMapListBounded(incoming().stores, 50))
+            && isValidEmployerMutableFields(incoming())
             && (!('verified' in incoming()) || incoming().verified is bool)
           )
-          || isSiteAdmin()
         );
       allow delete: if isValidId(employerId) && (
-        (isSignedIn() && existing().createdByUid == request.auth.uid) || isSiteAdmin()
+        isSiteAdmin()
+        || (isSignedIn() && resource != null && existing().createdByUid == request.auth.uid)
       );
     }
 
+    // Company private Kanban triage / notes (isolated per company owner; full control for site admin)
     match /employerResumeControls/{controlId} {
       allow get: if isSignedIn() && isValidId(controlId) && (
         (resource == null && (isEmployerAccount() || isSiteAdmin()))
@@ -850,7 +931,11 @@ service cloud.firestore {
           get(/databases/$(database)/documents/employers/$(incoming().employerId)).data.createdByUid == incoming().employerOwnerUid
           || isSiteAdmin()
         )
-        && exists(/databases/$(database)/documents/resumes/$(incoming().resumeId));
+        && exists(/databases/$(database)/documents/resumes/$(incoming().resumeId))
+        && (
+          get(/databases/$(database)/documents/resumes/$(incoming().resumeId)).data.visibility == 'Público'
+          || isSiteAdmin()
+        );
       allow update: if isSignedIn()
         && isValidId(controlId)
         && (!('employerId' in existing()) || incoming().employerId == existing().employerId)
@@ -859,7 +944,7 @@ service cloud.firestore {
         && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
         && incoming().updatedAt == request.time
         && incoming().updatedByUid == request.auth.uid
-        && (existing().employerOwnerUid == request.auth.uid || isSiteAdmin())
+        && ((isEmployerAccount() && existing().employerOwnerUid == request.auth.uid) || isSiteAdmin())
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'stage', 'note', 'favorite', 'linkedJobId', 'updatedByUid', 'updatedAt'
         ])
@@ -875,10 +960,12 @@ service cloud.firestore {
         && (!('favorite' in incoming()) || incoming().favorite is bool)
         && (!('linkedJobId' in incoming()) || isValidId(incoming().linkedJobId));
       allow delete: if isValidId(controlId) && (
-        (isSignedIn() && existing().employerOwnerUid == request.auth.uid) || isSiteAdmin()
+        isSiteAdmin()
+        || (isSignedIn() && resource != null && existing().employerOwnerUid == request.auth.uid)
       );
     }
 
+    // Real-time notifications (recipient read/delete; scoped creation; full control for site admin)
     match /notifications/{notificationId} {
       allow get: if isSignedIn() && isValidId(notificationId) && (
         (resource != null && resource.data.recipientUid == request.auth.uid)
@@ -908,7 +995,13 @@ service cloud.firestore {
             && incoming().recipientUid == request.auth.uid
             && incoming().eventType == 'application_created'
           )
-          || isEmployerAccount()
+          || (
+            isEmployerAccount()
+            && (
+              (incoming().recipientRole == 'candidate' && incoming().eventType in ['application_status', 'resume_stage', 'resume_invited'])
+              || (incoming().recipientUid == request.auth.uid && incoming().eventType == 'system_test')
+            )
+          )
           || isSiteAdmin()
         );
       allow update: if isSignedIn()
@@ -938,7 +1031,8 @@ service cloud.firestore {
           )
         );
       allow delete: if isValidId(notificationId) && (
-        (isSignedIn() && existing().recipientUid == request.auth.uid) || isSiteAdmin()
+        isSiteAdmin()
+        || (isSignedIn() && resource != null && existing().recipientUid == request.auth.uid)
       );
     }
   }

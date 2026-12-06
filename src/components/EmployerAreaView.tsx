@@ -8,11 +8,14 @@ import {
   CheckCircle2,
   Columns3,
   Download,
+  Eye,
+  EyeOff,
   FileText,
   Globe,
   ImagePlus,
   LayoutGrid,
   List,
+  Lock,
   LogIn,
   Mail,
   MapPin,
@@ -35,13 +38,13 @@ import {
   X,
 } from 'lucide-react';
 import { IQUEGAMI_BRAND, IQUEGAMI_STORES, PORTAL_BRAND, getCompanyLogo } from '../data/iquegamiStores';
-import type { AdminUserRecord } from '../services/firestoreData';
 import { compressImageFile } from '../utils/imageUpload';
 import { printSinglePageElement } from '../utils/printSinglePage';
 import { ShareJobButton } from './ShareJobButton';
 import type {
   Application,
   ApplicationStatus,
+  CandidateProfile,
   CompanySummary,
   ContractType,
   EmployerAccount,
@@ -176,13 +179,17 @@ interface EmployerAreaViewProps {
   onViewPublicBoard: () => void;
   onFilterByCompanyPublic: (companyName: string) => void;
   onFilterByCityPublic?: (city: string) => void;
-  adminUsers?: AdminUserRecord[];
-  onGrantAdmin?: (payload: {
-    uid: string;
-    email: string;
-    name: string;
-  }) => Promise<{ ok: boolean; error?: string }>;
-  onRevokeAdmin?: (uid: string) => Promise<void>;
+  allCandidates?: CandidateProfile[];
+  onDeleteCandidate?: (candidateId: string) => Promise<void>;
+  onUpdateResumeAdmin?: (
+    resumeId: string,
+    patch: {
+      visibility?: 'Público' | 'Privado';
+      reviewStatus?: 'Disponível' | 'Em processo' | 'Contratado';
+    }
+  ) => Promise<void>;
+  onDeleteResumeAdmin?: (resumeId: string) => Promise<void>;
+  onDeleteApplicationAdmin?: (appId: string) => Promise<void>;
   onDeleteEmployer?: (id: string) => Promise<void>;
   onDeleteAllEmployers?: () => Promise<void>;
   onSendManualWhatsappNotification?: (payload: {
@@ -234,9 +241,11 @@ export function EmployerAreaView({
   onViewPublicBoard,
   onFilterByCompanyPublic,
   onFilterByCityPublic,
-  adminUsers = [],
-  onGrantAdmin,
-  onRevokeAdmin,
+  allCandidates = [],
+  onDeleteCandidate,
+  onUpdateResumeAdmin,
+  onDeleteResumeAdmin,
+  onDeleteApplicationAdmin,
   onDeleteEmployer,
   onDeleteAllEmployers,
   onSendManualWhatsappNotification,
@@ -244,12 +253,26 @@ export function EmployerAreaView({
   const [subTab, setSubTab] = useState<EmployerSubTab>(initialMode);
   const dossierPrintRef = useRef<HTMLDivElement | null>(null);
   const modalDossierPrintRef = useRef<HTMLDivElement | null>(null);
+  const adminModalDossierPrintRef = useRef<HTMLDivElement | null>(null);
   const [showAuthBox, setShowAuthBox] = useState(false);
-  const [newAdminUid, setNewAdminUid] = useState('');
-  const [newAdminEmail, setNewAdminEmail] = useState('');
-  const [newAdminName, setNewAdminName] = useState('');
-  const [savingAdmin, setSavingAdmin] = useState(false);
-  const [adminMsg, setAdminMsg] = useState<string | null>(null);
+  const [adminSection, setAdminSection] = useState<
+    'empresas' | 'candidatos' | 'curriculos' | 'candidaturas'
+  >('empresas');
+  const [adminSearch, setAdminSearch] = useState('');
+  const [adminResumeVisFilter, setAdminResumeVisFilter] = useState<
+    'Todos' | 'Público' | 'Privado'
+  >('Todos');
+  const [confirmDeleteCandidate, setConfirmDeleteCandidate] =
+    useState<CandidateProfile | null>(null);
+  const [deletingCandidateId, setDeletingCandidateId] = useState<string | null>(null);
+  const [confirmDeleteResumeAdmin, setConfirmDeleteResumeAdmin] =
+    useState<ResumeRecord | null>(null);
+  const [deletingResumeAdminId, setDeletingResumeAdminId] = useState<string | null>(null);
+  const [adminInspectedResume, setAdminInspectedResume] = useState<ResumeRecord | null>(null);
+  const [confirmDeleteApplicationAdmin, setConfirmDeleteApplicationAdmin] =
+    useState<Application | null>(null);
+  const [deletingAppAdminId, setDeletingAppAdminId] = useState<string | null>(null);
+  const [updatingResumeAdminId, setUpdatingResumeAdminId] = useState<string | null>(null);
   const [togglingVerifyId, setTogglingVerifyId] = useState<string | null>(null);
   const [scopeFilter, setScopeFilter] = useState<'company' | 'all'>('company');
   const [selectedJobIdForAts, setSelectedJobIdForAts] = useState<string>('all');
@@ -595,14 +618,9 @@ export function EmployerAreaView({
   };
 
   const canManageJob = (job: Job): boolean => {
-    if (!isSiteAdmin) {
-      if (currentUserUid && job.createdByUid !== currentUserUid) return false;
-      if (activeEmployer) return isJobOwnedByEmployer(job, activeEmployer);
-      return true;
-    }
-    if (activeEmployer) {
-      return isJobOwnedByEmployer(job, activeEmployer);
-    }
+    if (isSiteAdmin) return true;
+    if (currentUserUid && job.createdByUid !== currentUserUid) return false;
+    if (activeEmployer) return isJobOwnedByEmployer(job, activeEmployer);
     return true;
   };
 
@@ -730,8 +748,8 @@ export function EmployerAreaView({
   }, [filteredEmployerResumes, controlsByResumeId]);
 
   const activePortalJobs = useMemo(
-    () => jobs.filter((j) => j.status === 'Ativa'),
-    [jobs]
+    () => visibleJobs.filter((j) => j.status === 'Ativa'),
+    [visibleJobs]
   );
 
   const jobStatusCounts = useMemo(
@@ -3736,14 +3754,15 @@ export function EmployerAreaView({
                         Destinatário
                       </label>
                       <select
-                        value={testTargetRole}
+                        value={isSiteAdmin ? testTargetRole : 'rh'}
+                        disabled={!isSiteAdmin}
                         onChange={(e) =>
                           setTestTargetRole(e.target.value as 'rh' | 'candidate')
                         }
-                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600"
+                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600 disabled:bg-slate-50 disabled:text-slate-600"
                       >
                         <option value="rh">Equipe RH</option>
-                        <option value="candidate">Candidato</option>
+                        {isSiteAdmin && <option value="candidate">Candidato</option>}
                       </select>
                     </div>
                     <div>
@@ -4232,7 +4251,7 @@ export function EmployerAreaView({
             </div>
           )}
 
-          {/* Sub-tab: Site Administration Panel (only for isSiteAdmin) */}
+          {/* Sub-tab: Exclusive Site Administration Panel (ONLY joaquimcdacruz@gmail.com) */}
           {subTab === 'admin' && isSiteAdmin && (
             <div className="space-y-6">
               <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
@@ -4240,22 +4259,36 @@ export function EmployerAreaView({
                   <div>
                     <div className="inline-flex items-center gap-2 text-xs font-semibold text-teal-700 mb-1">
                       <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-                      <span>Administração Geral do Portal</span>
+                      <span>Administração Exclusiva · joaquimcdacruz@gmail.com</span>
                     </div>
                     <h2 className="font-display text-lg font-bold text-slate-900">
-                      Visão Global & Empresas Cadastradas
+                      Controle Total de Empresas, Candidatos e Currículos
                     </h2>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Você tem acesso administrativo completo para visualizar empresas, vagas, currículos e delegar novos administradores.
+                      Somente joaquimcdacruz@gmail.com possui controle global do portal. Empresas
+                      cadastradas têm acesso restrito aos próprios dados e candidatos acessam
+                      apenas o próprio currículo e candidaturas.
                     </p>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                   <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
                     <p className="text-xs text-slate-500">Empresas cadastradas</p>
                     <p className="font-mono text-2xl font-bold text-slate-900 mt-1 tabular-nums">
                       {employers.length}
+                    </p>
+                  </div>
+                  <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
+                    <p className="text-xs text-slate-500">Candidatos cadastrados</p>
+                    <p className="font-mono text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                      {allCandidates.length}
+                    </p>
+                  </div>
+                  <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
+                    <p className="text-xs text-slate-500">Currículos (Púb./Priv.)</p>
+                    <p className="font-mono text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                      {resumes.length}
                     </p>
                   </div>
                   <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
@@ -4264,13 +4297,7 @@ export function EmployerAreaView({
                       {jobs.length}
                     </p>
                   </div>
-                  <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
-                    <p className="text-xs text-slate-500">Currículos no portal</p>
-                    <p className="font-mono text-2xl font-bold text-slate-900 mt-1 tabular-nums">
-                      {resumes.length}
-                    </p>
-                  </div>
-                  <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
+                  <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 col-span-2 sm:col-span-1">
                     <p className="text-xs text-slate-500">Candidaturas totais</p>
                     <p className="font-mono text-2xl font-bold text-slate-900 mt-1 tabular-nums">
                       {applications.length}
@@ -4278,244 +4305,569 @@ export function EmployerAreaView({
                   </div>
                 </div>
 
-                <div className="space-y-3 pt-2">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <h3 className="text-sm font-bold text-slate-900">
-                      Empresas no portal ({employers.length})
-                    </h3>
-                    {isSiteAdmin && employers.length > 0 && onDeleteAllEmployers && (
-                      <button
-                        type="button"
-                        disabled={deletingAllEmployers}
-                        onClick={() => setShowConfirmDeleteAll(true)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg cursor-pointer transition-colors"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Excluir Todas as Empresas</span>
-                      </button>
-                    )}
+                {/* Admin Section Navigation & Search */}
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-1">
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      { id: 'empresas' as const, label: `Empresas (${employers.length})`, icon: Building2 },
+                      { id: 'candidatos' as const, label: `Candidatos (${allCandidates.length})`, icon: Users },
+                      { id: 'curriculos' as const, label: `Currículos (${resumes.length})`, icon: FileText },
+                      { id: 'candidaturas' as const, label: `Candidaturas (${applications.length})`, icon: Briefcase },
+                    ].map((tab) => {
+                      const Icon = tab.icon;
+                      const active = adminSection === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setAdminSection(tab.id)}
+                          className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                            active
+                              ? 'border-slate-900 bg-slate-900 text-white'
+                              : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
+                          }`}
+                        >
+                          <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>{tab.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
 
-                  {employers.length === 0 ? (
-                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-8 text-center space-y-2">
-                      <Building2 className="w-8 h-8 text-slate-400 mx-auto" />
-                      <p className="text-sm font-semibold text-slate-700">
-                        Nenhuma empresa cadastrada no momento.
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        Todas as empresas cadastradas foram excluídas ou ainda não foram criadas.
-                      </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {adminSection === 'curriculos' && (
+                      <select
+                        aria-label="Filtrar visibilidade dos currículos"
+                        value={adminResumeVisFilter}
+                        onChange={(e) =>
+                          setAdminResumeVisFilter(
+                            e.target.value as 'Todos' | 'Público' | 'Privado'
+                          )
+                        }
+                        className="px-3 py-2 text-xs font-medium border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600 cursor-pointer"
+                      >
+                        <option value="Todos">Todos ({resumes.length})</option>
+                        <option value="Público">
+                          Públicos ({resumes.filter((r) => r.visibility === 'Público').length})
+                        </option>
+                        <option value="Privado">
+                          Privados ({resumes.filter((r) => r.visibility === 'Privado').length})
+                        </option>
+                      </select>
+                    )}
+                    <div className="relative flex-1 sm:w-64">
+                      <Search
+                        className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                        aria-hidden="true"
+                      />
+                      <input
+                        type="text"
+                        value={adminSearch}
+                        onChange={(e) => setAdminSearch(e.target.value)}
+                        placeholder="Buscar nome, e-mail, cidade..."
+                        className="w-full pl-8 pr-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                      />
                     </div>
-                  ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {employers.map((emp) => {
-                        const empJobsCount = jobs.filter(
-                          (j) =>
-                            j.employerId === emp.id ||
-                            j.company.toLowerCase() === emp.companyName.toLowerCase()
-                        ).length;
-                        const isSelected = activeEmployer?.id === emp.id;
-                        return (
-                          <div
-                            key={emp.id}
-                            className={`border rounded-xl p-4 flex items-center justify-between gap-3 ${
-                              isSelected
-                                ? 'border-teal-600 bg-teal-50/40'
-                                : 'border-slate-200 bg-white'
-                            }`}
-                          >
-                            <div className="flex items-center gap-3 min-w-0">
-                              {emp.logoUrl ? (
-                                <img
-                                  src={emp.logoUrl}
-                                  alt={`Logo de ${emp.companyName}`}
-                                  className="w-11 h-11 rounded-lg object-contain border border-slate-200 bg-white p-1 shrink-0"
-                                />
-                              ) : (
-                                <div className="w-11 h-11 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
-                                  <Building2 className="w-5 h-5 text-slate-500" aria-hidden="true" />
-                                </div>
-                              )}
-                              <div className="min-w-0">
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                  <p className="text-sm font-bold text-slate-900 truncate">
-                                    {emp.companyName}
-                                  </p>
-                                  {emp.verified ? (
-                                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-                                      <ShieldCheck className="w-3 h-3" aria-hidden="true" />
-                                      <span>Verificada</span>
-                                    </span>
+                  </div>
+                </div>
+
+                {/* Admin Section: Empresas */}
+                {adminSection === 'empresas' && (
+                  <div className="space-y-3 pt-2">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <h3 className="text-sm font-bold text-slate-900">
+                        Empresas no portal ({employers.length})
+                      </h3>
+                      {employers.length > 0 && onDeleteAllEmployers && (
+                        <button
+                          type="button"
+                          disabled={deletingAllEmployers}
+                          onClick={() => setShowConfirmDeleteAll(true)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg cursor-pointer transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Excluir Todas as Empresas</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {employers.length === 0 ? (
+                      <div className="bg-slate-50 border border-slate-200 rounded-xl p-8 text-center space-y-2">
+                        <Building2 className="w-8 h-8 text-slate-400 mx-auto" />
+                        <p className="text-sm font-semibold text-slate-700">
+                          Nenhuma empresa cadastrada no momento.
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          Todas as empresas cadastradas foram excluídas ou ainda não foram criadas.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {employers
+                          .filter((emp) => {
+                            if (!adminSearch.trim()) return true;
+                            const q = adminSearch.trim().toLowerCase();
+                            return (
+                              emp.companyName.toLowerCase().includes(q) ||
+                              emp.city.toLowerCase().includes(q) ||
+                              emp.contactEmail.toLowerCase().includes(q) ||
+                              emp.cnpj.toLowerCase().includes(q)
+                            );
+                          })
+                          .map((emp) => {
+                            const empJobsCount = jobs.filter(
+                              (j) =>
+                                j.employerId === emp.id ||
+                                j.company.toLowerCase() === emp.companyName.toLowerCase()
+                            ).length;
+                            const isSelected = activeEmployer?.id === emp.id;
+                            return (
+                              <div
+                                key={emp.id}
+                                className={`border rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                                  isSelected
+                                    ? 'border-teal-600 bg-teal-50/40'
+                                    : 'border-slate-200 bg-white'
+                                }`}
+                              >
+                                <div className="flex items-center gap-3 min-w-0">
+                                  {emp.logoUrl ? (
+                                    <img
+                                      src={emp.logoUrl}
+                                      alt={`Logo de ${emp.companyName}`}
+                                      className="w-11 h-11 rounded-lg object-contain border border-slate-200 bg-white p-1 shrink-0"
+                                    />
                                   ) : (
-                                    <span className="text-[10px] font-medium text-slate-500 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full">
-                                      Não verificada
-                                    </span>
+                                    <div className="w-11 h-11 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
+                                      <Building2 className="w-5 h-5 text-slate-500" aria-hidden="true" />
+                                    </div>
+                                  )}
+                                  <div className="min-w-0">
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <p className="text-sm font-bold text-slate-900 truncate">
+                                        {emp.companyName}
+                                      </p>
+                                      {emp.verified ? (
+                                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                                          <ShieldCheck className="w-3 h-3" aria-hidden="true" />
+                                          <span>Verificada</span>
+                                        </span>
+                                      ) : (
+                                        <span className="text-[10px] font-medium text-slate-500 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full">
+                                          Não verificada
+                                        </span>
+                                      )}
+                                    </div>
+                                    <p className="text-xs text-slate-500 truncate mt-0.5">
+                                      {emp.city} · {(emp.stores?.length ?? 0)}{' '}
+                                      {(emp.stores?.length ?? 0) === 1 ? 'loja' : 'lojas'} ·{' '}
+                                      {empJobsCount} {empJobsCount === 1 ? 'vaga' : 'vagas'}
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                                  <button
+                                    type="button"
+                                    disabled={togglingVerifyId === emp.id}
+                                    onClick={async () => {
+                                      setTogglingVerifyId(emp.id);
+                                      await onUpdateEmployer(emp.id, { verified: !emp.verified });
+                                      setTogglingVerifyId(null);
+                                    }}
+                                    className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border cursor-pointer disabled:opacity-60 ${
+                                      emp.verified
+                                        ? 'border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800'
+                                        : 'border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800'
+                                    }`}
+                                  >
+                                    {togglingVerifyId === emp.id
+                                      ? 'Salvando...'
+                                      : emp.verified
+                                        ? 'Remover selo'
+                                        : 'Verificar empresa'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      onSelectEmployer(emp);
+                                      setSubTab('manage');
+                                    }}
+                                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg border shrink-0 cursor-pointer ${
+                                      isSelected
+                                        ? 'border-teal-700 bg-teal-700 text-white'
+                                        : 'border-slate-300 bg-white hover:bg-slate-50 text-slate-800'
+                                    }`}
+                                  >
+                                    {isSelected ? 'Selecionada' : 'Gerenciar'}
+                                  </button>
+                                  {onDeleteEmployer && (
+                                    <button
+                                      type="button"
+                                      disabled={deletingEmployerId === emp.id}
+                                      onClick={() => setConfirmDeleteEmployer(emp)}
+                                      className="px-2.5 py-1.5 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg shrink-0 cursor-pointer transition-colors inline-flex items-center gap-1"
+                                      title={`Excluir empresa ${emp.companyName}`}
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                      <span>Excluir</span>
+                                    </button>
                                   )}
                                 </div>
-                                <p className="text-xs text-slate-500 truncate mt-0.5">
-                                  {emp.city} · {(emp.stores?.length ?? 0)}{' '}
-                                  {(emp.stores?.length ?? 0) === 1 ? 'loja' : 'lojas'} ·{' '}
-                                  {empJobsCount} {empJobsCount === 1 ? 'vaga' : 'vagas'}
-                                </p>
                               </div>
-                            </div>
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              <button
-                                type="button"
-                                disabled={togglingVerifyId === emp.id}
-                                onClick={async () => {
-                                  setTogglingVerifyId(emp.id);
-                                  await onUpdateEmployer(emp.id, { verified: !emp.verified });
-                                  setTogglingVerifyId(null);
-                                }}
-                                className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border cursor-pointer disabled:opacity-60 ${
-                                  emp.verified
-                                    ? 'border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800'
-                                    : 'border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800'
-                                }`}
-                              >
-                                {togglingVerifyId === emp.id
-                                  ? 'Salvando...'
-                                  : emp.verified
-                                    ? 'Remover selo'
-                                    : 'Verificar empresa'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  onSelectEmployer(emp);
-                                  setSubTab('manage');
-                                }}
-                                className={`px-3 py-1.5 text-xs font-semibold rounded-lg border shrink-0 cursor-pointer ${
-                                  isSelected
-                                    ? 'border-teal-700 bg-teal-700 text-white'
-                                    : 'border-slate-300 bg-white hover:bg-slate-50 text-slate-800'
-                                }`}
-                              >
-                                {isSelected ? 'Selecionada' : 'Gerenciar'}
-                              </button>
-                              {isSiteAdmin && onDeleteEmployer && (
-                                <button
-                                  type="button"
-                                  disabled={deletingEmployerId === emp.id}
-                                  onClick={() => setConfirmDeleteEmployer(emp)}
-                                  className="px-2.5 py-1.5 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg shrink-0 cursor-pointer transition-colors inline-flex items-center gap-1"
-                                  title={`Excluir empresa ${emp.companyName}`}
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                  <span>Excluir</span>
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
+                            );
+                          })}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Admin Section: Candidatos */}
+                {adminSection === 'candidatos' && (
+                  <div className="space-y-3 pt-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-sm font-bold text-slate-900">
+                        Contas de Candidatos ({allCandidates.length})
+                      </h3>
+                      <span className="text-[11px] text-slate-500">
+                        Perfis privados visíveis apenas ao administrador
+                      </span>
                     </div>
-                  )}
-                </div>
+
+                    {allCandidates.length === 0 ? (
+                      <div className="bg-slate-50 border border-slate-200 rounded-xl p-8 text-center space-y-2">
+                        <Users className="w-8 h-8 text-slate-400 mx-auto" />
+                        <p className="text-sm font-semibold text-slate-700">
+                          Nenhum candidato cadastrado até o momento.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden">
+                        {allCandidates
+                          .filter((cand) => {
+                            if (!adminSearch.trim()) return true;
+                            const q = adminSearch.trim().toLowerCase();
+                            return (
+                              cand.fullName.toLowerCase().includes(q) ||
+                              cand.email.toLowerCase().includes(q) ||
+                              cand.city.toLowerCase().includes(q) ||
+                              cand.phone.toLowerCase().includes(q) ||
+                              cand.desiredRole.toLowerCase().includes(q)
+                            );
+                          })
+                          .map((cand) => {
+                            const candResumes = resumes.filter((r) => r.candidateId === cand.id);
+                            const candAppsCount = applications.filter(
+                              (a) => a.ownerUid === cand.id
+                            ).length;
+                            return (
+                              <div
+                                key={cand.id}
+                                className="p-4 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                              >
+                                <div className="min-w-0 space-y-1">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <p className="text-sm font-bold text-slate-900">
+                                      {cand.fullName}
+                                    </p>
+                                    {cand.desiredRole && (
+                                      <span className="text-[11px] font-medium text-blue-800 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md">
+                                        {cand.desiredRole}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-xs text-slate-600 font-mono break-all">
+                                    {cand.email}
+                                    {cand.phone ? ` · ${cand.phone}` : ''} · {cand.city}
+                                  </p>
+                                  <p className="text-[11px] text-slate-500">
+                                    {candResumes.length}{' '}
+                                    {candResumes.length === 1 ? 'currículo' : 'currículos'} ·{' '}
+                                    {candAppsCount}{' '}
+                                    {candAppsCount === 1 ? 'candidatura' : 'candidaturas'} ·{' '}
+                                    Atualizado em {formatShortDate(cand.updatedAt)}
+                                  </p>
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                  {candResumes[0] && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setAdminInspectedResume(candResumes[0])}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg cursor-pointer"
+                                    >
+                                      <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+                                      <span>Ver currículo</span>
+                                    </button>
+                                  )}
+                                  {onDeleteCandidate && (
+                                    <button
+                                      type="button"
+                                      disabled={deletingCandidateId === cand.id}
+                                      onClick={() => setConfirmDeleteCandidate(cand)}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg cursor-pointer disabled:opacity-60"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                      <span>Excluir candidato</span>
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Admin Section: Currículos (Públicos e Privados) */}
+                {adminSection === 'curriculos' && (
+                  <div className="space-y-3 pt-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-sm font-bold text-slate-900">
+                        Todos os Currículos do Portal ({resumes.length})
+                      </h3>
+                      <span className="text-[11px] text-slate-500">
+                        Inclui currículos privados ocultos para empresas
+                      </span>
+                    </div>
+
+                    {resumes.length === 0 ? (
+                      <div className="bg-slate-50 border border-slate-200 rounded-xl p-8 text-center space-y-2">
+                        <FileText className="w-8 h-8 text-slate-400 mx-auto" />
+                        <p className="text-sm font-semibold text-slate-700">
+                          Nenhum currículo cadastrado no portal.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden">
+                        {resumes
+                          .filter((r) => {
+                            if (
+                              adminResumeVisFilter !== 'Todos' &&
+                              r.visibility !== adminResumeVisFilter
+                            ) {
+                              return false;
+                            }
+                            if (!adminSearch.trim()) return true;
+                            const q = adminSearch.trim().toLowerCase();
+                            return (
+                              r.fullName.toLowerCase().includes(q) ||
+                              r.email.toLowerCase().includes(q) ||
+                              r.desiredRole.toLowerCase().includes(q) ||
+                              r.city.toLowerCase().includes(q)
+                            );
+                          })
+                          .map((r) => {
+                            const isBusy = updatingResumeAdminId === r.id;
+                            return (
+                              <div
+                                key={r.id}
+                                className="p-4 bg-white flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+                              >
+                                <div className="min-w-0 space-y-1">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <p className="text-sm font-bold text-slate-900">{r.fullName}</p>
+                                    <span
+                                      className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md border ${
+                                        r.visibility === 'Público'
+                                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                                          : 'bg-amber-50 border-amber-200 text-amber-800'
+                                      }`}
+                                    >
+                                      {r.visibility === 'Público' ? (
+                                        <Eye className="w-3 h-3" aria-hidden="true" />
+                                      ) : (
+                                        <EyeOff className="w-3 h-3" aria-hidden="true" />
+                                      )}
+                                      <span>{r.visibility}</span>
+                                    </span>
+                                  </div>
+                                  <p className="text-xs text-slate-600">
+                                    {r.desiredRole || r.label} · {r.city}, SP ·{' '}
+                                    <span className="font-mono">{r.phone || r.email}</span>
+                                  </p>
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                  {onUpdateResumeAdmin && (
+                                    <>
+                                      <select
+                                        aria-label={`Status do currículo de ${r.fullName}`}
+                                        disabled={isBusy}
+                                        value={r.reviewStatus}
+                                        onChange={async (e) => {
+                                          setUpdatingResumeAdminId(r.id);
+                                          await onUpdateResumeAdmin(r.id, {
+                                            reviewStatus: e.target.value as ResumeRecord['reviewStatus'],
+                                          });
+                                          setUpdatingResumeAdminId(null);
+                                        }}
+                                        className="px-2.5 py-1.5 text-xs font-medium border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600 cursor-pointer"
+                                      >
+                                        <option value="Disponível">Disponível</option>
+                                        <option value="Em processo">Em processo</option>
+                                        <option value="Contratado">Contratado</option>
+                                      </select>
+
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        onClick={async () => {
+                                          setUpdatingResumeAdminId(r.id);
+                                          await onUpdateResumeAdmin(r.id, {
+                                            visibility:
+                                              r.visibility === 'Público' ? 'Privado' : 'Público',
+                                          });
+                                          setUpdatingResumeAdminId(null);
+                                        }}
+                                        className="px-2.5 py-1.5 text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 rounded-lg cursor-pointer disabled:opacity-60"
+                                      >
+                                        {r.visibility === 'Público'
+                                          ? 'Tornar Privado'
+                                          : 'Tornar Público'}
+                                      </button>
+                                    </>
+                                  )}
+
+                                  <button
+                                    type="button"
+                                    onClick={() => setAdminInspectedResume(r)}
+                                    className="px-2.5 py-1.5 text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 rounded-lg cursor-pointer"
+                                  >
+                                    Inspecionar
+                                  </button>
+
+                                  {onDeleteResumeAdmin && (
+                                    <button
+                                      type="button"
+                                      disabled={deletingResumeAdminId === r.id}
+                                      onClick={() => setConfirmDeleteResumeAdmin(r)}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg cursor-pointer"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                      <span>Excluir</span>
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Admin Section: Candidaturas */}
+                {adminSection === 'candidaturas' && (
+                  <div className="space-y-3 pt-2">
+                    <h3 className="text-sm font-bold text-slate-900">
+                      Todas as Candidaturas do Portal ({applications.length})
+                    </h3>
+
+                    {applications.length === 0 ? (
+                      <div className="bg-slate-50 border border-slate-200 rounded-xl p-8 text-center space-y-2">
+                        <Briefcase className="w-8 h-8 text-slate-400 mx-auto" />
+                        <p className="text-sm font-semibold text-slate-700">
+                          Nenhuma candidatura registrada no portal.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden">
+                        {applications
+                          .filter((app) => {
+                            if (!adminSearch.trim()) return true;
+                            const q = adminSearch.trim().toLowerCase();
+                            return (
+                              app.candidateName.toLowerCase().includes(q) ||
+                              app.candidateEmail.toLowerCase().includes(q) ||
+                              app.jobTitle.toLowerCase().includes(q) ||
+                              app.companyName.toLowerCase().includes(q)
+                            );
+                          })
+                          .map((app) => {
+                            const statusMeta = getApplicationStatusMeta(app.status);
+                            return (
+                              <div
+                                key={app.id}
+                                className="p-4 bg-white flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+                              >
+                                <div className="min-w-0 space-y-1">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <p className="text-sm font-bold text-slate-900">
+                                      {app.candidateName}
+                                    </p>
+                                    <span className={`text-xs ${statusMeta.textClass}`}>
+                                      {statusMeta.label}
+                                    </span>
+                                  </div>
+                                  <p className="text-xs text-slate-600">
+                                    Vaga: <strong className="text-slate-900">{app.jobTitle}</strong> ·{' '}
+                                    {app.companyName}
+                                  </p>
+                                  <p className="text-[11px] text-slate-500 font-mono">
+                                    {app.candidateEmail} · {app.candidatePhone} ·{' '}
+                                    {formatShortDate(app.appliedAt)}
+                                  </p>
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                  <select
+                                    aria-label={`Etapa da candidatura de ${app.candidateName}`}
+                                    disabled={savingAppId === app.id}
+                                    value={app.status}
+                                    onChange={(e) =>
+                                      handleSaveApplication(
+                                        app,
+                                        e.target.value as ApplicationStatus
+                                      )
+                                    }
+                                    className="px-2.5 py-1.5 text-xs font-medium border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600 cursor-pointer"
+                                  >
+                                    {APPLICATION_STATUS_OPTIONS.map((st) => (
+                                      <option key={st} value={st}>
+                                        {st}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  {onDeleteApplicationAdmin && (
+                                    <button
+                                      type="button"
+                                      disabled={deletingAppAdminId === app.id}
+                                      onClick={() => setConfirmDeleteApplicationAdmin(app)}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg cursor-pointer"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                      <span>Excluir</span>
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
-              {onGrantAdmin && (
-                <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-                  <div className="pb-4 border-b border-slate-200">
-                    <h2 className="font-display text-lg font-bold text-slate-900">
-                      Administradores do Site Autorizados
-                    </h2>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Autorize outras contas Google como administradores globais informando o UID
-                      exibido na tela de acesso Admin / RH.
+              <div className="bg-slate-900 text-white rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
+                    <Lock className="w-5 h-5 text-emerald-400" aria-hidden="true" />
+                  </div>
+                  <div className="space-y-1">
+                    <h3 className="font-display text-sm font-bold">
+                      Administração Exclusiva Protegida
+                    </h3>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      Apenas a conta Google verificada{' '}
+                      <strong className="text-white">joaquimcdacruz@gmail.com</strong> possui
+                      privilégios administrativos globais sobre empresas e candidatos. Nenhuma outra
+                      conta pode receber acesso administrativo.
                     </p>
                   </div>
-
-                  <form
-                    onSubmit={async (e) => {
-                      e.preventDefault();
-                      setSavingAdmin(true);
-                      setAdminMsg(null);
-                      const res = await onGrantAdmin({
-                        uid: newAdminUid.trim(),
-                        email: newAdminEmail.trim(),
-                        name: newAdminName.trim(),
-                      });
-                      setSavingAdmin(false);
-                      if (res.ok) {
-                        setNewAdminUid('');
-                        setNewAdminEmail('');
-                        setNewAdminName('');
-                        setAdminMsg('Administrador autorizado com sucesso.');
-                      } else {
-                        setAdminMsg(res.error || 'Não foi possível autorizar este usuário.');
-                      }
-                    }}
-                    className="grid grid-cols-1 sm:grid-cols-4 gap-3"
-                  >
-                    <input
-                      type="text"
-                      required
-                      value={newAdminUid}
-                      onChange={(e) => setNewAdminUid(e.target.value)}
-                      placeholder="UID do usuário *"
-                      className="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
-                    />
-                    <input
-                      type="email"
-                      required
-                      value={newAdminEmail}
-                      onChange={(e) => setNewAdminEmail(e.target.value)}
-                      placeholder="E-mail Google *"
-                      className="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
-                    />
-                    <input
-                      type="text"
-                      required
-                      value={newAdminName}
-                      onChange={(e) => setNewAdminName(e.target.value)}
-                      placeholder="Nome *"
-                      className="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
-                    />
-                    <button
-                      type="submit"
-                      disabled={savingAdmin}
-                      className="px-4 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
-                    >
-                      {savingAdmin ? 'Salvando...' : 'Autorizar Admin'}
-                    </button>
-                  </form>
-
-                  {adminMsg && (
-                    <p role="status" className="text-xs font-medium text-emerald-800">
-                      {adminMsg}
-                    </p>
-                  )}
-
-                  {adminUsers.length > 0 && (
-                    <div className="divide-y divide-slate-200 border-t border-slate-200 pt-2">
-                      {adminUsers.map((adm) => (
-                        <div
-                          key={adm.uid}
-                          className="py-3 flex items-center justify-between gap-4 text-sm"
-                        >
-                          <div>
-                            <p className="font-semibold text-slate-900">{adm.name}</p>
-                            <p className="text-xs text-slate-500 font-mono">
-                              {adm.email} · {adm.uid}
-                            </p>
-                          </div>
-                          {onRevokeAdmin && (
-                            <button
-                              type="button"
-                              onClick={() => onRevokeAdmin(adm.uid)}
-                              className="px-3 py-1.5 text-xs font-medium border border-slate-200 rounded-lg text-slate-600 hover:text-red-700 hover:border-red-200 cursor-pointer"
-                            >
-                              Remover
-                            </button>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
                 </div>
-              )}
+              </div>
             </div>
           )}
 
@@ -4778,7 +5130,7 @@ export function EmployerAreaView({
 
 
 
-              {companiesDirectory.length > 0 && (
+              {isSiteAdmin && companiesDirectory.length > 0 && (
                 <div className="space-y-4">
                   <h3 className="font-display text-base font-bold text-slate-900">
                     Unidades com vagas publicadas agora
@@ -5544,6 +5896,233 @@ export function EmployerAreaView({
               >
                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{deletingAllEmployers ? 'Excluindo todas...' : 'Confirmar exclusão de todas'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {adminInspectedResume && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/60 backdrop-blur-xs"
+        >
+          <div className="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl max-w-3xl w-full max-h-[92dvh] overflow-y-auto p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3 print:hidden">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-teal-700" aria-hidden="true" />
+                <span className="text-xs font-bold text-slate-900">
+                  Inspeção Administrativa de Currículo ({adminInspectedResume.visibility})
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAdminInspectedResume(null)}
+                aria-label="Fechar inspeção"
+                className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            {renderResumeDossier(adminInspectedResume, adminModalDossierPrintRef)}
+          </div>
+        </div>
+      )}
+
+      {confirmDeleteCandidate && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+        >
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-red-100 text-red-700 flex items-center justify-center shrink-0">
+                  <Trash2 className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <div>
+                  <h3 className="font-display text-base font-bold text-slate-900">
+                    Excluir Candidato
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">{confirmDeleteCandidate.email}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={Boolean(deletingCandidateId)}
+                onClick={() => setConfirmDeleteCandidate(null)}
+                className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-sm text-slate-700 leading-relaxed">
+              Tem certeza que deseja excluir o perfil cadastrado de{' '}
+              <strong className="text-slate-900">{confirmDeleteCandidate.fullName}</strong>?
+            </p>
+            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                disabled={Boolean(deletingCandidateId)}
+                onClick={() => setConfirmDeleteCandidate(null)}
+                className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(deletingCandidateId)}
+                onClick={async () => {
+                  if (!onDeleteCandidate) return;
+                  setDeletingCandidateId(confirmDeleteCandidate.id);
+                  try {
+                    await onDeleteCandidate(confirmDeleteCandidate.id);
+                    setConfirmDeleteCandidate(null);
+                  } finally {
+                    setDeletingCandidateId(null);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 disabled:opacity-60 rounded-xl cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{deletingCandidateId ? 'Excluindo...' : 'Confirmar exclusão'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmDeleteResumeAdmin && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+        >
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-red-100 text-red-700 flex items-center justify-center shrink-0">
+                  <Trash2 className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <div>
+                  <h3 className="font-display text-base font-bold text-slate-900">
+                    Excluir Currículo
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {confirmDeleteResumeAdmin.fullName}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={Boolean(deletingResumeAdminId)}
+                onClick={() => setConfirmDeleteResumeAdmin(null)}
+                className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-sm text-slate-700 leading-relaxed">
+              Tem certeza que deseja excluir permanentemente o currículo{' '}
+              <strong className="text-slate-900">{confirmDeleteResumeAdmin.label}</strong> de{' '}
+              <strong>{confirmDeleteResumeAdmin.fullName}</strong>?
+            </p>
+            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                disabled={Boolean(deletingResumeAdminId)}
+                onClick={() => setConfirmDeleteResumeAdmin(null)}
+                className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(deletingResumeAdminId)}
+                onClick={async () => {
+                  if (!onDeleteResumeAdmin) return;
+                  setDeletingResumeAdminId(confirmDeleteResumeAdmin.id);
+                  try {
+                    await onDeleteResumeAdmin(confirmDeleteResumeAdmin.id);
+                    setConfirmDeleteResumeAdmin(null);
+                  } finally {
+                    setDeletingResumeAdminId(null);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 disabled:opacity-60 rounded-xl cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{deletingResumeAdminId ? 'Excluindo...' : 'Confirmar exclusão'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmDeleteApplicationAdmin && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+        >
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-red-100 text-red-700 flex items-center justify-center shrink-0">
+                  <Trash2 className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <div>
+                  <h3 className="font-display text-base font-bold text-slate-900">
+                    Excluir Candidatura
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {confirmDeleteApplicationAdmin.jobTitle}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={Boolean(deletingAppAdminId)}
+                onClick={() => setConfirmDeleteApplicationAdmin(null)}
+                className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-sm text-slate-700 leading-relaxed">
+              Deseja excluir a candidatura de{' '}
+              <strong className="text-slate-900">
+                {confirmDeleteApplicationAdmin.candidateName}
+              </strong>{' '}
+              para a vaga <strong>{confirmDeleteApplicationAdmin.jobTitle}</strong>?
+            </p>
+            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                disabled={Boolean(deletingAppAdminId)}
+                onClick={() => setConfirmDeleteApplicationAdmin(null)}
+                className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(deletingAppAdminId)}
+                onClick={async () => {
+                  if (!onDeleteApplicationAdmin) return;
+                  setDeletingAppAdminId(confirmDeleteApplicationAdmin.id);
+                  try {
+                    await onDeleteApplicationAdmin(confirmDeleteApplicationAdmin.id);
+                    setConfirmDeleteApplicationAdmin(null);
+                  } finally {
+                    setDeletingAppAdminId(null);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 disabled:opacity-60 rounded-xl cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{deletingAppAdminId ? 'Excluindo...' : 'Confirmar exclusão'}</span>
               </button>
             </div>
           </div>

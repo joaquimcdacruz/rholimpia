@@ -41,11 +41,8 @@ import type {
   WorkModality,
 } from '../types';
 
-export const ROOT_ADMIN_EMAILS = [
-  'joaquimcdacruz@gmail.com',
-  'joaquimcarlosdacruz@gmail.com',
-];
-export const ROOT_ADMIN_EMAIL = 'joaquimcarlosdacruz@gmail.com';
+export const ROOT_ADMIN_EMAILS = ['joaquimcdacruz@gmail.com'];
+export const ROOT_ADMIN_EMAIL = 'joaquimcdacruz@gmail.com';
 
 export interface PortalUserRole {
   isSiteAdmin: boolean;
@@ -469,6 +466,7 @@ export async function syncPublicCompanyDoc(company: {
   try {
     const existingSnap = await getDoc(ref);
     if (existingSnap.exists()) {
+      const prevData = existingSnap.data();
       const updatePayload: Record<string, unknown> = {
         companyName: payload.companyName,
         sector: payload.sector,
@@ -478,13 +476,15 @@ export async function syncPublicCompanyDoc(company: {
         slug: payload.slug,
         accentColor: payload.accentColor,
         stores: payload.stores,
-        verified: payload.verified,
         logoUrl: company.logoUrl ? company.logoUrl.slice(0, 260000) : '',
         profilePhotoUrl: company.profilePhotoUrl
           ? company.profilePhotoUrl.slice(0, 260000)
           : '',
         updatedAt: serverTimestamp(),
       };
+      if (Boolean(prevData.verified) !== Boolean(company.verified)) {
+        updatePayload.verified = Boolean(company.verified);
+      }
       if (company.bannerUrl !== undefined) {
         updatePayload.bannerUrl = company.bannerUrl.slice(0, 260000);
       }
@@ -507,9 +507,9 @@ export async function syncPublicCompanyDoc(company: {
 export async function checkUserPortalRole(user: User | null): Promise<PortalUserRole> {
   if (!user) return { isSiteAdmin: false, isEmployer: false };
   const emailNorm = user.email?.trim().toLowerCase() ?? '';
-  const isRootAdmin = ROOT_ADMIN_EMAILS.includes(emailNorm);
+  const isRootAdmin = Boolean(user.emailVerified && ROOT_ADMIN_EMAILS.includes(emailNorm));
 
-  let isSiteAdmin = isRootAdmin;
+  const isSiteAdmin = isRootAdmin;
   let isEmployer = false;
 
   if (isRootAdmin) {
@@ -528,18 +528,6 @@ export async function checkUserPortalRole(user: User | null): Promise<PortalUser
       }
     } catch {
       // ignore if rule blocks during propagation
-    }
-  } else {
-    try {
-      const adminSnap = await getDoc(doc(db, 'admins', user.uid));
-      if (adminSnap.exists()) {
-        const data = adminSnap.data();
-        if (data.addedByUid && data.addedByUid !== user.uid) {
-          isSiteAdmin = true;
-        }
-      }
-    } catch {
-      // not an admin
     }
   }
 
@@ -1600,32 +1588,38 @@ export async function inviteResumeToJobDoc(
   }
 }
 
-export async function grantAdminDoc(
-  currentAdminUid: string,
-  targetUid: string,
-  email: string,
-  name: string
+export async function updateResumeStatusByAdminDoc(
+  resumeId: string,
+  patch: {
+    visibility?: 'Público' | 'Privado';
+    reviewStatus?: 'Disponível' | 'Em processo' | 'Contratado';
+  }
 ): Promise<void> {
-  const uid = safeId(targetUid);
-  const path = `admins/${uid}`;
+  const path = `resumes/${resumeId}`;
   try {
-    await setDoc(doc(db, 'admins', uid), {
-      uid,
-      email: clip(email, 160),
-      name: clip(name, 120),
-      addedByUid: currentAdminUid,
-      createdAt: serverTimestamp(),
+    const updatePayload: Record<string, unknown> = {
       updatedAt: serverTimestamp(),
-    });
+    };
+    if (patch.visibility === 'Público' || patch.visibility === 'Privado') {
+      updatePayload.visibility = patch.visibility;
+    }
+    if (
+      patch.reviewStatus === 'Disponível' ||
+      patch.reviewStatus === 'Em processo' ||
+      patch.reviewStatus === 'Contratado'
+    ) {
+      updatePayload.reviewStatus = patch.reviewStatus;
+    }
+    await updateDoc(doc(db, 'resumes', resumeId), updatePayload);
   } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path);
+    handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
 
-export async function revokeAdminDoc(targetUid: string): Promise<void> {
-  const path = `admins/${targetUid}`;
+export async function deleteCandidateDoc(candidateId: string): Promise<void> {
+  const path = `candidates/${candidateId}`;
   try {
-    await deleteDoc(doc(db, 'admins', targetUid));
+    await deleteDoc(doc(db, 'candidates', candidateId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
@@ -1728,6 +1722,16 @@ export async function deleteEmployerDoc(id: string): Promise<void> {
     const batch = writeBatch(db);
     batch.delete(doc(db, 'employers', id));
     batch.delete(doc(db, 'publicCompanies', id));
+    try {
+      const empUsersSnap = await getDocs(
+        query(collection(db, 'employerUsers'), where('employerId', '==', id))
+      );
+      for (const uDoc of empUsersSnap.docs) {
+        batch.delete(uDoc.ref);
+      }
+    } catch {
+      // non-admin delete may not list employerUsers
+    }
     await batch.commit();
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, path);

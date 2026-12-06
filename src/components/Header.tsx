@@ -267,7 +267,7 @@ export function Header({
                 }`}
               >
                 <ShieldCheck className="w-4 h-4 text-teal-700" aria-hidden="true" />
-                <span>{isSiteAdmin ? 'Painel Admin' : canAccessRh ? 'Área Empresa' : 'Admin / Empresa'}</span>
+                <span>{isSiteAdmin ? 'Painel Admin' : 'Área Empresa'}</span>
               </button>
               <button
                 type="button"
@@ -335,7 +335,7 @@ export function Header({
                   className="w-full inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer"
                 >
                   <ShieldCheck className="w-4 h-4 text-teal-700" aria-hidden="true" />
-                  <span>{isSiteAdmin ? 'Painel Admin' : canAccessRh ? 'Área Empresa' : 'Painel Admin / Empresa'}</span>
+                  <span>{isSiteAdmin ? 'Painel Admin' : 'Área Empresa'}</span>
                 </button>
                 <button
                   type="button"

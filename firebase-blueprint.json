@@ -1017,7 +1017,7 @@
     },
     "admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminUser" },
-      "description": "Registro de administradores gerais do site autorizados."
+      "description": "Registro exclusivo do administrador geral do site (joaquimcdacruz@gmail.com)."
     },
     "notifications/{notificationId}": {
       "schema": { "$ref": "#/entities/Notification" },
