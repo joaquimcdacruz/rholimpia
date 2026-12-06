@@ -9,6 +9,7 @@ interface SectorsAndCompaniesProps {
   publicCompanies?: PublicCompany[];
   companies: CompanySummary[];
   firebaseUser?: User | null;
+  canRegisterCompany?: boolean;
   onSelectCompany: (companyName: string) => void;
   onNavigate: (tab: 'vagas' | 'empresas' | 'curriculos' | 'candidato' | 'empresa' | 'rh-login') => void;
   onAuthEmployer: (payload: {
@@ -30,6 +31,7 @@ export function SectorsAndCompanies({
   publicCompanies = [],
   companies,
   firebaseUser,
+  canRegisterCompany = true,
   onSelectCompany,
   onNavigate,
   onAuthEmployer,
@@ -42,6 +44,7 @@ export function SectorsAndCompanies({
         employers={employers}
         publicCompanies={publicCompanies}
         companies={companies}
+        canRegisterCompany={canRegisterCompany}
         onSelectCompany={onSelectCompany}
         onFallbackExploreJobs={() => {
           document.getElementById('mural-vagas')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -50,13 +53,15 @@ export function SectorsAndCompanies({
         onOpenDirectory={() => onNavigate('empresas')}
       />
 
-      <CompanyRegistrationModal
-        open={showRegisterModal}
-        onClose={() => setShowRegisterModal(false)}
-        firebaseUser={firebaseUser}
-        onAuthEmployer={onAuthEmployer}
-        onSuccessRedirect={() => onNavigate('empresa')}
-      />
+      {canRegisterCompany && (
+        <CompanyRegistrationModal
+          open={showRegisterModal}
+          onClose={() => setShowRegisterModal(false)}
+          firebaseUser={firebaseUser}
+          onAuthEmployer={onAuthEmployer}
+          onSuccessRedirect={() => onNavigate('empresa')}
+        />
+      )}
     </div>
   );
 }

@@ -38,6 +38,8 @@ interface HomeLandingViewProps {
   activeEmployer: EmployerAccount | null;
   onSelectEmployer: (emp: EmployerAccount) => void;
   isAdmin: boolean;
+  isCompanyOnly?: boolean;
+  isCandidateOnly?: boolean;
   firebaseUser?: User | null;
   onOpenRhAccess: () => void;
 }
@@ -49,9 +51,12 @@ export function HomeLandingView({
   publicCompanies = [],
   companies = [],
   onSelectCompany,
+  isCompanyOnly = false,
+  isCandidateOnly = false,
   firebaseUser,
 }: HomeLandingViewProps) {
   const [showRegisterModal, setShowRegisterModal] = useState(false);
+  const canRegisterCompany = !isCandidateOnly && !isCompanyOnly;
 
   return (
     <div className="space-y-16 pb-20">
@@ -81,22 +86,36 @@ export function HomeLandingView({
                 <span>Ver Vagas em Aberto</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('curriculos')}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 min-h-[48px] text-sm font-bold bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-xl transition-all cursor-pointer shadow-md backdrop-blur-xs"
-              >
-                <Users className="w-4 h-4" />
-                <span>Cadastrar Meu Currículo</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowRegisterModal(true)}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 min-h-[48px] text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl transition-all cursor-pointer shadow-md"
-              >
-                <Building2 className="w-4 h-4" />
-                <span>Cadastrar Nova Empresa / RH</span>
-              </button>
+              {!isCompanyOnly && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('curriculos')}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 min-h-[48px] text-sm font-bold bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-xl transition-all cursor-pointer shadow-md backdrop-blur-xs"
+                >
+                  <Users className="w-4 h-4" />
+                  <span>Cadastrar Meu Currículo</span>
+                </button>
+              )}
+              {isCompanyOnly && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('empresa')}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 min-h-[48px] text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl transition-all cursor-pointer shadow-md"
+                >
+                  <Building2 className="w-4 h-4" />
+                  <span>Publicar / Gerenciar Vagas</span>
+                </button>
+              )}
+              {canRegisterCompany && (
+                <button
+                  type="button"
+                  onClick={() => setShowRegisterModal(true)}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 min-h-[48px] text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl transition-all cursor-pointer shadow-md"
+                >
+                  <Building2 className="w-4 h-4" />
+                  <span>Cadastrar Nova Empresa / RH</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -148,6 +167,7 @@ export function HomeLandingView({
         employers={employers}
         publicCompanies={publicCompanies}
         companies={companies}
+        canRegisterCompany={canRegisterCompany}
         onSelectCompany={onSelectCompany}
         onFallbackExploreJobs={() => onNavigate('vagas')}
         onOpenRegisterModal={() => setShowRegisterModal(true)}
@@ -199,47 +219,53 @@ export function HomeLandingView({
       </section>
 
       {/* Employer Registration / Login Section */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-gradient-to-r from-slate-900 via-[#0a2336] to-[#071d2b] rounded-3xl p-8 sm:p-12 text-white shadow-xl flex flex-col lg:flex-row items-center justify-between gap-8">
-          <div className="space-y-4 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/20 text-teal-300 text-xs font-semibold">
-              <ShieldCheck className="w-4 h-4" />
-              <span>Portal Corporativo Exclusivo</span>
+      {!isCandidateOnly && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="bg-gradient-to-r from-slate-900 via-[#0a2336] to-[#071d2b] rounded-3xl p-8 sm:p-12 text-white shadow-xl flex flex-col lg:flex-row items-center justify-between gap-8">
+            <div className="space-y-4 max-w-2xl">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/20 text-teal-300 text-xs font-semibold">
+                <ShieldCheck className="w-4 h-4" />
+                <span>Portal Corporativo Exclusivo</span>
+              </div>
+              <h2 className="font-display text-3xl font-bold">É gestor de RH ou empresa de Olímpia e região?</h2>
+              <p className="text-sm text-slate-300 leading-relaxed">
+                Cadastre sua empresa em segundos ou acesse sua Área RH para publicar vagas, gerenciar candidatos no Kanban e abrir conversas no WhatsApp com mensagens prontas.
+              </p>
             </div>
-            <h2 className="font-display text-3xl font-bold">É gestor de RH ou empresa de Olímpia e região?</h2>
-            <p className="text-sm text-slate-300 leading-relaxed">
-              Cadastre sua empresa em segundos ou acesse sua Área RH para publicar vagas, gerenciar candidatos no Kanban e abrir conversas no WhatsApp com mensagens prontas.
-            </p>
+            <div className="flex flex-wrap items-center gap-4 shrink-0">
+              {canRegisterCompany && (
+                <button
+                  type="button"
+                  onClick={() => setShowRegisterModal(true)}
+                  className="inline-flex items-center gap-2 px-6 py-3.5 text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl shadow-lg transition-colors cursor-pointer"
+                >
+                  <PlusCircle className="w-4 h-4" />
+                  <span>Cadastrar Nova Empresa</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onNavigate('empresa')}
+                className="inline-flex items-center gap-2 px-6 py-3.5 text-sm font-bold bg-white text-slate-900 hover:bg-slate-100 rounded-xl shadow-lg transition-colors cursor-pointer"
+              >
+                <LogIn className="w-4 h-4" />
+                <span>Acessar Área RH</span>
+              </button>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-4 shrink-0">
-            <button
-              type="button"
-              onClick={() => setShowRegisterModal(true)}
-              className="inline-flex items-center gap-2 px-6 py-3.5 text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl shadow-lg transition-colors cursor-pointer"
-            >
-              <PlusCircle className="w-4 h-4" />
-              <span>Cadastrar Nova Empresa</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('empresa')}
-              className="inline-flex items-center gap-2 px-6 py-3.5 text-sm font-bold bg-white text-slate-900 hover:bg-slate-100 rounded-xl shadow-lg transition-colors cursor-pointer"
-            >
-              <LogIn className="w-4 h-4" />
-              <span>Acessar Área RH</span>
-            </button>
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Company Registration Modal */}
-      <CompanyRegistrationModal
-        open={showRegisterModal}
-        onClose={() => setShowRegisterModal(false)}
-        firebaseUser={firebaseUser}
-        onAuthEmployer={onAuthEmployer}
-        onSuccessRedirect={() => onNavigate('empresa')}
-      />
+      {canRegisterCompany && (
+        <CompanyRegistrationModal
+          open={showRegisterModal}
+          onClose={() => setShowRegisterModal(false)}
+          firebaseUser={firebaseUser}
+          onAuthEmployer={onAuthEmployer}
+          onSuccessRedirect={() => onNavigate('empresa')}
+        />
+      )}
     </div>
   );
 }

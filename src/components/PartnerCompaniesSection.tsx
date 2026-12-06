@@ -6,6 +6,7 @@ interface PartnerCompaniesSectionProps {
   employers?: EmployerAccount[];
   publicCompanies?: PublicCompany[];
   companies?: CompanySummary[];
+  canRegisterCompany?: boolean;
   onSelectCompany?: (companyName: string) => void;
   onFallbackExploreJobs: () => void;
   onOpenRegisterModal: () => void;
@@ -17,6 +18,7 @@ export function PartnerCompaniesSection({
   employers = [],
   publicCompanies = [],
   companies = [],
+  canRegisterCompany = true,
   onSelectCompany,
   onFallbackExploreJobs,
   onOpenRegisterModal,
@@ -142,14 +144,16 @@ export function PartnerCompaniesSection({
               <span>Ver Guia Completo →</span>
             </button>
           )}
-          <button
-            type="button"
-            onClick={onOpenRegisterModal}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 hover:text-emerald-950 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-4 py-2.5 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <PlusCircle className="w-4 h-4" aria-hidden="true" />
-            <span>Cadastrar Minha Empresa</span>
-          </button>
+          {canRegisterCompany && (
+            <button
+              type="button"
+              onClick={onOpenRegisterModal}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 hover:text-emerald-950 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-4 py-2.5 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <PlusCircle className="w-4 h-4" aria-hidden="true" />
+              <span>Cadastrar Minha Empresa</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -221,26 +225,28 @@ export function PartnerCompaniesSection({
         ))}
 
         {/* Invitation Card for New Companies */}
-        <div className="bg-gradient-to-br from-slate-900 to-teal-950 border border-slate-800 rounded-2xl p-6 text-white flex flex-col justify-between gap-5">
-          <div className="space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-teal-500/20 text-teal-300 flex items-center justify-center">
-              <PlusCircle className="w-5 h-5" aria-hidden="true" />
+        {canRegisterCompany && (
+          <div className="bg-gradient-to-br from-slate-900 to-teal-950 border border-slate-800 rounded-2xl p-6 text-white flex flex-col justify-between gap-5">
+            <div className="space-y-3">
+              <div className="w-10 h-10 rounded-xl bg-teal-500/20 text-teal-300 flex items-center justify-center">
+                <PlusCircle className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <h3 className="font-display text-lg font-bold">Cadastre sua Empresa</h3>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Anuncie suas vagas, acesse o banco de currículos regional, organize processos em Kanban
+                e envie mensagens pelo WhatsApp diretamente aos candidatos.
+              </p>
             </div>
-            <h3 className="font-display text-lg font-bold">Cadastre sua Empresa</h3>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Anuncie suas vagas, acesse o banco de currículos regional, organize processos em Kanban
-              e envie mensagens pelo WhatsApp diretamente aos candidatos.
-            </p>
+            <button
+              type="button"
+              onClick={onOpenRegisterModal}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold bg-teal-500 hover:bg-teal-400 text-slate-950 rounded-xl transition-colors cursor-pointer"
+            >
+              <Building2 className="w-4 h-4" aria-hidden="true" />
+              <span>Cadastrar Agora Gratuitamente</span>
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onOpenRegisterModal}
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold bg-teal-500 hover:bg-teal-400 text-slate-950 rounded-xl transition-colors cursor-pointer"
-          >
-            <Building2 className="w-4 h-4" aria-hidden="true" />
-            <span>Cadastrar Agora Gratuitamente</span>
-          </button>
-        </div>
+        )}
       </div>
     </section>
   );

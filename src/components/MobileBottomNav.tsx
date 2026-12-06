@@ -1,9 +1,10 @@
-import { Briefcase, Building2, FileText, Home, LogOut, User } from 'lucide-react';
+import { Briefcase, Building2, FileText, Home, LogOut, ShieldCheck, User } from 'lucide-react';
 import type { ActiveTab } from './Header';
 
 interface MobileBottomNavProps {
   activeTab: ActiveTab;
   isRhMode: boolean;
+  isCompanyOnly?: boolean;
   unreadNotificationsCount?: number;
   onNavigate: (tab: ActiveTab) => void;
   onExitRh?: () => void;
@@ -12,6 +13,7 @@ interface MobileBottomNavProps {
 export function MobileBottomNav({
   activeTab,
   isRhMode,
+  isCompanyOnly = false,
   unreadNotificationsCount = 0,
   onNavigate,
   onExitRh,
@@ -71,25 +73,37 @@ export function MobileBottomNav({
     label: string;
     icon: typeof Home;
     badge?: number;
-  }[] = [
-    { id: 'inicio', label: 'Início', icon: Home },
-    { id: 'vagas', label: 'Vagas', icon: Briefcase },
-    { id: 'empresas', label: 'Empresas', icon: Building2 },
-    { id: 'curriculos', label: 'Currículo', icon: FileText },
-    {
-      id: 'candidato',
-      label: 'Conta',
-      icon: User,
-      badge: unreadNotificationsCount,
-    },
-  ];
+  }[] = isCompanyOnly
+    ? [
+        { id: 'inicio', label: 'Início', icon: Home },
+        { id: 'vagas', label: 'Vagas', icon: Briefcase },
+        { id: 'empresas', label: 'Empresas', icon: Building2 },
+        {
+          id: 'empresa',
+          label: 'Área RH',
+          icon: ShieldCheck,
+          badge: unreadNotificationsCount,
+        },
+      ]
+    : [
+        { id: 'inicio', label: 'Início', icon: Home },
+        { id: 'vagas', label: 'Vagas', icon: Briefcase },
+        { id: 'empresas', label: 'Empresas', icon: Building2 },
+        { id: 'curriculos', label: 'Currículo', icon: FileText },
+        {
+          id: 'candidato',
+          label: 'Conta',
+          icon: User,
+          badge: unreadNotificationsCount,
+        },
+      ];
 
   return (
     <nav
       aria-label="Navegação rápida mobile"
       className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-safe print:hidden"
     >
-      <div className="grid grid-cols-5 items-center h-14 px-1">
+      <div className={`grid ${isCompanyOnly ? 'grid-cols-4' : 'grid-cols-5'} items-center h-14 px-1`}>
         {publicItems.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;

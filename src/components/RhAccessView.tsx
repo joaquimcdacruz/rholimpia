@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { User } from 'firebase/auth';
-import { ArrowLeft, Building2, LogOut, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, LogOut, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { PORTAL_BRAND } from '../data/iquegamiStores';
 
 interface RhAccessViewProps {
@@ -10,7 +10,6 @@ interface RhAccessViewProps {
   onSignInGoogle: () => Promise<{ ok: boolean; error?: string }>;
   onSignOut: () => Promise<void>;
   onBackToPublic: () => void;
-  onRegisterCompany?: () => void;
 }
 
 export function RhAccessView({
@@ -20,7 +19,6 @@ export function RhAccessView({
   onSignInGoogle,
   onSignOut,
   onBackToPublic,
-  onRegisterCompany,
 }: RhAccessViewProps) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -78,25 +76,15 @@ export function RhAccessView({
                     portal é exclusiva de <strong>joaquimcdacruz@gmail.com</strong>.
                   </p>
                   <p className="text-xs text-amber-900 leading-relaxed">
-                    Se você representa uma empresa e deseja divulgar vagas, clique em{' '}
-                    <strong>Cadastrar Minha Empresa / RH</strong> abaixo para criar seu acesso
-                    empresarial restrito.
+                    Contas de candidatos não podem criar empresas, publicar vagas ou acessar o painel
+                    empresarial. Para acessar uma conta de empresa, saia desta sessão e entre com um
+                    e-mail Google corporativo exclusivo.
                   </p>
                 </div>
               </div>
             </div>
 
             <div className="flex flex-col gap-2.5">
-              {onRegisterCompany && (
-                <button
-                  type="button"
-                  onClick={onRegisterCompany}
-                  className="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer shadow-sm"
-                >
-                  <Building2 className="w-4 h-4" />
-                  <span>Cadastrar Minha Empresa / RH</span>
-                </button>
-              )}
               <button
                 type="button"
                 onClick={handleGoogleLogin}

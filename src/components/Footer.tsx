@@ -6,9 +6,16 @@ import type { ActiveTab } from './Header';
 interface FooterProps {
   onNavigate: (tab: ActiveTab) => void;
   onOpenRhAccess: () => void;
+  isCompanyOnly?: boolean;
+  isCandidateOnly?: boolean;
 }
 
-export function Footer({ onNavigate, onOpenRhAccess }: FooterProps) {
+export function Footer({
+  onNavigate,
+  onOpenRhAccess,
+  isCompanyOnly = false,
+  isCandidateOnly = false,
+}: FooterProps) {
   const [logoError, setLogoError] = useState(false);
 
   return (
@@ -41,7 +48,9 @@ export function Footer({ onNavigate, onOpenRhAccess }: FooterProps) {
           </div>
 
           <div className="md:col-span-3 space-y-2.5">
-            <h3 className="text-sm font-semibold text-slate-900">Portal do Candidato</h3>
+            <h3 className="text-sm font-semibold text-slate-900">
+              {isCompanyOnly ? 'Oportunidades no Portal' : 'Portal do Candidato'}
+            </h3>
             <ul className="space-y-2 text-sm text-slate-600">
               <li>
                 <button
@@ -52,24 +61,28 @@ export function Footer({ onNavigate, onOpenRhAccess }: FooterProps) {
                   Vagas Abertas
                 </button>
               </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('curriculos')}
-                  className="hover:text-red-700 transition-colors cursor-pointer"
-                >
-                  Meu Currículo
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('candidato')}
-                  className="hover:text-red-700 transition-colors cursor-pointer"
-                >
-                  Minhas Candidaturas
-                </button>
-              </li>
+              {!isCompanyOnly && (
+                <>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('curriculos')}
+                      className="hover:text-red-700 transition-colors cursor-pointer"
+                    >
+                      Meu Currículo
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('candidato')}
+                      className="hover:text-red-700 transition-colors cursor-pointer"
+                    >
+                      Minhas Candidaturas
+                    </button>
+                  </li>
+                </>
+              )}
             </ul>
           </div>
 
@@ -94,15 +107,17 @@ export function Footer({ onNavigate, onOpenRhAccess }: FooterProps) {
                   Guia de Empresas
                 </button>
               </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={onOpenRhAccess}
-                  className="hover:text-teal-700 transition-colors cursor-pointer"
-                >
-                  Área Corporativa / RH
-                </button>
-              </li>
+              {!isCandidateOnly && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={onOpenRhAccess}
+                    className="hover:text-teal-700 transition-colors cursor-pointer"
+                  >
+                    Área Corporativa / RH
+                  </button>
+                </li>
+              )}
               <li>
                 <a
                   href={IQUEGAMI_BRAND.website}
@@ -122,14 +137,16 @@ export function Footer({ onNavigate, onOpenRhAccess }: FooterProps) {
           <p>
             © {new Date().getFullYear()} {PORTAL_BRAND.legalName}. Todos os direitos reservados.
           </p>
-          <button
-            type="button"
-            onClick={onOpenRhAccess}
-            className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
-          >
-            <Lock className="w-3 h-3" aria-hidden="true" />
-            <span>Acesso Restrito RH</span>
-          </button>
+          {!isCandidateOnly && (
+            <button
+              type="button"
+              onClick={onOpenRhAccess}
+              className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+            >
+              <Lock className="w-3 h-3" aria-hidden="true" />
+              <span>Acesso Restrito RH</span>
+            </button>
+          )}
         </div>
       </div>
     </footer>

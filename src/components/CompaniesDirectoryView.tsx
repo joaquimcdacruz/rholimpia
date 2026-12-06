@@ -28,6 +28,9 @@ interface CompaniesDirectoryViewProps {
   employers?: EmployerAccount[];
   loading?: boolean;
   firebaseUser?: User | null;
+  canRegisterCompany?: boolean;
+  showRhAccess?: boolean;
+  isCompanyOnly?: boolean;
   onSelectCompany: (companyName: string) => void;
   onSelectJob: (job: Job) => void;
   onNavigateBoard: () => void;
@@ -115,6 +118,9 @@ export function CompaniesDirectoryView({
   employers = [],
   loading = false,
   firebaseUser,
+  canRegisterCompany = true,
+  showRhAccess = true,
+  isCompanyOnly = false,
   onSelectCompany,
   onSelectJob,
   onNavigateBoard,
@@ -362,14 +368,25 @@ export function CompaniesDirectoryView({
                 <Briefcase className="w-4 h-4" aria-hidden="true" />
                 <span>Ver Mural de Vagas</span>
               </button>
-              <button
-                type="button"
-                onClick={() => setShowRegisterModal(true)}
-                className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] text-xs sm:text-sm font-bold bg-[#38bdf8] hover:bg-[#0284c7] text-slate-950 hover:text-white rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-md"
-              >
-                <PlusCircle className="w-4 h-4" aria-hidden="true" />
-                <span>Anunciar Minha Empresa</span>
-              </button>
+              {canRegisterCompany ? (
+                <button
+                  type="button"
+                  onClick={() => setShowRegisterModal(true)}
+                  className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] text-xs sm:text-sm font-bold bg-[#38bdf8] hover:bg-[#0284c7] text-slate-950 hover:text-white rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-md"
+                >
+                  <PlusCircle className="w-4 h-4" aria-hidden="true" />
+                  <span>Anunciar Minha Empresa</span>
+                </button>
+              ) : isCompanyOnly ? (
+                <button
+                  type="button"
+                  onClick={onNavigateRh}
+                  className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] text-xs sm:text-sm font-bold bg-[#38bdf8] hover:bg-[#0284c7] text-slate-950 hover:text-white rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-md"
+                >
+                  <Building2 className="w-4 h-4" aria-hidden="true" />
+                  <span>Acessar Área da Empresa</span>
+                </button>
+              ) : null}
             </div>
           </div>
         </div>
@@ -715,44 +732,52 @@ export function CompaniesDirectoryView({
         )}
 
         {/* Employer Recruitment Callout */}
-        <section className="bg-gradient-to-r from-slate-900 via-[#0a2336] to-[#071d2b] rounded-2xl p-6 sm:p-8 text-white flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <h2 className="font-display text-xl sm:text-2xl font-bold">
-              Sua empresa também contrata em Olímpia e região?
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Cadastre sua empresa gratuitamente para aparecer no Guia de Empresas, publicar suas
-              vagas com página exclusiva de carreiras e receber currículos organizados em Kanban.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={() => setShowRegisterModal(true)}
-              className="inline-flex items-center gap-2 px-5 min-h-[44px] text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <PlusCircle className="w-4 h-4" aria-hidden="true" />
-              <span>Cadastrar Empresa</span>
-            </button>
-            <button
-              type="button"
-              onClick={onNavigateRh}
-              className="inline-flex items-center gap-2 px-5 min-h-[44px] text-xs sm:text-sm font-bold bg-white hover:bg-slate-100 text-slate-900 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Building2 className="w-4 h-4" aria-hidden="true" />
-              <span>Acessar Área RH</span>
-            </button>
-          </div>
-        </section>
+        {(canRegisterCompany || showRhAccess) && (
+          <section className="bg-gradient-to-r from-slate-900 via-[#0a2336] to-[#071d2b] rounded-2xl p-6 sm:p-8 text-white flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-2 max-w-2xl">
+              <h2 className="font-display text-xl sm:text-2xl font-bold">
+                Sua empresa também contrata em Olímpia e região?
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Cadastre sua empresa gratuitamente para aparecer no Guia de Empresas, publicar suas
+                vagas com página exclusiva de carreiras e receber currículos organizados em Kanban.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              {canRegisterCompany && (
+                <button
+                  type="button"
+                  onClick={() => setShowRegisterModal(true)}
+                  className="inline-flex items-center gap-2 px-5 min-h-[44px] text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <PlusCircle className="w-4 h-4" aria-hidden="true" />
+                  <span>Cadastrar Empresa</span>
+                </button>
+              )}
+              {showRhAccess && (
+                <button
+                  type="button"
+                  onClick={onNavigateRh}
+                  className="inline-flex items-center gap-2 px-5 min-h-[44px] text-xs sm:text-sm font-bold bg-white hover:bg-slate-100 text-slate-900 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Building2 className="w-4 h-4" aria-hidden="true" />
+                  <span>Acessar Área RH</span>
+                </button>
+              )}
+            </div>
+          </section>
+        )}
       </div>
 
-      <CompanyRegistrationModal
-        open={showRegisterModal}
-        onClose={() => setShowRegisterModal(false)}
-        firebaseUser={firebaseUser}
-        onAuthEmployer={onAuthEmployer}
-        onSuccessRedirect={onNavigateRh}
-      />
+      {canRegisterCompany && (
+        <CompanyRegistrationModal
+          open={showRegisterModal}
+          onClose={() => setShowRegisterModal(false)}
+          firebaseUser={firebaseUser}
+          onAuthEmployer={onAuthEmployer}
+          onSuccessRedirect={onNavigateRh}
+        />
+      )}
     </div>
   );
 }

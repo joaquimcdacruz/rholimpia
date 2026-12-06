@@ -48,6 +48,7 @@ export const ROOT_ADMIN_EMAIL = 'joaquimcdacruz@gmail.com';
 export interface PortalUserRole {
   isSiteAdmin: boolean;
   isEmployer: boolean;
+  isCandidate: boolean;
 }
 
 export interface AdminUserRecord {
@@ -511,12 +512,13 @@ export async function syncPublicCompanyDoc(company: {
 }
 
 export async function checkUserPortalRole(user: User | null): Promise<PortalUserRole> {
-  if (!user) return { isSiteAdmin: false, isEmployer: false };
+  if (!user) return { isSiteAdmin: false, isEmployer: false, isCandidate: false };
   const emailNorm = user.email?.trim().toLowerCase() ?? '';
   const isRootAdmin = Boolean(user.emailVerified && ROOT_ADMIN_EMAILS.includes(emailNorm));
 
   const isSiteAdmin = isRootAdmin;
   let isEmployer = false;
+  let isCandidate = false;
 
   if (isRootAdmin) {
     try {
@@ -578,7 +580,25 @@ export async function checkUserPortalRole(user: User | null): Promise<PortalUser
     // ignore lookup failure
   }
 
-  return { isSiteAdmin, isEmployer: isEmployer || isSiteAdmin };
+  if (!isSiteAdmin && !isEmployer) {
+    try {
+      const candSnap = await getDoc(doc(db, 'candidates', user.uid));
+      if (candSnap.exists()) {
+        isCandidate = true;
+      } else {
+        const resSnap = await getDocs(
+          query(collection(db, 'resumes'), where('ownerUid', '==', user.uid), limit(1))
+        );
+        if (!resSnap.empty) {
+          isCandidate = true;
+        }
+      }
+    } catch {
+      // ignore candidate lookup failure
+    }
+  }
+
+  return { isSiteAdmin, isEmployer: isEmployer || isSiteAdmin, isCandidate };
 }
 
 export async function checkIsUserAdmin(user: User | null): Promise<boolean> {

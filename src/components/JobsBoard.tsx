@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Bookmark,
   Briefcase,
+  Building2,
   CheckCircle2,
   ChevronRight,
   ExternalLink,
@@ -49,6 +50,8 @@ interface JobsBoardProps {
   onClearCompanyFilter: () => void;
   onResetAllFilters: () => void;
   candidate: CandidateProfile | null;
+  isCompanyOnly?: boolean;
+  onGoToCompanyArea?: () => void;
   applications: Application[];
   onSubmitApplication: (payload: {
     jobId: string;
@@ -94,6 +97,8 @@ export function JobsBoard({
   onClearCompanyFilter,
   onResetAllFilters,
   candidate,
+  isCompanyOnly = false,
+  onGoToCompanyArea,
   applications,
   onSubmitApplication,
   onGoToResume,
@@ -363,7 +368,7 @@ export function JobsBoard({
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <ShareJobButton job={job} variant="button" align="right" />
 
-              {candidate && (
+              {candidate && !isCompanyOnly && (
                 <button
                   type="button"
                   onClick={() => onToggleSaveJob(job.id)}
@@ -428,7 +433,34 @@ export function JobsBoard({
 
         {/* 1-Click Application Box */}
         <div className="pb-6 border-b border-slate-200">
-          {existingApp ? (
+          {isCompanyOnly ? (
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <Building2 className="w-5 h-5 text-teal-700 shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">
+                    Conta empresarial conectada
+                  </p>
+                  <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                    Contas de empresas não criam currículo nem enviam candidaturas. Utilize a Área
+                    da Empresa para cadastrar e gerenciar suas vagas.
+                  </p>
+                </div>
+              </div>
+              {onGoToCompanyArea && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDetailModalOpen(false);
+                    onGoToCompanyArea();
+                  }}
+                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Ir para Área da Empresa
+                </button>
+              )}
+            </div>
+          ) : existingApp ? (
             <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start gap-3">
                 <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
@@ -954,19 +986,33 @@ export function JobsBoard({
             </h3>
             <p className="text-sm text-slate-600 max-w-lg mx-auto">
               {totalPortalJobs === 0
-                ? 'Nenhuma vaga publicada no momento. Cadastre seu currículo agora para ficar disponível para as empresas parceiras do portal.'
+                ? isCompanyOnly
+                  ? 'Nenhuma vaga publicada no momento. Acesse a Área da Empresa para cadastrar uma nova oportunidade.'
+                  : 'Nenhuma vaga publicada no momento. Cadastre seu currículo agora para ficar disponível para as empresas parceiras do portal.'
                 : 'Tente ampliar a busca para todas as cidades ou limpar os filtros ativos.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
             {totalPortalJobs === 0 ? (
-              <button
-                type="button"
-                onClick={() => onGoToResumes()}
-                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
-              >
-                Cadastrar meu currículo
-              </button>
+              isCompanyOnly ? (
+                onGoToCompanyArea && (
+                  <button
+                    type="button"
+                    onClick={onGoToCompanyArea}
+                    className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+                  >
+                    Cadastrar vaga na Área da Empresa
+                  </button>
+                )
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onGoToResumes()}
+                  className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+                >
+                  Cadastrar meu currículo
+                </button>
+              )
             ) : (
               <button
                 type="button"
@@ -1041,16 +1087,18 @@ export function JobsBoard({
 
                     <div className="flex items-center gap-1 shrink-0">
                       <ShareJobButton job={job} variant="icon" align="right" />
-                      <button
-                        type="button"
-                        onClick={() => onToggleSaveJob(job.id)}
-                        aria-label={isSaved ? 'Remover vaga salva' : 'Salvar vaga'}
-                        className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-red-700 hover:bg-slate-100 cursor-pointer shrink-0"
-                      >
-                        <Bookmark
-                          className={`w-4 h-4 ${isSaved ? 'fill-red-600 text-red-600' : ''}`}
-                        />
-                      </button>
+                      {!isCompanyOnly && (
+                        <button
+                          type="button"
+                          onClick={() => onToggleSaveJob(job.id)}
+                          aria-label={isSaved ? 'Remover vaga salva' : 'Salvar vaga'}
+                          className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-red-700 hover:bg-slate-100 cursor-pointer shrink-0"
+                        >
+                          <Bookmark
+                            className={`w-4 h-4 ${isSaved ? 'fill-red-600 text-red-600' : ''}`}
+                          />
+                        </button>
+                      )}
                     </div>
                   </div>
 

@@ -137,6 +137,7 @@ export default function App() {
   const [portalRole, setPortalRole] = useState<PortalUserRole>({
     isSiteAdmin: false,
     isEmployer: false,
+    isCandidate: false,
   });
   const [checkingAdmin, setCheckingAdmin] = useState(true);
 
@@ -236,7 +237,7 @@ export default function App() {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setFirebaseUser(user);
       if (!user) {
-        setPortalRole({ isSiteAdmin: false, isEmployer: false });
+        setPortalRole({ isSiteAdmin: false, isEmployer: false, isCandidate: false });
         setCheckingAdmin(false);
         setCandidate(null);
         setResumes([]);
@@ -258,7 +259,7 @@ export default function App() {
         const role = await checkUserPortalRole(user);
         setPortalRole(role);
       } catch {
-        setPortalRole({ isSiteAdmin: false, isEmployer: false });
+        setPortalRole({ isSiteAdmin: false, isEmployer: false, isCandidate: false });
       } finally {
         setCheckingAdmin(false);
         setAuthReady(true);
@@ -269,6 +270,10 @@ export default function App() {
   }, []);
 
   const canAccessRh = portalRole.isSiteAdmin || portalRole.isEmployer;
+  const isCompanyOnly =
+    Boolean(firebaseUser) && !checkingAdmin && portalRole.isEmployer && !portalRole.isSiteAdmin;
+  const isCandidateOnly =
+    Boolean(firebaseUser) && !checkingAdmin && !portalRole.isEmployer && !portalRole.isSiteAdmin;
 
   // Redirect from rh-login automatically once an admin or company signs in
   useEffect(() => {
@@ -481,7 +486,7 @@ export default function App() {
         )
       );
 
-      if (firebaseUser) {
+      if (firebaseUser && !checkingAdmin && !portalRole.isEmployer && !portalRole.isSiteAdmin) {
         const candidatePath = `candidates/${firebaseUser.uid}`;
         unsubs.push(
           onSnapshot(
@@ -490,7 +495,7 @@ export default function App() {
               if (snap.exists()) {
                 setCandidate(mapCandidateDoc(snap.id, snap.data()));
               } else if (
-                activeTabRef.current !== 'rh-login' &&
+                (activeTabRef.current === 'candidato' || activeTabRef.current === 'curriculos') &&
                 !ensuredCandidateUidsRef.current.has(firebaseUser.uid)
               ) {
                 ensuredCandidateUidsRef.current.add(firebaseUser.uid);
@@ -569,6 +574,29 @@ export default function App() {
             (err) => handleFirestoreError(err, OperationType.LIST, 'notifications')
           )
         );
+      } else if (firebaseUser && !checkingAdmin && portalRole.isEmployer) {
+        // Registered companies & admin browsing public tabs: never create/load candidate resumes or applications
+        setCandidate(null);
+        setResumes([]);
+        setApplications([]);
+        notificationsInitializedRef.current = false;
+        seenNotificationIdsRef.current.clear();
+        const companyPublicNotificationsQuery = query(
+          collection(db, 'notifications'),
+          where('recipientUid', '==', firebaseUser.uid)
+        );
+        unsubs.push(
+          onSnapshot(
+            companyPublicNotificationsQuery,
+            (snap) => {
+              const list = snap.docs
+                .map((d) => mapNotificationDoc(d.id, d.data()))
+                .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+              setNotifications(list);
+            },
+            (err) => handleFirestoreError(err, OperationType.LIST, 'notifications')
+          )
+        );
       } else {
         setCandidate(null);
         setResumes([]);
@@ -582,7 +610,15 @@ export default function App() {
     return () => {
       clearSubscriptions();
     };
-    }, [authReady, isRhMode, portalRole.isSiteAdmin, firebaseUser, clearSubscriptions]);
+  }, [
+    authReady,
+    checkingAdmin,
+    isRhMode,
+    portalRole.isSiteAdmin,
+    portalRole.isEmployer,
+    firebaseUser,
+    clearSubscriptions,
+  ]);
 
   const publicCompanyByName = useMemo(() => {
     const map = new Map<string, PublicCompany>();
@@ -791,7 +827,15 @@ export default function App() {
   const handleSignInGoogle = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
     try {
       const cred = await signInWithPopup(auth, googleProvider);
-      if (cred.user && activeTabRef.current !== 'rh-login' && activeTabRef.current !== 'empresa') {
+      const role = await checkUserPortalRole(cred.user);
+      setPortalRole(role);
+      if (
+        cred.user &&
+        !role.isEmployer &&
+        !role.isSiteAdmin &&
+        activeTabRef.current !== 'rh-login' &&
+        activeTabRef.current !== 'empresa'
+      ) {
         await ensureCandidateProfileDoc(cred.user);
       }
       return { ok: true };
@@ -895,13 +939,19 @@ export default function App() {
     setSelectedCompanyFilter(null);
   };
 
-  // Candidate Area Handlers
+  // Candidate Area Handlers (strictly blocked for company accounts)
   const handleSaveProfile = async (
     profile: Omit<CandidateProfile, 'id' | 'updatedAt'>
   ): Promise<{ ok: boolean; error?: string }> => {
     const user = auth.currentUser;
     if (!user) {
       return { ok: false, error: 'Entre com sua conta Google para salvar seu perfil.' };
+    }
+    if (isCompanyOnly) {
+      return {
+        ok: false,
+        error: 'Contas empresariais não possuem perfil de candidato nem currículo. Utilize a Área da Empresa para gerenciar vagas.',
+      };
     }
     if (profile.fullName.trim().length < 2 || profile.email.trim().length < 5) {
       return { ok: false, error: 'Informe nome completo e e-mail válidos.' };
@@ -915,8 +965,12 @@ export default function App() {
   };
 
   const handleToggleSaveJob = async (jobId: string) => {
+    if (isCompanyOnly) return;
     const res = await ensureSignedInUser();
     if (!res.user) return;
+    const role = await checkUserPortalRole(res.user);
+    setPortalRole(role);
+    if (role.isEmployer && !role.isSiteAdmin) return;
     const ensured = await ensureCandidateProfileDoc(res.user);
     await toggleSavedJobDoc(res.user.uid, candidate?.savedJobIds ?? ensured.savedJobIds ?? [], jobId);
   };
@@ -933,6 +987,12 @@ export default function App() {
     coverNote: string;
     resumeId?: string;
   }): Promise<{ ok: boolean; error?: string }> => {
+    if (isCompanyOnly) {
+      return {
+        ok: false,
+        error: 'Contas empresariais não podem se candidatar a vagas nem cadastrar currículo. Utilize a Área da Empresa apenas para anunciar vagas.',
+      };
+    }
     if (payload.candidateName.trim().length < 2 || payload.candidateEmail.trim().length < 5) {
       return { ok: false, error: 'Informe nome completo e e-mail válidos para enviar.' };
     }
@@ -942,6 +1002,15 @@ export default function App() {
         ok: false,
         error:
           authRes.error || 'Entre com sua conta Google para enviar sua candidatura e acompanhar nos seus dispositivos.',
+      };
+    }
+
+    const role = await checkUserPortalRole(authRes.user);
+    setPortalRole(role);
+    if (role.isEmployer && !role.isSiteAdmin) {
+      return {
+        ok: false,
+        error: 'Contas empresariais não podem se candidatar a vagas. Utilize a Área da Empresa para cadastrar e gerenciar suas vagas.',
       };
     }
 
@@ -998,13 +1067,20 @@ export default function App() {
   };
 
   const handleWithdrawApplication = async (applicationId: string) => {
+    if (isCompanyOnly) return;
     await deleteApplicationDoc(applicationId);
   };
 
-  // Resume Control Handlers
+  // Resume Control Handlers (strictly blocked for company accounts)
   const handleCreateResume = async (
     payload: Omit<ResumeRecord, 'id' | 'updatedAt'>
   ): Promise<{ ok: boolean; resume?: ResumeRecord; error?: string }> => {
+    if (isCompanyOnly) {
+      return {
+        ok: false,
+        error: 'Contas empresariais não podem criar currículo. Utilize apenas a Área da Empresa para publicar vagas.',
+      };
+    }
     if (payload.fullName.trim().length < 2) {
       return { ok: false, error: 'Informe seu nome completo (mínimo 2 caracteres).' };
     }
@@ -1022,6 +1098,15 @@ export default function App() {
         error:
           authRes.error ||
           'Entre com sua conta Google para salvar seu currículo em todos os dispositivos.',
+      };
+    }
+
+    const role = await checkUserPortalRole(authRes.user);
+    setPortalRole(role);
+    if (role.isEmployer && !role.isSiteAdmin) {
+      return {
+        ok: false,
+        error: 'Esta conta Google pertence a uma empresa. Contas de empresas não podem fazer currículo, apenas cadastrar vagas.',
       };
     }
 
@@ -1049,6 +1134,12 @@ export default function App() {
     id: string,
     patch: Partial<Omit<ResumeRecord, 'id' | 'candidateId' | 'updatedAt'>>
   ): Promise<{ ok: boolean; error?: string }> => {
+    if (isCompanyOnly) {
+      return {
+        ok: false,
+        error: 'Contas empresariais não podem editar currículo. Utilize apenas o painel de vagas.',
+      };
+    }
     if (patch.fullName !== undefined && patch.fullName.trim().length < 2) {
       return { ok: false, error: 'Informe seu nome completo (mínimo 2 caracteres).' };
     }
@@ -1076,10 +1167,11 @@ export default function App() {
   };
 
   const handleDeleteResume = async (id: string) => {
+    if (isCompanyOnly) return;
     await deleteResumeDoc(id);
   };
 
-  // RH-Only Employer Area Handlers
+  // RH-Only Employer Area Handlers (strictly blocked for candidate accounts)
   const handleAuthEmployer = async (payload: {
     companyName: string;
     cnpj?: string;
@@ -1092,6 +1184,13 @@ export default function App() {
     logoUrl?: string;
     profilePhotoUrl?: string;
   }): Promise<{ ok: boolean; error?: string }> => {
+    if (isCandidateOnly) {
+      return {
+        ok: false,
+        error: 'Contas de candidatos não têm acesso para criar empresa ou publicar vagas. Utilize uma conta Google corporativa separada.',
+      };
+    }
+
     let currentUser = firebaseUser;
 
     if (!currentUser) {
@@ -1107,12 +1206,21 @@ export default function App() {
       }
     }
 
+    const role = await checkUserPortalRole(currentUser);
+    setPortalRole(role);
+    if (!role.isSiteAdmin && !role.isEmployer && role.isCandidate) {
+      return {
+        ok: false,
+        error: 'Esta conta Google está cadastrada como candidato. Candidatos não podem criar empresas nem publicar vagas.',
+      };
+    }
+
     if (payload.companyName.trim().length < 2 || payload.contactEmail.trim().length < 5) {
       return { ok: false, error: 'Informe o nome da empresa e um e-mail válido.' };
     }
     try {
       const emp = await registerNewCompanyAccount(currentUser, payload, employers);
-      setPortalRole((prev) => ({ ...prev, isEmployer: true }));
+      setPortalRole({ isSiteAdmin: role.isSiteAdmin, isEmployer: true, isCandidate: false });
       setActiveEmployer(emp);
       setEmployers((prev) => [emp, ...prev.filter((e) => e.id !== emp.id)]);
       return { ok: true };
@@ -1398,10 +1506,10 @@ export default function App() {
   // Real-time notification actions
   const headerNotifications = useMemo(
     () =>
-      isRhMode
+      isRhMode || isCompanyOnly
         ? notifications.filter((n) => n.recipientRole === 'rh')
         : notifications,
-    [isRhMode, notifications]
+    [isRhMode, isCompanyOnly, notifications]
   );
 
   const handleMarkNotificationRead = useCallback(async (id: string) => {
@@ -1421,7 +1529,7 @@ export default function App() {
   }, []);
 
   const handleOpenNotificationsCenter = useCallback(() => {
-    if (isRhMode) {
+    if (isRhMode || isCompanyOnly) {
       setEmployerInitialMode('notificacoes');
       setActiveTab('empresa');
     } else {
@@ -1429,7 +1537,7 @@ export default function App() {
       setActiveTab('candidato');
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [isRhMode, setActiveTab]);
+  }, [isRhMode, isCompanyOnly, setActiveTab]);
 
   const handleSendTestNotification = useCallback(
     async (payload: {
@@ -1693,6 +1801,8 @@ export default function App() {
         isRhMode={isRhMode}
         isSiteAdmin={portalRole.isSiteAdmin}
         canAccessRh={canAccessRh}
+        isCompanyOnly={isCompanyOnly}
+        isCandidateOnly={isCandidateOnly}
         isAuthenticated={Boolean(firebaseUser)}
         notifications={headerNotifications}
         onMarkNotificationRead={handleMarkNotificationRead}
@@ -1748,6 +1858,8 @@ export default function App() {
                 activeEmployer={activeEmployer}
                 onSelectEmployer={(emp) => setActiveEmployer(emp)}
                 isAdmin={canAccessRh}
+                isCompanyOnly={isCompanyOnly}
+                isCandidateOnly={isCandidateOnly}
                 firebaseUser={firebaseUser}
                 onOpenRhAccess={() => handleNavigate('rh-login')}
               />
@@ -1786,6 +1898,8 @@ export default function App() {
                   onClearCompanyFilter={() => setSelectedCompanyFilter(null)}
                   onResetAllFilters={handleResetFilters}
                   candidate={candidate}
+                  isCompanyOnly={isCompanyOnly}
+                  onGoToCompanyArea={() => handleNavigate('empresa')}
                   applications={applications}
                   onSubmitApplication={handleSubmitApplication}
                   onGoToResume={() => handleNavigate('candidato')}
@@ -1804,6 +1918,7 @@ export default function App() {
                     publicCompanies={publicCompanies}
                     companies={companies}
                     firebaseUser={firebaseUser}
+                    canRegisterCompany={!isCandidateOnly && !isCompanyOnly}
                     onSelectCompany={handleSelectCompany}
                     onNavigate={(tab) => handleNavigate(tab)}
                     onAuthEmployer={handleAuthEmployer}
@@ -1819,6 +1934,9 @@ export default function App() {
                 employers={employers}
                 loading={loadingJobs}
                 firebaseUser={firebaseUser}
+                canRegisterCompany={!isCandidateOnly && !isCompanyOnly}
+                showRhAccess={!isCandidateOnly}
+                isCompanyOnly={isCompanyOnly}
                 onSelectCompany={handleSelectCompany}
                 onSelectJob={(job) => {
                   setSelectedCareerCompany(null);
@@ -1837,6 +1955,8 @@ export default function App() {
             {activeTab === 'candidato' && (
               <CandidateAreaView
                 candidate={candidate}
+                isCompanyOnly={isCompanyOnly}
+                onGoToCompanyArea={() => handleNavigate('empresa')}
                 applications={applications}
                 jobs={activePublicJobs}
                 resumesCount={candidateResumes.length}
@@ -1850,6 +1970,12 @@ export default function App() {
                 onWithdrawApplication={handleWithdrawApplication}
                 onToggleSaveJob={handleToggleSaveJob}
                 onApplySavedJob={async (job) => {
+                  if (isCompanyOnly) {
+                    return {
+                      ok: false,
+                      error: 'Contas empresariais não podem se candidatar a vagas.',
+                    };
+                  }
                   if (!candidate) return { ok: false, error: 'Entre com sua conta Google primeiro.' };
                   if (candidateResumes.length === 0) {
                     return {
@@ -1880,6 +2006,9 @@ export default function App() {
             {activeTab === 'curriculos' && (
               <ResumeControlView
                 candidate={candidate}
+                isCompanyOnly={isCompanyOnly}
+                onGoToCompanyArea={() => handleNavigate('empresa')}
+                onGoToPublicBoard={() => handleNavigate('vagas')}
                 isAuthenticated={Boolean(firebaseUser)}
                 resumes={resumes}
                 onCreateResume={handleCreateResume}
@@ -1909,7 +2038,6 @@ export default function App() {
                 onSignInGoogle={handleSwitchGoogleAccount}
                 onSignOut={handleSignOutAll}
                 onBackToPublic={() => handleNavigate('vagas')}
-                onRegisterCompany={() => handleNavigate('inicio')}
               />
             )}
 
@@ -1980,7 +2108,6 @@ export default function App() {
                   onSignInGoogle={handleSwitchGoogleAccount}
                   onSignOut={handleSignOutAll}
                   onBackToPublic={() => handleNavigate('vagas')}
-                  onRegisterCompany={() => handleNavigate('inicio')}
                 />
               ))}
           </div>
@@ -1997,11 +2124,17 @@ export default function App() {
         }}
       />
 
-      <Footer onNavigate={handleNavigate} onOpenRhAccess={handleOpenRhAccess} />
+      <Footer
+        onNavigate={handleNavigate}
+        onOpenRhAccess={handleOpenRhAccess}
+        isCompanyOnly={isCompanyOnly}
+        isCandidateOnly={isCandidateOnly}
+      />
 
       <MobileBottomNav
         activeTab={activeTab}
         isRhMode={isRhMode}
+        isCompanyOnly={isCompanyOnly}
         unreadNotificationsCount={headerNotifications.filter((n) => !n.read).length}
         onNavigate={handleNavigate}
         onExitRh={handleExitRh}

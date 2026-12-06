@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import {
   Bell,
   Bookmark,
+  Building2,
   CheckCheck,
   CheckCircle2,
+  Lock,
   LogIn,
   LogOut,
   MessageCircle,
@@ -29,6 +31,8 @@ import { ShareJobButton } from './ShareJobButton';
 
 interface CandidateAreaViewProps {
   candidate: CandidateProfile | null;
+  isCompanyOnly?: boolean;
+  onGoToCompanyArea?: () => void;
   applications: Application[];
   jobs: Job[];
   resumesCount?: number;
@@ -51,6 +55,8 @@ interface CandidateAreaViewProps {
 
 export function CandidateAreaView({
   candidate,
+  isCompanyOnly = false,
+  onGoToCompanyArea,
   applications,
   jobs,
   resumesCount = 0,
@@ -178,6 +184,47 @@ export function CandidateAreaView({
       setActionFeedback(res.error || 'Não foi possível enviar a candidatura.');
     }
   };
+
+  if (isCompanyOnly) {
+    return (
+      <section className="max-w-3xl mx-auto px-4 sm:px-6 py-14">
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-5 text-center">
+          <div className="w-12 h-12 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center mx-auto">
+            <Lock className="w-6 h-6" aria-hidden="true" />
+          </div>
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-teal-700">Área exclusiva de candidatos</p>
+            <h1 className="font-display text-2xl font-bold text-slate-900">
+              Conta empresarial conectada
+            </h1>
+            <p className="text-sm text-slate-600 max-w-xl mx-auto leading-relaxed">
+              Empresas cadastradas não possuem currículo ou área de candidaturas. Utilize a Área
+              da Empresa apenas para anunciar e gerenciar suas vagas.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            {onGoToCompanyArea && (
+              <button
+                type="button"
+                onClick={onGoToCompanyArea}
+                className="inline-flex items-center gap-2 px-5 min-h-[44px] bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer"
+              >
+                <Building2 className="w-4 h-4" aria-hidden="true" />
+                <span>Ir para Área da Empresa</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onExploreJobs}
+              className="px-5 min-h-[44px] border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold rounded-xl transition-colors cursor-pointer"
+            >
+              Ver Mural de Vagas
+            </button>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6 sm:space-y-8">

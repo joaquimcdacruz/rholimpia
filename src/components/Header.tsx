@@ -19,6 +19,8 @@ interface HeaderProps {
   isRhMode?: boolean;
   isSiteAdmin?: boolean;
   canAccessRh?: boolean;
+  isCompanyOnly?: boolean;
+  isCandidateOnly?: boolean;
   isAuthenticated?: boolean;
   notifications?: NotificationRecord[];
   onMarkNotificationRead?: (id: string) => Promise<void>;
@@ -34,6 +36,8 @@ export function Header({
   isRhMode = false,
   isSiteAdmin = false,
   canAccessRh = false,
+  isCompanyOnly = false,
+  isCandidateOnly = false,
   isAuthenticated = false,
   notifications = [],
   onMarkNotificationRead,
@@ -56,13 +60,19 @@ export function Header({
         { id: 'vagas', label: 'Ver Mural Público' },
         { id: 'empresas', label: 'Guia de Empresas' },
       ]
-    : [
-        { id: 'inicio', label: 'Início' },
-        { id: 'vagas', label: 'Vagas' },
-        { id: 'empresas', label: 'Guia de Empresas' },
-        { id: 'curriculos', label: 'Meu Currículo' },
-        { id: 'candidato', label: 'Minhas Candidaturas' },
-      ];
+    : isCompanyOnly
+      ? [
+          { id: 'inicio', label: 'Início' },
+          { id: 'vagas', label: 'Vagas' },
+          { id: 'empresas', label: 'Guia de Empresas' },
+        ]
+      : [
+          { id: 'inicio', label: 'Início' },
+          { id: 'vagas', label: 'Vagas' },
+          { id: 'empresas', label: 'Guia de Empresas' },
+          { id: 'curriculos', label: 'Meu Currículo' },
+          { id: 'candidato', label: 'Minhas Candidaturas' },
+        ];
 
   const handleNav = (id: ActiveTab) => {
     onNavigate(id);
@@ -254,31 +264,35 @@ export function Header({
             </button>
           ) : (
             <div className="hidden sm:flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  handleNav(canAccessRh ? 'empresa' : 'rh-login');
-                }}
-                className={`inline-flex items-center gap-1.5 justify-center px-3.5 py-2 text-sm font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  activeTab === 'rh-login'
-                    ? 'border-teal-700 bg-teal-50 text-teal-800'
-                    : 'border-slate-300 bg-white hover:bg-slate-50 text-slate-700'
-                }`}
-              >
-                <ShieldCheck className="w-4 h-4 text-teal-700" aria-hidden="true" />
-                <span>{isSiteAdmin ? 'Painel Admin' : 'Área Empresa'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onRegisterResumeClick();
-                }}
-                className="inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
-              >
-                Cadastrar Currículo
-              </button>
+              {!isCandidateOnly && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    handleNav(canAccessRh ? 'empresa' : 'rh-login');
+                  }}
+                  className={`inline-flex items-center gap-1.5 justify-center px-3.5 py-2 text-sm font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    activeTab === 'rh-login'
+                      ? 'border-teal-700 bg-teal-50 text-teal-800'
+                      : 'border-slate-300 bg-white hover:bg-slate-50 text-slate-700'
+                  }`}
+                >
+                  <ShieldCheck className="w-4 h-4 text-teal-700" aria-hidden="true" />
+                  <span>{isSiteAdmin ? 'Painel Admin' : 'Área Empresa'}</span>
+                </button>
+              )}
+              {!isCompanyOnly && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onRegisterResumeClick();
+                  }}
+                  className="inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+                >
+                  Cadastrar Currículo
+                </button>
+              )}
             </div>
           )}
 
@@ -329,24 +343,28 @@ export function Header({
               </button>
             ) : (
               <>
-                <button
-                  type="button"
-                  onClick={() => handleNav(canAccessRh ? 'empresa' : 'rh-login')}
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer"
-                >
-                  <ShieldCheck className="w-4 h-4 text-teal-700" aria-hidden="true" />
-                  <span>{isSiteAdmin ? 'Painel Admin' : 'Área Empresa'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    onRegisterResumeClick();
-                  }}
-                  className="w-full px-4 min-h-[44px] text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl transition-colors cursor-pointer"
-                >
-                  Cadastrar Currículo
-                </button>
+                {!isCandidateOnly && (
+                  <button
+                    type="button"
+                    onClick={() => handleNav(canAccessRh ? 'empresa' : 'rh-login')}
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer"
+                  >
+                    <ShieldCheck className="w-4 h-4 text-teal-700" aria-hidden="true" />
+                    <span>{isSiteAdmin ? 'Painel Admin' : 'Área Empresa'}</span>
+                  </button>
+                )}
+                {!isCompanyOnly && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onRegisterResumeClick();
+                    }}
+                    className="w-full px-4 min-h-[44px] text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl transition-colors cursor-pointer"
+                  >
+                    Cadastrar Currículo
+                  </button>
+                )}
               </>
             )}
           </div>

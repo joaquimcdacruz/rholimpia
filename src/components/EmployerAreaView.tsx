@@ -1001,6 +1001,13 @@ export function EmployerAreaView({
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isSiteAdmin && activeEmployer) {
+      setAuthFeedback({
+        type: 'error',
+        text: 'Apenas o administrador geral pode alternar ou cadastrar outras empresas nesta área.',
+      });
+      return;
+    }
     if (!authCompanyName.trim() || !authEmail.trim()) {
       setAuthFeedback({
         type: 'error',
@@ -2093,8 +2100,8 @@ export function EmployerAreaView({
         </div>
       </div>
 
-      {/* Employer Switch / Register Panel */}
-      {(showAuthBox || !activeEmployer) && (
+      {/* Employer Switch / Register Panel (exclusive to site admin) */}
+      {isSiteAdmin && (showAuthBox || !activeEmployer) && (
         <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5 print:hidden">
           <div className="pb-4 border-b border-slate-200">
             <h2 className="font-display text-base font-bold text-slate-900">
