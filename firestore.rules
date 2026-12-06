@@ -339,8 +339,9 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'ownerUid', 'jobId', 'jobOwnerUid', 'jobTitle', 'companyName', 'candidateName',
           'candidateEmail', 'candidatePhone', 'candidateCity', 'desiredRole',
-          'summary', 'skills', 'coverNote', 'screeningAnswers', 'interviewDetails',
-          'status', 'recruiterNote', 'appliedAt', 'updatedAt'
+          'summary', 'skills', 'coverNote', 'resumeId', 'resumeSnapshot', 'sourceApplicationId',
+          'screeningAnswers', 'interviewDetails', 'status', 'recruiterNote',
+          'appliedAt', 'updatedAt'
         ])
         && isValidId(data.ownerUid)
         && isValidId(data.jobId)
@@ -355,6 +356,16 @@ service cloud.firestore {
         && isStringBounded(data.summary, 0, 2500)
         && isStringListBounded(data.skills, 30)
         && isStringBounded(data.coverNote, 0, 1000)
+        && (!('resumeId' in data) || isValidId(data.resumeId))
+        && (!('sourceApplicationId' in data) || isValidId(data.sourceApplicationId))
+        && (
+          !('resumeSnapshot' in data)
+          || (
+            data.resumeSnapshot is map
+            && data.resumeSnapshot.size() <= 35
+            && (!('photoUrl' in data.resumeSnapshot) || (data.resumeSnapshot.photoUrl is string && data.resumeSnapshot.photoUrl.size() <= 260000))
+          )
+        )
         && (!('screeningAnswers' in data) || isMapListBounded(data.screeningAnswers, 5))
         && (!('interviewDetails' in data) || data.interviewDetails == null || (data.interviewDetails is map && data.interviewDetails.size() <= 8))
         && data.status in ['Recebido', 'Em análise', 'Entrevista', 'Selecionado', 'Não selecionado']
@@ -421,12 +432,13 @@ service cloud.firestore {
           'favorite', 'updatedByUid', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'employerId', 'employerOwnerUid', 'resumeId', 'stage', 'note',
+          'employerId', 'employerOwnerUid', 'resumeId', 'applicationId', 'stage', 'note',
           'favorite', 'linkedJobId', 'updatedByUid', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.employerId)
         && isValidId(data.employerOwnerUid)
         && isValidId(data.resumeId)
+        && (!('applicationId' in data) || isValidId(data.applicationId))
         && data.stage in [
           'Novo',
           'Pré-selecionado',
@@ -747,18 +759,13 @@ service cloud.firestore {
         && (!('isDefault' in changedKeys) || data.isDefault is bool);
     }
 
-    // Resumes (Owner candidate: full own CRUD; Companies: read-only on 'Público' resumes; Site Admin: full control)
+    // Resumes (STRICTLY private to the owner candidate + exclusive site admin; NO browsing by companies or other candidates)
     match /resumes/{resumeId} {
       allow get: if isSignedIn() && isValidId(resumeId) && (
-        resource != null && (
-          resource.data.ownerUid == request.auth.uid
-          || isSiteAdmin()
-          || (isEmployerAccount() && resource.data.visibility == 'Público')
-        )
+        isSiteAdmin()
+        || (resource != null && resource.data.ownerUid == request.auth.uid)
       );
-      allow list: if (isSignedIn() && resource.data.ownerUid == request.auth.uid)
-        || isSiteAdmin()
-        || (isEmployerAccount() && resource.data.visibility == 'Público');
+      allow list: if isSiteAdmin() || (isSignedIn() && resource.data.ownerUid == request.auth.uid);
       allow create: if isSignedIn()
         && isValidId(resumeId)
         && isValidResume(incoming())
@@ -801,12 +808,11 @@ service cloud.firestore {
       );
     }
 
-    // Job Applications (Candidate: create/read/delete own; Company: read/update targeting own jobs; Site Admin: full control)
+    // Job Applications (Candidate: create/read/delete own; Company: read/update ONLY submissions sent to own jobs; Site Admin: full control)
     match /applications/{applicationId} {
       allow get: if isSignedIn() && isValidId(applicationId) && (
         (resource == null && (
           (applicationId.size() > request.auth.uid.size() + 1 && applicationId[0:request.auth.uid.size() + 1] == request.auth.uid + '_')
-          || isEmployerAccount()
           || isSiteAdmin()
         ))
         || (resource != null && (
@@ -833,6 +839,14 @@ service cloud.firestore {
           || incoming().jobOwnerUid == get(/databases/$(database)/documents/jobs/$(incoming().jobId)).data.createdByUid
         )
         && (
+          !('resumeId' in incoming())
+          || isSiteAdmin()
+          || (
+            exists(/databases/$(database)/documents/resumes/$(incoming().resumeId))
+            && get(/databases/$(database)/documents/resumes/$(incoming().resumeId)).data.ownerUid == incoming().ownerUid
+          )
+        )
+        && (
           (
             incoming().ownerUid == request.auth.uid
             && incoming().status == 'Recebido'
@@ -841,6 +855,10 @@ service cloud.firestore {
           || (
             isEmployerAccount()
             && get(/databases/$(database)/documents/jobs/$(incoming().jobId)).data.createdByUid == request.auth.uid
+            && 'sourceApplicationId' in incoming()
+            && exists(/databases/$(database)/documents/applications/$(incoming().sourceApplicationId))
+            && get(/databases/$(database)/documents/applications/$(incoming().sourceApplicationId)).data.jobOwnerUid == request.auth.uid
+            && get(/databases/$(database)/documents/applications/$(incoming().sourceApplicationId)).data.ownerUid == incoming().ownerUid
           )
           || isSiteAdmin()
         );
@@ -912,7 +930,7 @@ service cloud.firestore {
       );
     }
 
-    // Company private Kanban triage / notes (isolated per company owner; full control for site admin)
+    // Company private Kanban triage / notes ONLY for resumes submitted to that company (isolated per company owner; full control for site admin)
     match /employerResumeControls/{controlId} {
       allow get: if isSignedIn() && isValidId(controlId) && (
         (resource == null && (isEmployerAccount() || isSiteAdmin()))
@@ -931,16 +949,20 @@ service cloud.firestore {
           get(/databases/$(database)/documents/employers/$(incoming().employerId)).data.createdByUid == incoming().employerOwnerUid
           || isSiteAdmin()
         )
-        && exists(/databases/$(database)/documents/resumes/$(incoming().resumeId))
         && (
-          get(/databases/$(database)/documents/resumes/$(incoming().resumeId)).data.visibility == 'Público'
-          || isSiteAdmin()
+          isSiteAdmin()
+          || (
+            'applicationId' in incoming()
+            && exists(/databases/$(database)/documents/applications/$(incoming().applicationId))
+            && get(/databases/$(database)/documents/applications/$(incoming().applicationId)).data.jobOwnerUid == request.auth.uid
+          )
         );
       allow update: if isSignedIn()
         && isValidId(controlId)
         && (!('employerId' in existing()) || incoming().employerId == existing().employerId)
         && (!('employerOwnerUid' in existing()) || incoming().employerOwnerUid == existing().employerOwnerUid)
         && (!('resumeId' in existing()) || incoming().resumeId == existing().resumeId)
+        && (!('applicationId' in existing()) || incoming().applicationId == existing().applicationId)
         && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
         && incoming().updatedAt == request.time
         && incoming().updatedByUid == request.auth.uid

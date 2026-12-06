@@ -516,6 +516,17 @@
           "type": "string",
           "maxLength": 1000
         },
+        "resumeId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "sourceApplicationId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "resumeSnapshot": {
+          "type": "object"
+        },
         "status": {
           "type": "string",
           "enum": ["Recebido", "Em análise", "Entrevista", "Selecionado", "Não selecionado"]
@@ -665,6 +676,10 @@
           "minLength": 2,
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "applicationId": {
+          "type": "string",
+          "maxLength": 128
         },
         "stage": {
           "type": "string",
@@ -993,11 +1008,11 @@
     },
     "resumes/{resumeId}": {
       "schema": { "$ref": "#/entities/Resume" },
-      "description": "Currículos estruturados; cada candidato acessa/edita apenas os próprios e empresas veem somente os públicos."
+      "description": "Currículos estruturados privados; cada candidato acessa e edita apenas o próprio currículo e o administrador geral possui controle global."
     },
     "applications/{applicationId}": {
       "schema": { "$ref": "#/entities/Application" },
-      "description": "Candidaturas enviadas às vagas ativas; visíveis apenas ao candidato dono, à empresa dona da vaga e ao admin do site."
+      "description": "Candidaturas com cópia do currículo enviadas às vagas ativas; visíveis apenas ao candidato dono, à empresa dona da vaga e ao admin do site."
     },
     "employers/{employerId}": {
       "schema": { "$ref": "#/entities/Employer" },
@@ -1013,7 +1028,7 @@
     },
     "employerResumeControls/{controlId}": {
       "schema": { "$ref": "#/entities/EmployerResumeControl" },
-      "description": "Avaliações e etapas internas de cada empresa sobre currículos (isoladas por empresa)."
+      "description": "Avaliações e etapas internas de cada empresa exclusivamente sobre currículos recebidos em suas vagas."
     },
     "admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminUser" },

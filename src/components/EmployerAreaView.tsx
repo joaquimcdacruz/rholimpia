@@ -164,6 +164,7 @@ interface EmployerAreaViewProps {
     resumeId: string,
     patch: {
       employerId: string;
+      applicationId?: string;
       stage?: EmployerResumeStage;
       note?: string;
       favorite?: boolean;
@@ -174,6 +175,8 @@ interface EmployerAreaViewProps {
     employerId: string;
     resumeId: string;
     jobId: string;
+    applicationId?: string;
+    resumeData?: ResumeRecord;
     note?: string;
   }) => Promise<{ ok: boolean; alreadyApplied?: boolean; error?: string }>;
   onViewPublicBoard: () => void;
@@ -528,81 +531,6 @@ export function EmployerAreaView({
     setNoteDrafts(map);
   }, [applications]);
 
-  // Public resumes available to companies
-  const publicResumes = useMemo(
-    () => resumes.filter((r) => r.visibility === 'Público'),
-    [resumes]
-  );
-
-  // Map resumeId -> control for activeEmployer
-  const controlsByResumeId = useMemo(() => {
-    const map = new Map<string, EmployerResumeControl>();
-    if (!activeEmployer) return map;
-    for (const c of resumeControls) {
-      if (c.employerId === activeEmployer.id) {
-        map.set(c.resumeId, c);
-      }
-    }
-    return map;
-  }, [resumeControls, activeEmployer]);
-
-  const filteredEmployerResumes = useMemo(() => {
-    return publicResumes.filter((r) => {
-      const ctrl = controlsByResumeId.get(r.id);
-      const stage: EmployerResumeStage = ctrl?.stage ?? 'Novo';
-      if (resCity !== 'Todas' && r.city !== resCity) return false;
-      if (resStageFilter !== 'Todos' && stage !== resStageFilter) return false;
-      if (resCnhFilter === 'Com CNH' && r.hasDriversLicense === 'Não possui') return false;
-      if (resOnlyFavorites && !ctrl?.favorite) return false;
-      if (resSearch.trim()) {
-        const q = resSearch.trim().toLowerCase();
-        const match =
-          r.fullName.toLowerCase().includes(q) ||
-          r.desiredRole.toLowerCase().includes(q) ||
-          r.label.toLowerCase().includes(q) ||
-          r.neighborhood.toLowerCase().includes(q) ||
-          r.summary.toLowerCase().includes(q) ||
-          r.skills.some((s) => s.toLowerCase().includes(q));
-        if (!match) return false;
-      }
-      return true;
-    });
-  }, [
-    publicResumes,
-    controlsByResumeId,
-    resCity,
-    resStageFilter,
-    resCnhFilter,
-    resOnlyFavorites,
-    resSearch,
-  ]);
-
-  useEffect(() => {
-    if (
-      filteredEmployerResumes.length > 0 &&
-      !filteredEmployerResumes.some((r) => r.id === selectedResumeId)
-    ) {
-      setSelectedResumeId(filteredEmployerResumes[0].id);
-    } else if (filteredEmployerResumes.length === 0 && selectedResumeId) {
-      setSelectedResumeId('');
-    }
-  }, [filteredEmployerResumes, selectedResumeId]);
-
-  const activeResume =
-    filteredEmployerResumes.find((r) => r.id === selectedResumeId) ??
-    filteredEmployerResumes[0] ??
-    null;
-
-  const activeResumeControl = activeResume
-    ? controlsByResumeId.get(activeResume.id) ?? null
-    : null;
-
-  useEffect(() => {
-    setResumeNoteDraft(activeResumeControl?.note ?? '');
-    setInviteJobId(activeResumeControl?.linkedJobId ?? '');
-    setResumeCtrlFeedback(null);
-  }, [activeResume?.id, activeResumeControl?.note, activeResumeControl?.linkedJobId]);
-
   const isJobOwnedByEmployer = (job: Job, employer: EmployerAccount | null): boolean => {
     if (!employer) return false;
     if (job.employerId) {
@@ -637,6 +565,201 @@ export function EmployerAreaView({
     }
     return jobs;
   }, [jobs, scopeFilter, activeEmployer, isSiteAdmin, currentUserUid]);
+
+  const companyScopedApplications = useMemo(() => {
+    if (!isSiteAdmin || scopeFilter === 'company') {
+      const jobIds = new Set(visibleJobs.map((j) => j.id));
+      return applications.filter(
+        (a) =>
+          jobIds.has(a.jobId) ||
+          (!activeEmployer && currentUserUid ? a.jobOwnerUid === currentUserUid : false)
+      );
+    }
+    return applications;
+  }, [applications, visibleJobs, scopeFilter, isSiteAdmin, activeEmployer, currentUserUid]);
+
+  const receivedResumesData = useMemo(() => {
+    const resumeMap = new Map<string, ResumeRecord>();
+    const primaryAppByResumeId = new Map<string, Application>();
+    const appliedJobsByResumeId = new Map<
+      string,
+      { jobId: string; jobTitle: string; appliedAt: string; status: ApplicationStatus }[]
+    >();
+    const resumesById = new Map(resumes.map((r) => [r.id, r]));
+    const orderedApps = [...companyScopedApplications].sort((a, b) =>
+      b.appliedAt.localeCompare(a.appliedAt)
+    );
+
+    for (const app of orderedApps) {
+      const key = app.resumeId || (app.ownerUid ? `cand-${app.ownerUid}` : `app-${app.id}`);
+      const existingJobs = appliedJobsByResumeId.get(key) ?? [];
+      if (!existingJobs.some((j) => j.jobId === app.jobId)) {
+        existingJobs.push({
+          jobId: app.jobId,
+          jobTitle: app.jobTitle,
+          appliedAt: app.appliedAt,
+          status: app.status,
+        });
+        appliedJobsByResumeId.set(key, existingJobs);
+      }
+
+      if (resumeMap.has(key)) continue;
+      primaryAppByResumeId.set(key, app);
+
+      const snap = app.resumeSnapshot;
+      const adminFallback =
+        isSiteAdmin && app.resumeId ? resumesById.get(app.resumeId) : undefined;
+
+      resumeMap.set(key, {
+        id: key,
+        candidateId: app.ownerUid || adminFallback?.candidateId || app.id,
+        label: snap?.label || adminFallback?.label || app.desiredRole || 'Currículo enviado',
+        fullName: snap?.fullName || adminFallback?.fullName || app.candidateName,
+        photoUrl: snap?.photoUrl || adminFallback?.photoUrl || '',
+        email: snap?.email || adminFallback?.email || app.candidateEmail,
+        phone: snap?.phone || adminFallback?.phone || app.candidatePhone,
+        secondaryPhone: snap?.secondaryPhone ?? adminFallback?.secondaryPhone,
+        birthDate: snap?.birthDate ?? adminFallback?.birthDate,
+        zipCode: snap?.zipCode ?? adminFallback?.zipCode,
+        address: snap?.address ?? adminFallback?.address,
+        city: snap?.city || adminFallback?.city || app.candidateCity || 'Olímpia',
+        neighborhood: snap?.neighborhood || adminFallback?.neighborhood || '',
+        desiredRole:
+          snap?.desiredRole || adminFallback?.desiredRole || app.desiredRole || app.jobTitle,
+        desiredDepartments: snap?.desiredDepartments ?? adminFallback?.desiredDepartments,
+        preferredStoreUnit: snap?.preferredStoreUnit ?? adminFallback?.preferredStoreUnit,
+        experienceLevel:
+          snap?.experienceLevel || adminFallback?.experienceLevel || 'A informar',
+        salaryExpectation: snap?.salaryExpectation ?? adminFallback?.salaryExpectation,
+        educationLevel: snap?.educationLevel ?? adminFallback?.educationLevel,
+        summary: snap?.summary || adminFallback?.summary || app.summary || '',
+        skills:
+          snap?.skills && snap.skills.length > 0
+            ? snap.skills
+            : adminFallback?.skills?.length
+              ? adminFallback.skills
+              : app.skills || [],
+        experiences:
+          snap?.experiences && snap.experiences.length > 0
+            ? snap.experiences
+            : adminFallback?.experiences ?? [],
+        education:
+          snap?.education && snap.education.length > 0
+            ? snap.education
+            : adminFallback?.education ?? [],
+        courses:
+          snap?.courses && snap.courses.length > 0 ? snap.courses : adminFallback?.courses,
+        languages:
+          snap?.languages && snap.languages.length > 0
+            ? snap.languages
+            : adminFallback?.languages,
+        availability: snap?.availability || adminFallback?.availability || 'A combinar',
+        hasDriversLicense:
+          snap?.hasDriversLicense || adminFallback?.hasDriversLicense || 'Não informado',
+        hasOwnTransport: snap?.hasOwnTransport ?? adminFallback?.hasOwnTransport,
+        isPcd: snap?.isPcd ?? adminFallback?.isPcd,
+        pcdDetails: snap?.pcdDetails ?? adminFallback?.pcdDetails,
+        workedAtIquegamiBefore:
+          snap?.workedAtIquegamiBefore ?? adminFallback?.workedAtIquegamiBefore,
+        referralInfo: snap?.referralInfo ?? adminFallback?.referralInfo,
+        linkedinOrPortfolio: snap?.linkedinOrPortfolio ?? adminFallback?.linkedinOrPortfolio,
+        additionalNotes:
+          snap?.additionalNotes || adminFallback?.additionalNotes || app.coverNote || undefined,
+        visibility: 'Privado',
+        reviewStatus:
+          app.status === 'Selecionado'
+            ? 'Contratado'
+            : app.status === 'Entrevista' || app.status === 'Em análise'
+              ? 'Em processo'
+              : 'Disponível',
+        isDefault: true,
+        updatedAt: snap?.updatedAt || adminFallback?.updatedAt || app.appliedAt,
+      });
+    }
+
+    return {
+      list: Array.from(resumeMap.values()),
+      primaryAppByResumeId,
+      appliedJobsByResumeId,
+    };
+  }, [companyScopedApplications, resumes, isSiteAdmin]);
+
+  // Companies view ONLY resumes submitted to their own jobs; exclusive site admin can also switch to global portal view
+  const employerVisibleResumes = useMemo(() => {
+    if (isSiteAdmin && scopeFilter === 'all') {
+      return resumes;
+    }
+    return receivedResumesData.list;
+  }, [isSiteAdmin, scopeFilter, resumes, receivedResumesData.list]);
+
+  // Map resumeId -> control for activeEmployer
+  const controlsByResumeId = useMemo(() => {
+    const map = new Map<string, EmployerResumeControl>();
+    if (!activeEmployer) return map;
+    for (const c of resumeControls) {
+      if (c.employerId === activeEmployer.id) {
+        map.set(c.resumeId, c);
+      }
+    }
+    return map;
+  }, [resumeControls, activeEmployer]);
+
+  const filteredEmployerResumes = useMemo(() => {
+    return employerVisibleResumes.filter((r) => {
+      const ctrl = controlsByResumeId.get(r.id);
+      const stage: EmployerResumeStage = ctrl?.stage ?? 'Novo';
+      if (resCity !== 'Todas' && r.city !== resCity) return false;
+      if (resStageFilter !== 'Todos' && stage !== resStageFilter) return false;
+      if (resCnhFilter === 'Com CNH' && r.hasDriversLicense === 'Não possui') return false;
+      if (resOnlyFavorites && !ctrl?.favorite) return false;
+      if (resSearch.trim()) {
+        const q = resSearch.trim().toLowerCase();
+        const match =
+          r.fullName.toLowerCase().includes(q) ||
+          r.desiredRole.toLowerCase().includes(q) ||
+          r.label.toLowerCase().includes(q) ||
+          r.neighborhood.toLowerCase().includes(q) ||
+          r.summary.toLowerCase().includes(q) ||
+          r.skills.some((s) => s.toLowerCase().includes(q));
+        if (!match) return false;
+      }
+      return true;
+    });
+  }, [
+    employerVisibleResumes,
+    controlsByResumeId,
+    resCity,
+    resStageFilter,
+    resCnhFilter,
+    resOnlyFavorites,
+    resSearch,
+  ]);
+
+  useEffect(() => {
+    if (
+      filteredEmployerResumes.length > 0 &&
+      !filteredEmployerResumes.some((r) => r.id === selectedResumeId)
+    ) {
+      setSelectedResumeId(filteredEmployerResumes[0].id);
+    } else if (filteredEmployerResumes.length === 0 && selectedResumeId) {
+      setSelectedResumeId('');
+    }
+  }, [filteredEmployerResumes, selectedResumeId]);
+
+  const activeResume =
+    filteredEmployerResumes.find((r) => r.id === selectedResumeId) ??
+    filteredEmployerResumes[0] ??
+    null;
+
+  const activeResumeControl = activeResume
+    ? controlsByResumeId.get(activeResume.id) ?? null
+    : null;
+
+  useEffect(() => {
+    setResumeNoteDraft(activeResumeControl?.note ?? '');
+    setInviteJobId(activeResumeControl?.linkedJobId ?? '');
+    setResumeCtrlFeedback(null);
+  }, [activeResume?.id, activeResumeControl?.note, activeResumeControl?.linkedJobId]);
 
   const presetCategories = useMemo(
     () => CATEGORY_OPTIONS.filter((c): c is Exclude<typeof c, 'Todas'> => c !== 'Todas'),
@@ -993,9 +1116,11 @@ export function EmployerAreaView({
       return;
     }
     const existing = controlsByResumeId.get(resumeId);
+    const primaryApp = receivedResumesData.primaryAppByResumeId.get(resumeId);
     setSavingResumeCtrl(true);
     const res = await onSaveResumeControl(resumeId, {
       employerId: activeEmployer.id,
+      applicationId: primaryApp?.id,
       favorite: !(existing?.favorite ?? false),
     });
     setSavingResumeCtrl(false);
@@ -1013,10 +1138,12 @@ export function EmployerAreaView({
       });
       return;
     }
+    const primaryApp = receivedResumesData.primaryAppByResumeId.get(resumeId);
     setSavingResumeCtrl(true);
     setResumeCtrlFeedback(null);
     const res = await onSaveResumeControl(resumeId, {
       employerId: activeEmployer.id,
+      applicationId: primaryApp?.id,
       stage,
       note: resumeNoteDraft,
     });
@@ -1037,10 +1164,12 @@ export function EmployerAreaView({
       });
       return;
     }
+    const primaryApp = receivedResumesData.primaryAppByResumeId.get(activeResume.id);
     setSavingResumeCtrl(true);
     setResumeCtrlFeedback(null);
     const res = await onSaveResumeControl(activeResume.id, {
       employerId: activeEmployer.id,
+      applicationId: primaryApp?.id,
       note: resumeNoteDraft,
     });
     setSavingResumeCtrl(false);
@@ -1067,12 +1196,15 @@ export function EmployerAreaView({
       });
       return;
     }
+    const primaryApp = receivedResumesData.primaryAppByResumeId.get(activeResume.id);
     setSavingResumeCtrl(true);
     setResumeCtrlFeedback(null);
     const res = await onInviteResumeToJob({
       employerId: activeEmployer.id,
       resumeId: activeResume.id,
       jobId: inviteJobId,
+      applicationId: primaryApp?.id,
+      resumeData: activeResume,
       note: resumeNoteDraft,
     });
     setSavingResumeCtrl(false);
@@ -1312,8 +1444,11 @@ export function EmployerAreaView({
   }[] = [
     {
       id: 'curriculos',
-      label: 'Controle de Currículos',
-      count: publicResumes.length,
+      label:
+        isSiteAdmin && scopeFilter === 'all'
+          ? 'Banco de Currículos'
+          : 'Currículos Recebidos',
+      count: employerVisibleResumes.length,
       icon: FileText,
     },
     {
@@ -1448,6 +1583,17 @@ export function EmployerAreaView({
                   {resume.linkedinOrPortfolio}
                 </p>
               )}
+              {(() => {
+                const appliedForCompany =
+                  receivedResumesData.appliedJobsByResumeId.get(resume.id) ?? [];
+                if (appliedForCompany.length === 0) return null;
+                return (
+                  <p className="text-xs font-medium text-teal-800 bg-teal-50 border border-teal-200 rounded-md px-2.5 py-1 mt-1.5 inline-block print:hidden">
+                    Enviado para:{' '}
+                    {appliedForCompany.map((item) => item.jobTitle).join(' · ')}
+                  </p>
+                );
+              })()}
             </div>
           </div>
 
@@ -1805,7 +1951,7 @@ export function EmployerAreaView({
             <p className="text-xs sm:text-sm text-slate-600 break-words">
               {activeEmployer
                 ? `${activeEmployer.cnpj ? `CNPJ ${activeEmployer.cnpj} · ` : ''}${activeEmployer.sector} · ${activeEmployer.city}, SP`
-                : 'Gerencie suas vagas, triagem de candidatos no Kanban e banco completo de currículos.'}
+                : 'Gerencie suas vagas, triagem de candidatos no Kanban e currículos enviados para a empresa.'}
             </p>
           </div>
         </div>
@@ -1820,7 +1966,9 @@ export function EmployerAreaView({
                 : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-800'
             }`}
           >
-            Banco de Currículos ({publicResumes.length})
+            {isSiteAdmin && scopeFilter === 'all'
+              ? `Banco de Currículos (${employerVisibleResumes.length})`
+              : `Currículos Recebidos (${employerVisibleResumes.length})`}
           </button>
           <button
             type="button"
@@ -1940,9 +2088,13 @@ export function EmployerAreaView({
       {/* KPI Metrics Row */}
       <div className="bg-white border border-slate-200 rounded-xl p-5 grid grid-cols-2 lg:grid-cols-4 gap-6 print:hidden">
         <div>
-          <p className="text-xs text-slate-500">Currículos disponíveis no banco</p>
+          <p className="text-xs text-slate-500">
+            {isSiteAdmin && scopeFilter === 'all'
+              ? 'Currículos cadastrados no portal'
+              : 'Currículos recebidos pela empresa'}
+          </p>
           <p className="font-mono text-2xl font-semibold text-slate-900 tabular-nums mt-1">
-            {publicResumes.length}
+            {employerVisibleResumes.length}
           </p>
         </div>
         <div>
@@ -2025,14 +2177,18 @@ export function EmployerAreaView({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <h2 className="font-display text-lg font-bold text-slate-900">
-                      Controle de Currículos da Empresa
+                      {isSiteAdmin && scopeFilter === 'all'
+                        ? 'Banco Geral de Currículos (Admin)'
+                        : 'Currículos Recebidos pela Empresa'}
                     </h2>
                     <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
                       {filteredEmployerResumes.length}{' '}
                       {filteredEmployerResumes.length === 1
-                        ? 'currículo compatível'
-                        : 'currículos compatíveis'}{' '}
-                      no banco regional
+                        ? 'currículo recebido'
+                        : 'currículos recebidos'}{' '}
+                      {isSiteAdmin && scopeFilter === 'all'
+                        ? 'no portal'
+                        : 'para vagas desta empresa'}
                     </p>
                   </div>
 
@@ -2163,13 +2319,17 @@ export function EmployerAreaView({
                 <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-3">
                   <FileText className="w-8 h-8 text-slate-400 mx-auto" />
                   <p className="text-sm font-medium text-slate-800">
-                    {publicResumes.length === 0
-                      ? 'Nenhum currículo público cadastrado no portal ainda.'
+                    {employerVisibleResumes.length === 0
+                      ? isSiteAdmin && scopeFilter === 'all'
+                        ? 'Nenhum currículo cadastrado no portal ainda.'
+                        : 'Nenhum currículo enviado para sua empresa ainda.'
                       : 'Nenhum currículo encontrado com os filtros aplicados.'}
                   </p>
                   <p className="text-xs text-slate-500 max-w-md mx-auto">
-                    {publicResumes.length === 0
-                      ? 'Quando candidatos publicarem currículos com visibilidade "Público" na aba Meu Currículo, eles aparecerão aqui para seleção e triagem.'
+                    {employerVisibleResumes.length === 0
+                      ? isSiteAdmin && scopeFilter === 'all'
+                        ? 'Os currículos cadastrados pelos candidatos aparecerão aqui para consulta administrativa.'
+                        : 'Sua empresa visualiza exclusivamente os currículos de candidatos que se candidataram às suas vagas.'
                       : 'Tente limpar a busca ou ampliar a cidade/etapa selecionada.'}
                   </p>
                   {(resSearch ||
@@ -2368,11 +2528,16 @@ export function EmployerAreaView({
                                           />
                                         </div>
                                       </div>
-                                      {linkedJob && (
+                                      {linkedJob ? (
                                         <p className="text-[11px] font-medium text-indigo-700 truncate">
                                           Vaga: {linkedJob.title}
                                         </p>
-                                      )}
+                                      ) : receivedResumesData.appliedJobsByResumeId.get(r.id)?.[0] ? (
+                                        <p className="text-[11px] font-medium text-teal-700 truncate">
+                                          Candidatura:{' '}
+                                          {receivedResumesData.appliedJobsByResumeId.get(r.id)![0].jobTitle}
+                                        </p>
+                                      ) : null}
                                       {ctrl?.note && (
                                         <p className="text-[11px] text-slate-500 italic line-clamp-2">
                                           "{ctrl.note}"
@@ -3136,8 +3301,8 @@ export function EmployerAreaView({
 
                 {filteredApplications.length === 0 ? (
                   <p className="text-sm text-slate-600 py-6 text-center">
-                    Nenhuma candidatura encontrada para esta seleção. Você também pode convidar
-                    profissionais na aba Controle de Currículos.
+                    Nenhuma candidatura encontrada para esta seleção. Quando candidatos enviarem
+                    currículos para suas vagas, eles aparecerão aqui e na aba Currículos Recebidos.
                   </p>
                 ) : (
                   <div className="divide-y divide-slate-200">
@@ -3187,6 +3352,21 @@ export function EmployerAreaView({
 
                             <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-2 shrink-0">
                               <div className="flex items-center gap-2 flex-wrap">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const targetResumeKey =
+                                      app.resumeId ||
+                                      (app.ownerUid ? `cand-${app.ownerUid}` : `app-${app.id}`);
+                                    setSelectedResumeId(targetResumeKey);
+                                    setDossierModalOpen(true);
+                                    setSubTab('curriculos');
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 rounded-md transition-colors cursor-pointer"
+                                >
+                                  <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <span>Ver currículo</span>
+                                </button>
                                 {whatsappHref && (
                                   <a
                                     href={whatsappHref}

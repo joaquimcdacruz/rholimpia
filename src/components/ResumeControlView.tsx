@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, CheckCircle2, Eye, EyeOff, LogIn, Plus, Printer, Trash2, User, X } from 'lucide-react';
+import { Camera, CheckCircle2, Lock, LogIn, Plus, Printer, Trash2, User, X } from 'lucide-react';
 import { IQUEGAMI_STORES } from '../data/iquegamiStores';
 import { compressImageFile } from '../utils/imageUpload';
 import { calibratePrintSinglePage, printSinglePageElement } from '../utils/printSinglePage';
@@ -135,7 +135,7 @@ export function ResumeControlView({
   const [referralInfo, setReferralInfo] = useState('');
   const [linkedinOrPortfolio, setLinkedinOrPortfolio] = useState('');
   const [additionalNotes, setAdditionalNotes] = useState('');
-  const [visibility, setVisibility] = useState<ResumeVisibility>('Público');
+  const [visibility, setVisibility] = useState<ResumeVisibility>('Privado');
   const [reviewStatus, setReviewStatus] = useState<ResumeReviewStatus>('Disponível');
   const [isDefault, setIsDefault] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -371,7 +371,7 @@ export function ResumeControlView({
     setReferralInfo('');
     setLinkedinOrPortfolio('');
     setAdditionalNotes('');
-    setVisibility('Público');
+    setVisibility('Privado');
     setReviewStatus('Disponível');
     setIsDefault(myResumes.length === 0);
   };
@@ -559,8 +559,7 @@ export function ResumeControlView({
                         </div>
                       </div>
                       <p className="text-xs text-slate-500 mt-1">
-                        {r.city}, SP · {r.visibility} · {r.reviewStatus} ·{' '}
-                        {formatShortDate(r.updatedAt)}
+                        {r.city}, SP · {r.reviewStatus} · {formatShortDate(r.updatedAt)}
                       </p>
                       <div className="mt-2.5 space-y-1">
                         <div className="flex items-center justify-between text-[11px]">
@@ -605,7 +604,8 @@ export function ResumeControlView({
               <span className="text-slate-400 font-mono tabular-nums">Meta: 100%</span>
             </div>
             <p className="text-xs text-slate-500">
-              Currículos completos facilitam a avaliação pelas empresas cadastradas no portal.
+              Currículos completos aumentam suas chances quando você envia candidaturas para as
+              vagas do portal.
             </p>
             {completeness < 100 && (
               <ul className="pt-2 border-t border-slate-100 space-y-1 text-xs text-slate-600">
@@ -905,28 +905,16 @@ export function ResumeControlView({
                 </div>
               )}
 
-              {/* Visibility & Status Controls */}
+              {/* Privacy & Status Controls */}
               <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Visibilidade no Banco de Currículos
+                    Privacidade do currículo
                   </label>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setVisibility((prev) => (prev === 'Público' ? 'Privado' : 'Público'))
-                    }
-                    className="w-full inline-flex items-center justify-between px-3 py-2 text-xs font-semibold border border-slate-300 rounded-lg bg-white text-slate-800 cursor-pointer"
-                  >
-                    <span>
-                      {visibility === 'Público' ? 'Visível ao RH' : 'Somente candidaturas'}
-                    </span>
-                    {visibility === 'Público' ? (
-                      <Eye className="w-3.5 h-3.5 text-red-700" aria-hidden="true" />
-                    ) : (
-                      <EyeOff className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
-                    )}
-                  </button>
+                  <div className="w-full inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold border border-emerald-200 rounded-lg bg-emerald-50/70 text-emerald-900">
+                    <Lock className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
+                    <span className="truncate">Somente você e empresas aplicadas</span>
+                  </div>
                 </div>
 
                 <div>
@@ -955,6 +943,12 @@ export function ResumeControlView({
                     <span>Usar como currículo padrão (1 clique)</span>
                   </label>
                 </div>
+
+                <p className="sm:col-span-3 text-[11px] text-slate-600 leading-relaxed pt-2 border-t border-slate-200/70">
+                  Privacidade garantida: apenas você visualiza e gerencia este currículo. Outros
+                  candidatos não têm acesso, e as empresas visualizam apenas os currículos enviados
+                  diretamente para as vagas delas.
+                </p>
               </div>
 
               {/* Section Stepper / Filter */}

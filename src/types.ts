@@ -203,11 +203,48 @@ export interface ResumeRecord {
   updatedAt: string;
 }
 
+export interface ResumeSnapshot {
+  label?: string;
+  fullName?: string;
+  photoUrl?: string;
+  email?: string;
+  phone?: string;
+  secondaryPhone?: string;
+  birthDate?: string;
+  zipCode?: string;
+  address?: string;
+  city?: string;
+  neighborhood?: string;
+  desiredRole?: string;
+  desiredDepartments?: JobCategory[];
+  preferredStoreUnit?: string;
+  experienceLevel?: string;
+  salaryExpectation?: string;
+  educationLevel?: string;
+  summary?: string;
+  skills?: string[];
+  experiences?: ExperienceItem[];
+  education?: EducationItem[];
+  courses?: CourseItem[];
+  languages?: LanguageItem[];
+  availability?: string;
+  hasDriversLicense?: string;
+  hasOwnTransport?: string;
+  isPcd?: boolean;
+  pcdDetails?: string;
+  workedAtIquegamiBefore?: boolean;
+  referralInfo?: string;
+  linkedinOrPortfolio?: string;
+  additionalNotes?: string;
+  updatedAt?: string;
+}
+
 export interface EmployerResumeControl {
   id: string;
   employerId: string;
   employerOwnerUid?: string;
   resumeId: string;
+  applicationId?: string;
   stage: EmployerResumeStage;
   note: string;
   favorite: boolean;
@@ -279,6 +316,9 @@ export interface Application {
   summary: string;
   skills: string[];
   coverNote: string;
+  resumeId?: string;
+  sourceApplicationId?: string;
+  resumeSnapshot?: ResumeSnapshot;
   status: ApplicationStatus;
   recruiterNote: string;
   screeningAnswers?: ScreeningAnswer[];

@@ -309,8 +309,8 @@ export function CandidateAreaView({
               Complete seu cadastro criando seu currículo digital
             </h2>
             <p className="text-xs text-slate-600">
-              Com um currículo público no portal, as empresas cadastradas em Olímpia e região
-              podem encontrar seu perfil diretamente e convidá-lo para entrevistas.
+              Seu currículo fica protegido e visível apenas para você e para as empresas para as
+              quais você enviar candidatura com 1 clique.
             </p>
           </div>
           <button
@@ -331,8 +331,8 @@ export function CandidateAreaView({
               {resumesCount === 1 ? 'versão salva' : 'versões salvas'})
             </h2>
             <p className="text-xs text-slate-600">
-              Você pode atualizar seus dados, experiências, telefone ou visibilidade a qualquer
-              momento.
+              Apenas você tem acesso ao seu currículo; somente as empresas que receberem suas
+              candidaturas podem visualizá-lo.
             </p>
           </div>
           <button

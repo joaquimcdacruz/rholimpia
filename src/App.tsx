@@ -29,7 +29,7 @@ import {
   deleteNotificationDoc,
   deleteResumeDoc,
   ensureCandidateProfileDoc,
-  hasCandidateResumeDoc,
+  getCandidateDefaultResumeDoc,
   inviteResumeToJobDoc,
   mapApplicationDoc,
   mapCandidateDoc,
@@ -324,22 +324,22 @@ export default function App() {
         )
       );
 
-      const resumesRef = isSiteAdmin
-        ? collection(db, 'resumes')
-        : query(collection(db, 'resumes'), where('visibility', '==', 'Público'));
-
-      unsubs.push(
-        onSnapshot(
-          resumesRef,
-          (snap) => {
-            const list = snap.docs
-              .map((d) => mapResumeDoc(d.id, d.data()))
-              .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-            setResumes(list);
-          },
-          (err) => handleFirestoreError(err, OperationType.LIST, 'resumes')
-        )
-      );
+      if (isSiteAdmin) {
+        unsubs.push(
+          onSnapshot(
+            collection(db, 'resumes'),
+            (snap) => {
+              const list = snap.docs
+                .map((d) => mapResumeDoc(d.id, d.data()))
+                .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+              setResumes(list);
+            },
+            (err) => handleFirestoreError(err, OperationType.LIST, 'resumes')
+          )
+        );
+      } else {
+        setResumes([]);
+      }
 
       const appsRef = isSiteAdmin
         ? collection(db, 'applications')
@@ -928,6 +928,7 @@ export default function App() {
     summary: string;
     skills: string[];
     coverNote: string;
+    resumeId?: string;
   }): Promise<{ ok: boolean; error?: string }> => {
     if (payload.candidateName.trim().length < 2 || payload.candidateEmail.trim().length < 5) {
       return { ok: false, error: 'Informe nome completo e e-mail válidos para enviar.' };
@@ -942,10 +943,17 @@ export default function App() {
     }
 
     try {
-      const hasResume =
-        resumes.some((r) => r.candidateId === authRes.user!.uid) ||
-        (await hasCandidateResumeDoc(authRes.user.uid));
-      if (!hasResume) {
+      const selectedResume =
+        (payload.resumeId
+          ? resumes.find(
+              (r) => r.id === payload.resumeId && r.candidateId === authRes.user!.uid
+            )
+          : undefined) ??
+        resumes.find((r) => r.candidateId === authRes.user!.uid && r.isDefault) ??
+        resumes.find((r) => r.candidateId === authRes.user!.uid) ??
+        (await getCandidateDefaultResumeDoc(authRes.user.uid));
+
+      if (!selectedResume) {
         return {
           ok: false,
           error: 'Para se candidatar a uma vaga, você deve cadastrar e salvar seu currículo primeiro.',
@@ -957,7 +965,11 @@ export default function App() {
         phone: payload.candidatePhone,
         city: payload.candidateCity,
       });
-      return await createApplicationDoc(authRes.user.uid, payload);
+      return await createApplicationDoc(authRes.user.uid, {
+        ...payload,
+        resumeId: selectedResume.id,
+        resume: selectedResume,
+      });
     } catch (err) {
       const msg = err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase();
       if (msg.includes('quota exceeded') || msg.includes('resource-exhausted')) {
@@ -1242,6 +1254,7 @@ export default function App() {
     resumeId: string,
     patch: {
       employerId: string;
+      applicationId?: string;
       stage?: EmployerResumeStage;
       note?: string;
       favorite?: boolean;
@@ -1251,19 +1264,36 @@ export default function App() {
     if (!firebaseUser || !canAccessRh) {
       return { ok: false, error: 'Acesso restrito a empresas cadastradas.' };
     }
+    const matchingApp =
+      (patch.applicationId
+        ? applications.find(
+            (a) =>
+              a.id === patch.applicationId &&
+              (portalRole.isSiteAdmin || a.jobOwnerUid === firebaseUser.uid)
+          )
+        : undefined) ??
+      applications.find(
+        (a) =>
+          (portalRole.isSiteAdmin || a.jobOwnerUid === firebaseUser.uid) &&
+          (a.resumeId === resumeId || a.ownerUid === resumeId || a.id === resumeId)
+      );
+
     if (!portalRole.isSiteAdmin) {
       const targetEmp = employers.find((e) => e.id === patch.employerId);
       if (targetEmp && targetEmp.createdByUid !== firebaseUser.uid) {
         return { ok: false, error: 'Acesso negado a esta empresa.' };
       }
-      const targetResume = resumes.find((r) => r.id === resumeId);
-      if (!targetResume || targetResume.visibility !== 'Público') {
-        return { ok: false, error: 'Apenas currículos públicos podem ser avaliados por empresas.' };
+      if (!matchingApp) {
+        return {
+          ok: false,
+          error: 'Apenas currículos enviados para vagas da sua empresa podem ser avaliados.',
+        };
       }
     }
     try {
       await saveEmployerResumeControlDoc(firebaseUser.uid, resumeId, {
         ...patch,
+        applicationId: matchingApp?.id || patch.applicationId,
         employerOwnerUid: firebaseUser.uid,
         companyName: activeEmployer?.companyName,
       });
@@ -1277,12 +1307,14 @@ export default function App() {
     employerId: string;
     resumeId: string;
     jobId: string;
+    applicationId?: string;
+    resumeData?: ResumeRecord;
     note?: string;
   }): Promise<{ ok: boolean; alreadyApplied?: boolean; error?: string }> => {
     if (!firebaseUser || !canAccessRh) {
       return { ok: false, error: 'Acesso restrito a empresas cadastradas.' };
     }
-    const resume = resumes.find((r) => r.id === payload.resumeId);
+    const resume = payload.resumeData ?? resumes.find((r) => r.id === payload.resumeId);
     const job = allJobs.find((j) => j.id === payload.jobId);
     if (!resume || !job) {
       return { ok: false, error: 'Currículo ou vaga não encontrados.' };
@@ -1290,13 +1322,30 @@ export default function App() {
     if (!canCompanyManageJob(job)) {
       return { ok: false, error: 'Selecione uma vaga pertencente à sua empresa.' };
     }
-    if (!portalRole.isSiteAdmin && resume.visibility !== 'Público') {
-      return { ok: false, error: 'Apenas currículos públicos podem ser convidados por empresas.' };
+    const matchingApp =
+      (payload.applicationId
+        ? applications.find(
+            (a) =>
+              a.id === payload.applicationId &&
+              (portalRole.isSiteAdmin || a.jobOwnerUid === firebaseUser.uid)
+          )
+        : undefined) ??
+      applications.find(
+        (a) =>
+          (portalRole.isSiteAdmin || a.jobOwnerUid === firebaseUser.uid) &&
+          (a.resumeId === payload.resumeId || a.ownerUid === resume.candidateId)
+      );
+    if (!portalRole.isSiteAdmin && !matchingApp) {
+      return {
+        ok: false,
+        error: 'Apenas currículos enviados para vagas da sua empresa podem ser vinculados.',
+      };
     }
     try {
       const res = await inviteResumeToJobDoc(firebaseUser.uid, {
         employerId: payload.employerId,
         employerOwnerUid: firebaseUser.uid,
+        applicationId: matchingApp?.id || payload.applicationId,
         resume,
         job,
         note: payload.note,
@@ -1615,6 +1664,7 @@ export default function App() {
                     summary: defResume.summary || candidate.summary,
                     skills: defResume.skills || candidate.skills,
                     coverNote: '',
+                    resumeId: defResume.id,
                   });
                 }}
                 onExploreJobs={() => handleNavigate('vagas')}

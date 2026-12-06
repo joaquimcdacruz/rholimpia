@@ -37,6 +37,7 @@ import type {
   NotificationRecord,
   PublicCompany,
   ResumeRecord,
+  ResumeSnapshot,
   ScreeningAnswer,
   WorkModality,
 } from '../types';
@@ -277,6 +278,10 @@ export function mapApplicationDoc(id: string, data: DocumentData): Application {
     summary: String(data.summary ?? ''),
     skills: Array.isArray(data.skills) ? data.skills.map(String) : [],
     coverNote: String(data.coverNote ?? ''),
+    resumeId: typeof data.resumeId === 'string' ? data.resumeId : undefined,
+    sourceApplicationId:
+      typeof data.sourceApplicationId === 'string' ? data.sourceApplicationId : undefined,
+    resumeSnapshot: sanitizeResumeSnapshot(data.resumeSnapshot),
     status: (data.status as ApplicationStatus) || 'Recebido',
     recruiterNote: String(data.recruiterNote ?? ''),
     screeningAnswers: Array.isArray(data.screeningAnswers)
@@ -345,6 +350,7 @@ export function mapEmployerResumeControlDoc(id: string, data: DocumentData): Emp
     employerId: String(data.employerId ?? ''),
     employerOwnerUid: typeof data.employerOwnerUid === 'string' ? data.employerOwnerUid : undefined,
     resumeId: String(data.resumeId ?? ''),
+    applicationId: typeof data.applicationId === 'string' ? data.applicationId : undefined,
     stage: (data.stage as EmployerResumeStage) || 'Novo',
     note: String(data.note ?? ''),
     favorite: Boolean(data.favorite),
@@ -757,6 +763,93 @@ function sanitizeLanguagesList(arr: unknown) {
     });
 }
 
+function sanitizeResumeSnapshot(raw: unknown): ResumeSnapshot | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const x = raw as Record<string, unknown>;
+  const photoUrl = typeof x.photoUrl === 'string' && x.photoUrl ? x.photoUrl.slice(0, 260000) : undefined;
+  return {
+    label: clip(x.label, 140) || undefined,
+    fullName: clip(x.fullName, 120) || undefined,
+    ...(photoUrl ? { photoUrl } : {}),
+    email: clip(x.email, 160) || undefined,
+    phone: clip(x.phone, 30) || undefined,
+    secondaryPhone: clip(x.secondaryPhone, 30) || undefined,
+    birthDate: clip(x.birthDate, 20) || undefined,
+    zipCode: clip(x.zipCode, 20) || undefined,
+    address: clip(x.address, 200) || undefined,
+    city: clip(x.city, 80) || undefined,
+    neighborhood: clip(x.neighborhood, 80) || undefined,
+    desiredRole: clip(x.desiredRole, 120) || undefined,
+    desiredDepartments: Array.isArray(x.desiredDepartments)
+      ? (clipList(x.desiredDepartments, 12, 60) as JobCategory[])
+      : undefined,
+    preferredStoreUnit: clip(x.preferredStoreUnit, 120) || undefined,
+    experienceLevel: clip(x.experienceLevel, 40) || undefined,
+    salaryExpectation: clip(x.salaryExpectation, 60) || undefined,
+    educationLevel: clip(x.educationLevel, 60) || undefined,
+    summary: clip(x.summary, 2500) || undefined,
+    skills: Array.isArray(x.skills) ? clipList(x.skills, 30, 60) : undefined,
+    experiences: Array.isArray(x.experiences) ? sanitizeExperienceList(x.experiences) : undefined,
+    education: Array.isArray(x.education) ? sanitizeEducationList(x.education) : undefined,
+    courses: Array.isArray(x.courses) ? sanitizeCoursesList(x.courses) : undefined,
+    languages: Array.isArray(x.languages) ? sanitizeLanguagesList(x.languages) : undefined,
+    availability: clip(x.availability, 60) || undefined,
+    hasDriversLicense: clip(x.hasDriversLicense, 40) || undefined,
+    hasOwnTransport: clip(x.hasOwnTransport, 60) || undefined,
+    isPcd: typeof x.isPcd === 'boolean' ? x.isPcd : undefined,
+    pcdDetails: clip(x.pcdDetails, 200) || undefined,
+    workedAtIquegamiBefore:
+      typeof x.workedAtIquegamiBefore === 'boolean' ? x.workedAtIquegamiBefore : undefined,
+    referralInfo: clip(x.referralInfo, 160) || undefined,
+    linkedinOrPortfolio: clip(x.linkedinOrPortfolio, 250) || undefined,
+    additionalNotes: clip(x.additionalNotes, 1000) || undefined,
+    updatedAt: clip(x.updatedAt, 40) || undefined,
+  };
+}
+
+function buildResumeSnapshotFromRecord(resume: ResumeRecord): Record<string, unknown> {
+  const snapshot: Record<string, unknown> = {
+    label: clip(resume.label, 140),
+    fullName: clip(resume.fullName, 120),
+    email: clip(resume.email, 160),
+    phone: clip(resume.phone, 30),
+    city: clip(resume.city || 'Olímpia', 80),
+    neighborhood: clip(resume.neighborhood, 80),
+    desiredRole: clip(resume.desiredRole, 120),
+    experienceLevel: clip(resume.experienceLevel || 'Pleno', 40),
+    summary: clip(resume.summary, 2500),
+    skills: clipList(resume.skills, 30, 60),
+    experiences: sanitizeExperienceList(resume.experiences),
+    education: sanitizeEducationList(resume.education),
+    availability: clip(resume.availability || 'Imediata', 60),
+    hasDriversLicense: clip(resume.hasDriversLicense || 'Não possui', 40),
+    updatedAt: clip(resume.updatedAt || new Date().toISOString(), 40),
+  };
+  if (resume.photoUrl) snapshot.photoUrl = resume.photoUrl.slice(0, 260000);
+  if (resume.secondaryPhone) snapshot.secondaryPhone = clip(resume.secondaryPhone, 30);
+  if (resume.birthDate) snapshot.birthDate = clip(resume.birthDate, 20);
+  if (resume.zipCode) snapshot.zipCode = clip(resume.zipCode, 20);
+  if (resume.address) snapshot.address = clip(resume.address, 200);
+  if (resume.desiredDepartments?.length) {
+    snapshot.desiredDepartments = clipList(resume.desiredDepartments, 12, 60);
+  }
+  if (resume.preferredStoreUnit) snapshot.preferredStoreUnit = clip(resume.preferredStoreUnit, 120);
+  if (resume.salaryExpectation) snapshot.salaryExpectation = clip(resume.salaryExpectation, 60);
+  if (resume.educationLevel) snapshot.educationLevel = clip(resume.educationLevel, 60);
+  if (resume.courses?.length) snapshot.courses = sanitizeCoursesList(resume.courses);
+  if (resume.languages?.length) snapshot.languages = sanitizeLanguagesList(resume.languages);
+  if (resume.hasOwnTransport) snapshot.hasOwnTransport = clip(resume.hasOwnTransport, 60);
+  if (typeof resume.isPcd === 'boolean') snapshot.isPcd = resume.isPcd;
+  if (resume.isPcd && resume.pcdDetails) snapshot.pcdDetails = clip(resume.pcdDetails, 200);
+  if (typeof resume.workedAtIquegamiBefore === 'boolean') {
+    snapshot.workedAtIquegamiBefore = resume.workedAtIquegamiBefore;
+  }
+  if (resume.referralInfo) snapshot.referralInfo = clip(resume.referralInfo, 160);
+  if (resume.linkedinOrPortfolio) snapshot.linkedinOrPortfolio = clip(resume.linkedinOrPortfolio, 250);
+  if (resume.additionalNotes) snapshot.additionalNotes = clip(resume.additionalNotes, 1000);
+  return snapshot;
+}
+
 function buildSanitizedResumeFields(
   payload: Partial<Omit<ResumeRecord, 'id' | 'candidateId' | 'updatedAt'>>
 ): Record<string, unknown> {
@@ -903,15 +996,21 @@ export async function deleteResumeDoc(id: string): Promise<void> {
   }
 }
 
-export async function hasCandidateResumeDoc(ownerUid: string): Promise<boolean> {
+export async function getCandidateDefaultResumeDoc(ownerUid: string): Promise<ResumeRecord | null> {
   try {
     const snap = await getDocs(
-      query(collection(db, 'resumes'), where('ownerUid', '==', ownerUid), limit(1))
+      query(collection(db, 'resumes'), where('ownerUid', '==', ownerUid), limit(10))
     );
-    return !snap.empty;
+    if (snap.empty) return null;
+    const list = snap.docs.map((d) => mapResumeDoc(d.id, d.data()));
+    return list.find((r) => r.isDefault) ?? list[0] ?? null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+export async function hasCandidateResumeDoc(ownerUid: string): Promise<boolean> {
+  return Boolean(await getCandidateDefaultResumeDoc(ownerUid));
 }
 
 export async function createApplicationDoc(
@@ -926,6 +1025,8 @@ export async function createApplicationDoc(
     summary: string;
     skills: string[];
     coverNote: string;
+    resumeId?: string;
+    resume?: ResumeRecord;
     screeningAnswers?: ScreeningAnswer[];
   }
 ): Promise<{ ok: boolean; error?: string }> {
@@ -971,6 +1072,10 @@ export async function createApplicationDoc(
     const rawJobTitle = clip(jobData.title, 140);
     const rawCompanyName = clip(jobData.company, 120);
     const cleanAnswers = sanitizeScreeningAnswersList(payload.screeningAnswers);
+    const resolvedResumeId = payload.resume?.id || payload.resumeId;
+    const resumeSnapshot = payload.resume
+      ? buildResumeSnapshotFromRecord(payload.resume)
+      : undefined;
 
     await setDoc(doc(db, 'applications', appId), {
       ownerUid,
@@ -986,6 +1091,8 @@ export async function createApplicationDoc(
       summary: clip(payload.summary, 2500),
       skills: clipList(payload.skills, 30, 60),
       coverNote: clip(payload.coverNote, 1000),
+      ...(resolvedResumeId ? { resumeId: safeId(resolvedResumeId) } : {}),
+      ...(resumeSnapshot ? { resumeSnapshot } : {}),
       ...(cleanAnswers.length > 0 ? { screeningAnswers: cleanAnswers } : {}),
       status: 'Recebido',
       recruiterNote: '',
@@ -1415,6 +1522,7 @@ export async function saveEmployerResumeControlDoc(
   patch: {
     employerId: string;
     employerOwnerUid?: string;
+    applicationId?: string;
     companyName?: string;
     stage?: EmployerResumeStage;
     note?: string;
@@ -1427,16 +1535,13 @@ export async function saveEmployerResumeControlDoc(
   try {
     const ref = doc(db, 'employerResumeControls', controlId);
     const snap = await getDoc(ref);
-    const previousStage = snap.exists() ? (snap.data().stage as EmployerResumeStage) : 'Novo';
 
     let employerOwnerUid = patch.employerOwnerUid ? safeId(patch.employerOwnerUid) : '';
-    let companyName = patch.companyName ?? '';
-    if (!employerOwnerUid || !companyName) {
+    if (!employerOwnerUid) {
       try {
         const empSnap = await getDoc(doc(db, 'employers', safeId(patch.employerId)));
         if (empSnap.exists()) {
-          if (!employerOwnerUid) employerOwnerUid = safeId(String(empSnap.data().createdByUid ?? adminUid));
-          if (!companyName) companyName = String(empSnap.data().companyName ?? '');
+          employerOwnerUid = safeId(String(empSnap.data().createdByUid ?? adminUid));
         }
       } catch {
         // fallback to adminUid
@@ -1459,6 +1564,7 @@ export async function saveEmployerResumeControlDoc(
         employerId: safeId(patch.employerId),
         employerOwnerUid,
         resumeId: safeId(resumeId),
+        ...(patch.applicationId ? { applicationId: safeId(patch.applicationId) } : {}),
         stage: patch.stage ?? 'Novo',
         note: clip(patch.note, 1500),
         favorite: Boolean(patch.favorite),
@@ -1468,30 +1574,6 @@ export async function saveEmployerResumeControlDoc(
       };
       if (patch.linkedJobId) createPayload.linkedJobId = safeId(patch.linkedJobId);
       await setDoc(ref, createPayload);
-    }
-
-    if (patch.stage !== undefined && patch.stage !== previousStage) {
-      try {
-        const resSnap = await getDoc(doc(db, 'resumes', resumeId));
-        if (resSnap.exists()) {
-          const rData = resSnap.data();
-          const candidateUid = String(rData.candidateId ?? rData.ownerUid ?? '');
-          let allowWhatsapp = true;
-          if (candidateUid) {
-            try {
-              const candSnap = await getDoc(doc(db, 'candidates', candidateUid));
-              if (candSnap.exists()) {
-                allowWhatsapp = candSnap.data().notifyWhatsapp !== false;
-              }
-            } catch {
-              // ignore
-            }
-          }
-
-        }
-      } catch {
-        // ignore notification errors on triage update
-      }
     }
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
@@ -1503,6 +1585,7 @@ export async function inviteResumeToJobDoc(
   payload: {
     employerId: string;
     employerOwnerUid?: string;
+    applicationId?: string;
     resume: ResumeRecord;
     job: Job;
     note?: string;
@@ -1533,6 +1616,7 @@ export async function inviteResumeToJobDoc(
         employerId: safeId(payload.employerId),
         employerOwnerUid,
         resumeId: safeId(payload.resume.id),
+        ...(payload.applicationId ? { applicationId: safeId(payload.applicationId) } : {}),
         stage: 'Pré-selecionado',
         note: clip(payload.note, 1500),
         favorite: true,
@@ -1549,6 +1633,7 @@ export async function inviteResumeToJobDoc(
     if (appSnap.exists()) {
       alreadyApplied = true;
     } else {
+      const resumeSnapshot = buildResumeSnapshotFromRecord(payload.resume);
       await setDoc(appRef, {
         ownerUid: safeId(payload.resume.candidateId),
         jobId: safeId(payload.job.id),
@@ -1562,25 +1647,16 @@ export async function inviteResumeToJobDoc(
         desiredRole: clip(payload.resume.desiredRole || payload.resume.label, 120),
         summary: clip(payload.resume.summary, 2500),
         skills: clipList(payload.resume.skills, 30, 60),
-        coverNote: 'Selecionado pela empresa via Controle de Currículos.',
+        coverNote: 'Vinculado pela empresa a partir dos currículos recebidos.',
+        resumeId: safeId(payload.resume.id),
+        resumeSnapshot,
+        ...(payload.applicationId ? { sourceApplicationId: safeId(payload.applicationId) } : {}),
         status: 'Em análise',
-        recruiterNote: clip(payload.note?.trim() || 'Pré-selecionado no Banco de Currículos.', 1000),
+        recruiterNote: clip(payload.note?.trim() || 'Pré-selecionado pela empresa.', 1000),
         appliedAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
     }
-
-    let allowWhatsapp = true;
-    try {
-      const candSnap = await getDoc(doc(db, 'candidates', payload.resume.candidateId));
-      if (candSnap.exists()) {
-        allowWhatsapp = candSnap.data().notifyWhatsapp !== false;
-      }
-    } catch {
-      // ignore
-    }
-
-
 
     return { alreadyApplied };
   } catch (error) {

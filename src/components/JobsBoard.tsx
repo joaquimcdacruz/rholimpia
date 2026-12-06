@@ -60,6 +60,7 @@ interface JobsBoardProps {
     summary: string;
     skills: string[];
     coverNote: string;
+    resumeId?: string;
   }) => Promise<{ ok: boolean; error?: string }>;
   onGoToResume: () => void;
   onGoToResumes: (pendingJobId?: string) => void;
@@ -275,6 +276,7 @@ export function JobsBoard({
       summary: chosenResume?.summary || candidate.summary || '',
       skills: chosenResume?.skills || candidate.skills || [],
       coverNote,
+      resumeId: chosenResume?.id,
     });
     setSubmitting(false);
 
@@ -523,7 +525,8 @@ export function JobsBoard({
                       >
                         {candidateResumes.map((r) => (
                           <option key={r.id} value={r.id}>
-                            {r.label} ({r.visibility})
+                            {r.label}
+                            {r.isDefault ? ' (Padrão)' : ''}
                           </option>
                         ))}
                       </select>
