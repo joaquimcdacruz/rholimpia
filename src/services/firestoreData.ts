@@ -257,6 +257,142 @@ export async function migrateConfidencialJobsToRhOlimpia(
   }
 }
 
+export async function seedDefaultJobsIfEmpty() {
+  try {
+    const snap = await getDocs(collection(db, 'jobs'));
+    if (snap.empty) {
+      const defaultJobs = [
+        {
+          id: 'job_iquegami_1',
+          title: 'Operador(a) de Caixa',
+          company: 'Supermercados Iquegami',
+          companySector: 'Supermercados & Varejo',
+          city: 'Olímpia',
+          neighborhood: 'Centro',
+          contractType: 'CLT',
+          salaryDisplay: 'R$ 1.650,00 a R$ 1.850,00',
+          workplace: 'Presencial',
+          category: 'Frente de Caixa',
+          description: 'Atendimento ao cliente, registro de mercadorias no caixa, recebimento de pagamentos e abertura/fechamento de caixa.',
+          requirements: ['Ensino Médio completo', 'Disponibilidade de horário (inclusive finais de semana)', 'Simpatia e agilidade'],
+          benefits: ['Vale-alimentação', 'Plano de saúde', 'Convênio farmácia', 'Participação nos lucros'],
+          status: 'Ativa',
+          featured: true,
+          employerId: 'emp_iquegami',
+          companyLogoUrl: '/assets/aistudio/sector_commerce_retail_1796153001936.jpg',
+        },
+        {
+          id: 'job_iquegami_2',
+          title: 'Repositor(a) de Mercadorias',
+          company: 'Supermercados Iquegami',
+          companySector: 'Supermercados & Varejo',
+          city: 'Olímpia',
+          neighborhood: 'Jardim Tropical',
+          contractType: 'CLT',
+          salaryDisplay: 'R$ 1.580,00',
+          workplace: 'Presencial',
+          category: 'Reposição & Mercearia',
+          description: 'Organização, reposição e precificação de produtos nas prateleiras e gôndolas, verificação de validade.',
+          requirements: ['Ensino Fundamental completo', 'Proatividade e organização', 'Boa disposição física'],
+          benefits: ['Vale-alimentação', 'Plano de saúde', 'Seguro de vida'],
+          status: 'Ativa',
+          featured: true,
+          employerId: 'emp_iquegami',
+          companyLogoUrl: '/assets/aistudio/sector_commerce_retail_1796153001936.jpg',
+        },
+        {
+          id: 'job_iquegami_3',
+          title: 'Açougueiro(a)',
+          company: 'Supermercados Iquegami',
+          companySector: 'Supermercados & Varejo',
+          city: 'Olímpia',
+          neighborhood: 'Centro',
+          contractType: 'CLT',
+          salaryDisplay: 'R$ 2.200,00 a R$ 2.600,00',
+          workplace: 'Presencial',
+          category: 'Açougue & Peixaria',
+          description: 'Corte, desossa, preparação e atendimento no balcão de carnes, aves e peixes.',
+          requirements: ['Experiência anterior na função', 'Conhecimento de cortes de carnes', 'Higiene e segurança alimentar'],
+          benefits: ['Vale-alimentação', 'Plano de saúde', 'Premiação por metas'],
+          status: 'Ativa',
+          featured: true,
+          employerId: 'emp_iquegami',
+          companyLogoUrl: '/assets/aistudio/sector_commerce_retail_1796153001936.jpg',
+        },
+        {
+          id: 'job_iquegami_4',
+          title: 'Atendente de Padaria',
+          company: 'Supermercados Iquegami',
+          companySector: 'Supermercados & Varejo',
+          city: 'Olímpia',
+          neighborhood: 'Centro',
+          contractType: 'CLT',
+          salaryDisplay: 'R$ 1.620,00',
+          workplace: 'Presencial',
+          category: 'Padaria & Confeitaria',
+          description: 'Atendimento no balcão de pães e frios, fatiamento, operação de forno e atendimento a clientes.',
+          requirements: ['Ensino Médio', 'Gosto pelo atendimento ao público', 'Disponibilidade de horário'],
+          benefits: ['Vale-alimentação', 'Plano de saúde', 'Desconto em compras'],
+          status: 'Ativa',
+          featured: false,
+          employerId: 'emp_iquegami',
+          companyLogoUrl: '/assets/aistudio/sector_commerce_retail_1796153001936.jpg',
+        },
+        {
+          id: 'job_rh_olimpia_1',
+          title: 'Assistente Administrativo de RH',
+          company: 'RH Olímpia',
+          companySector: 'Comércio e Serviços',
+          city: 'Olímpia',
+          neighborhood: 'Centro',
+          contractType: 'CLT',
+          salaryDisplay: 'R$ 2.000,00 a R$ 2.300,00',
+          workplace: 'Híbrido',
+          category: 'Administrativo & RH',
+          description: 'Triagem de currículos, agendamento de entrevistas, atendimento a candidatos e suporte em rotinas de departamento pessoal.',
+          requirements: ['Ensino Superior cursando ou completo em Administração, Psicologia ou áreas afins', 'Boa comunicação', 'Domínio de Pacote Office'],
+          benefits: ['Vale-refeição', 'Plano de saúde', 'Home office parcial'],
+          status: 'Ativa',
+          featured: true,
+          employerId: 'rh-olimpia-oficial',
+          companyLogoUrl: '/assets/aistudio/Logo_RH_Portal_Ol_mpia_em_Azul_e_Teal_a2d57807.png',
+        },
+        {
+          id: 'job_naturalis_1',
+          title: 'Consultor(a) de Vendas - Produtos Naturais',
+          company: 'Naturalis',
+          companySector: 'Comércio e Serviços',
+          city: 'Olímpia',
+          neighborhood: 'Centro',
+          contractType: 'CLT',
+          salaryDisplay: 'R$ 1.700,00 + Comissões',
+          workplace: 'Presencial',
+          category: 'Comércio & Varejo',
+          description: 'Atendimento consultivo aos clientes, apresentação de produtos naturais, suplementos e alimentação saudável.',
+          requirements: ['Ensino Médio completo', 'Interesse por saúde e bem-estar', 'Experiência em vendas'],
+          benefits: ['Comissões atrativas', 'Vale-transporte', 'Desconto em produtos da loja'],
+          status: 'Ativa',
+          featured: true,
+          employerId: 'emp_naturalis',
+          companyLogoUrl: '/assets/aistudio/sector_agro_industry_1796153002602.jpg',
+        }
+      ];
+
+      const batch = writeBatch(db);
+      for (const job of defaultJobs) {
+        const ref = doc(db, 'jobs', job.id);
+        batch.set(ref, {
+          ...job,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await batch.commit();
+    }
+  } catch {}
+}
+
+
 export async function createEmployerDoc(employerId: string, data: any) {
   const ref = doc(db, 'employers', employerId);
   const pubRef = doc(db, 'publicCompanies', employerId);

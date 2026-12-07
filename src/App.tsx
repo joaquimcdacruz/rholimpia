@@ -50,6 +50,7 @@ import {
   deleteEmployerDoc,
   deleteAllEmployersDoc,
   migrateConfidencialJobsToRhOlimpia,
+  seedDefaultJobsIfEmpty,
   toggleSavedJobDoc,
   updateApplicationDoc,
   updateCandidateProfileDoc,
@@ -231,6 +232,11 @@ export default function App() {
       window.removeEventListener('hashchange', onLocationChange);
       window.removeEventListener('popstate', onLocationChange);
     };
+  }, []);
+
+  // Seed default jobs if empty
+  useEffect(() => {
+    void seedDefaultJobsIfEmpty();
   }, []);
 
   // Auth state listener
