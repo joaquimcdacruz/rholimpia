@@ -1027,7 +1027,25 @@ export async function updateResumeDoc(
       }
     }
   } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, `resumes/${resumeId}`);
+    let diag = '';
+    try {
+      const [candCheck, empCheck, resCheck] = await Promise.all([
+        getDoc(doc(db, 'candidates', userId)).then((s) => s.exists()).catch(() => 'err'),
+        getDoc(doc(db, 'employerUsers', userId)).then((s) => s.exists()).catch(() => 'err'),
+        getDoc(ref).then((s) => (s.exists() ? s.data() : null)).catch(() => null),
+      ]);
+      const keysCount = Object.keys(cleanPatch).length;
+      const photoLen = typeof cleanPatch.photoUrl === 'string' ? cleanPatch.photoUrl.length : 0;
+      diag = ` | email=${auth.currentUser?.email || 'none'}, verified=${String(
+        auth.currentUser?.emailVerified
+      )}, cand=${String(candCheck)}, emp=${String(empCheck)}, owner=${String(
+        resCheck?.ownerUid || 'none'
+      )}, uid=${userId}, keys=${keysCount}, photoLen=${photoLen}`;
+    } catch {
+      // ignore diagnostic errors
+    }
+    const baseMsg = err instanceof Error ? err.message : String(err);
+    handleFirestoreError(new Error(`${baseMsg}${diag}`), OperationType.UPDATE, `resumes/${resumeId}`);
   }
 }
 
