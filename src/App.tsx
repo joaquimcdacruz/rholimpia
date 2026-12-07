@@ -1174,9 +1174,12 @@ export default function App() {
       let detail = '';
       try {
         const parsed = err instanceof Error ? JSON.parse(err.message) : null;
-        if (parsed?.error) detail = ` (${String(parsed.error)})`;
+        if (parsed?.error) {
+          const whereInfo = parsed?.path ? ` [${parsed.operationType || 'write'}: ${parsed.path}]` : '';
+          detail = ` (${String(parsed.error)}${whereInfo})`;
+        }
       } catch {
-        // ignore JSON parse error
+        if (err instanceof Error && err.message) detail = ` (${err.message})`;
       }
       return { ok: false, error: `Não foi possível salvar seu currículo na nuvem.${detail}` };
     }
@@ -1210,9 +1213,12 @@ export default function App() {
       let detail = '';
       try {
         const parsed = err instanceof Error ? JSON.parse(err.message) : null;
-        if (parsed?.error) detail = ` (${String(parsed.error)})`;
+        if (parsed?.error) {
+          const whereInfo = parsed?.path ? ` [${parsed.operationType || 'write'}: ${parsed.path}]` : '';
+          detail = ` (${String(parsed.error)}${whereInfo})`;
+        }
       } catch {
-        // ignore JSON parse error
+        if (err instanceof Error && err.message) detail = ` (${err.message})`;
       }
       return { ok: false, error: `Erro ao atualizar currículo na nuvem.${detail}` };
     }

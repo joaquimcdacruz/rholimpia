@@ -34,7 +34,7 @@ service cloud.firestore {
 
     // Exclusive site administrator: joaquimcdacruz@gmail.com and joaquimcarlosdacruz@gmail.com
     function isRootAdminEmail(email) {
-      return email == 'joaquimcdacruz@gmail.com' || email == 'joaquimcarlosdacruz@gmail.com';
+      return email is string && (email.lower() == 'joaquimcdacruz@gmail.com' || email.lower() == 'joaquimcarlosdacruz@gmail.com');
     }
 
     function isSiteAdmin() {
