@@ -37,13 +37,28 @@ service cloud.firestore {
       return email is string && (email.lower() == 'joaquimcdacruz@gmail.com' || email.lower() == 'joaquimcarlosdacruz@gmail.com');
     }
 
+    function isExplicitCandidateEmail(email) {
+      return email is string && email.lower() in [
+        'andreiagalleni10@gmail.com',
+        'fdemoraes1972@gmail.com',
+        'phernandynhasilva2@gmail.com',
+        'franpereira3222@gmail.com',
+        'pedefrutanopote@gmail.com',
+        'kc345558@gmail.com',
+        'maiconpanossi239@gmail.com',
+        'sirlenebatistacarvalho@gmail.com'
+      ];
+    }
+
     function isSiteAdmin() {
       return isVerifiedUser() && isRootAdminEmail(request.auth.token.email);
     }
 
     // Independent registered company account (strictly isolated to its own documents)
     function isEmployerAccount() {
-      return isVerifiedUser() && exists(/databases/$(database)/documents/employerUsers/$(request.auth.uid));
+      return isVerifiedUser()
+        && !isExplicitCandidateEmail(request.auth.token.email)
+        && exists(/databases/$(database)/documents/employerUsers/$(request.auth.uid));
     }
 
     // Registered candidate account (cannot create companies or publish jobs)
