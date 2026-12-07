@@ -27,6 +27,7 @@ import {
   getChannelStatusMeta,
   getJobStatusMeta,
 } from '../utils/formatters';
+import { RecommendationsBanner } from './RecommendationsBanner';
 import { ShareJobButton } from './ShareJobButton';
 
 interface CandidateAreaViewProps {
@@ -939,6 +940,11 @@ export function CandidateAreaView({
             </button>
           </form>
         ))}
+
+      {/* Recomendação para os usuários */}
+      <div className="pt-2">
+        <RecommendationsBanner compact />
+      </div>
     </section>
   );
 }

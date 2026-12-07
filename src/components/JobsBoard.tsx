@@ -25,6 +25,7 @@ import {
   getJobStatusMeta,
 } from '../utils/formatters';
 import { syncUrlDeepLink } from '../utils/urlDeepLink';
+import { RecommendationsBanner } from './RecommendationsBanner';
 import { ShareJobButton } from './ShareJobButton';
 
 interface JobsBoardProps {
@@ -1287,6 +1288,11 @@ export function JobsBoard({
           </div>
         </div>
       )}
+
+      {/* Recomendação para os usuários */}
+      <div className="mt-10">
+        <RecommendationsBanner compact />
+      </div>
     </section>
   );
 }

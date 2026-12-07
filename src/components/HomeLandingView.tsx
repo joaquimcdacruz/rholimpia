@@ -15,6 +15,7 @@ import {
 import { PORTAL_BRAND } from '../data/iquegamiStores';
 import { CompanyRegistrationModal } from './CompanyRegistrationModal';
 import { PartnerCompaniesSection } from './PartnerCompaniesSection';
+import { RecommendationsBanner } from './RecommendationsBanner';
 import type { CompanySummary, EmployerAccount, PublicCompany } from '../types';
 
 interface HomeLandingViewProps {
@@ -216,6 +217,11 @@ export function HomeLandingView({
             </p>
           </div>
         </div>
+      </section>
+
+      {/* Recomendações para usuários */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <RecommendationsBanner />
       </section>
 
       {/* Employer Registration / Login Section */}
