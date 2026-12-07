@@ -6,16 +6,13 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
-  addDoc,
   query,
   where,
-  orderBy,
   serverTimestamp,
   writeBatch,
-  Timestamp,
   increment,
 } from 'firebase/firestore';
-import { db } from '../firebase';
+import { auth, db, handleFirestoreError, OperationType } from '../firebase';
 import type { User } from 'firebase/auth';
 
 export type PortalUserRole = {
@@ -49,18 +46,188 @@ export const EXPLICIT_COMPANY_EMAILS = new Set([
   'naturalisofc@gmail.com',
 ]);
 
+function isRootAdminEmail(email?: string | null): boolean {
+  const normalized = (email || '').toLowerCase().trim();
+  return (
+    normalized === 'joaquimcdacruz@gmail.com' ||
+    normalized === 'joaquimcarlosdacruz@gmail.com'
+  );
+}
+
+function stripUndefinedDeep<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value
+      .filter((item) => item !== undefined)
+      .map((item) => stripUndefinedDeep(item)) as unknown as T;
+  }
+  if (value && typeof value === 'object' && value.constructor === Object) {
+    const clean: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) {
+      if (v !== undefined) {
+        clean[k] = stripUndefinedDeep(v);
+      }
+    }
+    return clean as T;
+  }
+  return value;
+}
+
+function clampString(val: unknown, maxLen: number, fallback = ''): string {
+  const s = typeof val === 'string' ? val : val == null ? fallback : String(val);
+  return s.slice(0, maxLen);
+}
+
+function clampStringArray(val: unknown, maxItems: number, maxItemLen = 120): string[] {
+  if (!Array.isArray(val)) return [];
+  return val
+    .map((item) => clampString(item, maxItemLen).trim())
+    .filter(Boolean)
+    .slice(0, maxItems);
+}
+
+function clampMapArray(val: unknown, maxItems: number): Record<string, unknown>[] {
+  if (!Array.isArray(val)) return [];
+  return val
+    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object')
+    .slice(0, maxItems)
+    .map((item) => stripUndefinedDeep(item));
+}
+
+function buildValidResumeFields(
+  raw: Record<string, any>,
+  mode: 'create' | 'update',
+  userId?: string
+): Record<string, any> {
+  const visibility = raw.visibility === 'Privado' ? 'Privado' : 'Público';
+  const reviewStatus =
+    raw.reviewStatus === 'Em processo' || raw.reviewStatus === 'Contratado'
+      ? raw.reviewStatus
+      : 'Disponível';
+
+  if (mode === 'create') {
+    const fullName = clampString(raw.fullName, 120).trim();
+    const resolvedName = fullName.length >= 2 ? fullName : 'Candidato';
+    const rawLabel = clampString(raw.label, 140).trim();
+    const label = rawLabel.length >= 2 ? rawLabel : `Currículo — ${resolvedName}`.slice(0, 140);
+    const rawEmail = clampString(raw.email, 160).trim();
+    const email = rawEmail.length >= 5 ? rawEmail : 'candidato@rholimpia.com.br';
+    const rawCity = clampString(raw.city, 80).trim();
+    const city = rawCity.length >= 2 ? rawCity : 'Olímpia';
+
+    const docData: Record<string, any> = {
+      ownerUid: userId,
+      candidateId: userId,
+      label,
+      fullName: resolvedName,
+      photoUrl: clampString(raw.photoUrl, 260000),
+      email,
+      phone: clampString(raw.phone, 30),
+      secondaryPhone: clampString(raw.secondaryPhone, 30),
+      birthDate: clampString(raw.birthDate, 20),
+      zipCode: clampString(raw.zipCode, 20),
+      address: clampString(raw.address, 200),
+      city,
+      neighborhood: clampString(raw.neighborhood, 80),
+      desiredRole: clampString(raw.desiredRole, 120),
+      desiredDepartments: clampStringArray(raw.desiredDepartments, 12, 80),
+      preferredStoreUnit: clampString(raw.preferredStoreUnit, 120),
+      experienceLevel: clampString(raw.experienceLevel || 'Pleno', 40),
+      salaryExpectation: clampString(raw.salaryExpectation, 60),
+      educationLevel: clampString(raw.educationLevel, 60),
+      summary: clampString(raw.summary, 2500),
+      skills: clampStringArray(raw.skills, 30, 80),
+      experiences: clampMapArray(raw.experiences, 15),
+      education: clampMapArray(raw.education, 10),
+      courses: clampMapArray(raw.courses, 15),
+      languages: clampMapArray(raw.languages, 10),
+      availability: clampString(raw.availability || 'Imediata', 60),
+      hasDriversLicense: clampString(raw.hasDriversLicense || 'Não possui', 40),
+      hasOwnTransport: clampString(raw.hasOwnTransport, 60),
+      isPcd: Boolean(raw.isPcd),
+      pcdDetails: raw.isPcd ? clampString(raw.pcdDetails, 200) : '',
+      workedAtIquegamiBefore: Boolean(raw.workedAtIquegamiBefore),
+      referralInfo: clampString(raw.referralInfo, 160),
+      linkedinOrPortfolio: clampString(raw.linkedinOrPortfolio, 250),
+      additionalNotes: clampString(raw.additionalNotes, 1000),
+      visibility,
+      reviewStatus,
+      isDefault: Boolean(raw.isDefault),
+    };
+
+    return stripUndefinedDeep(docData);
+  }
+
+  // Update mode: ONLY keys permitted by firestore.rules affectedKeys().hasOnly(...)
+  const patch: Record<string, any> = {};
+
+  if ('label' in raw) {
+    const l = clampString(raw.label, 140).trim();
+    if (l.length >= 2) patch.label = l;
+  }
+  if ('fullName' in raw) {
+    const fn = clampString(raw.fullName, 120).trim();
+    if (fn.length >= 2) patch.fullName = fn;
+  }
+  if ('photoUrl' in raw) patch.photoUrl = clampString(raw.photoUrl, 260000);
+  if ('email' in raw) {
+    const em = clampString(raw.email, 160).trim();
+    if (em.length >= 5) patch.email = em;
+  }
+  if ('phone' in raw) patch.phone = clampString(raw.phone, 30);
+  if ('secondaryPhone' in raw) patch.secondaryPhone = clampString(raw.secondaryPhone, 30);
+  if ('birthDate' in raw) patch.birthDate = clampString(raw.birthDate, 20);
+  if ('zipCode' in raw) patch.zipCode = clampString(raw.zipCode, 20);
+  if ('address' in raw) patch.address = clampString(raw.address, 200);
+  if ('city' in raw) {
+    const c = clampString(raw.city, 80).trim();
+    if (c.length >= 2) patch.city = c;
+  }
+  if ('neighborhood' in raw) patch.neighborhood = clampString(raw.neighborhood, 80);
+  if ('desiredRole' in raw) patch.desiredRole = clampString(raw.desiredRole, 120);
+  if ('desiredDepartments' in raw) {
+    patch.desiredDepartments = clampStringArray(raw.desiredDepartments, 12, 80);
+  }
+  if ('preferredStoreUnit' in raw) {
+    patch.preferredStoreUnit = clampString(raw.preferredStoreUnit, 120);
+  }
+  if ('experienceLevel' in raw) patch.experienceLevel = clampString(raw.experienceLevel, 40);
+  if ('salaryExpectation' in raw) {
+    patch.salaryExpectation = clampString(raw.salaryExpectation, 60);
+  }
+  if ('educationLevel' in raw) patch.educationLevel = clampString(raw.educationLevel, 60);
+  if ('summary' in raw) patch.summary = clampString(raw.summary, 2500);
+  if ('skills' in raw) patch.skills = clampStringArray(raw.skills, 30, 80);
+  if ('experiences' in raw) patch.experiences = clampMapArray(raw.experiences, 15);
+  if ('education' in raw) patch.education = clampMapArray(raw.education, 10);
+  if ('courses' in raw) patch.courses = clampMapArray(raw.courses, 15);
+  if ('languages' in raw) patch.languages = clampMapArray(raw.languages, 10);
+  if ('availability' in raw) patch.availability = clampString(raw.availability, 60);
+  if ('hasDriversLicense' in raw) patch.hasDriversLicense = clampString(raw.hasDriversLicense, 40);
+  if ('hasOwnTransport' in raw) patch.hasOwnTransport = clampString(raw.hasOwnTransport, 60);
+  if ('isPcd' in raw) patch.isPcd = Boolean(raw.isPcd);
+  if ('pcdDetails' in raw) patch.pcdDetails = clampString(raw.pcdDetails, 200);
+  if ('workedAtIquegamiBefore' in raw) {
+    patch.workedAtIquegamiBefore = Boolean(raw.workedAtIquegamiBefore);
+  }
+  if ('referralInfo' in raw) patch.referralInfo = clampString(raw.referralInfo, 160);
+  if ('linkedinOrPortfolio' in raw) {
+    patch.linkedinOrPortfolio = clampString(raw.linkedinOrPortfolio, 250);
+  }
+  if ('additionalNotes' in raw) patch.additionalNotes = clampString(raw.additionalNotes, 1000);
+  if ('visibility' in raw) patch.visibility = visibility;
+  if ('reviewStatus' in raw) patch.reviewStatus = reviewStatus;
+  if ('isDefault' in raw) patch.isDefault = Boolean(raw.isDefault);
+
+  return stripUndefinedDeep(patch);
+}
+
 export async function checkUserPortalRole(user: User | null): Promise<PortalUserRole> {
   if (!user || !user.email) {
     return { role: null, isSiteAdmin: false, isEmployer: false, isCandidate: false };
   }
   const email = user.email.toLowerCase().trim();
 
-  const isSiteAdmin =
-    email === 'joaquimcarlosdacruz@gmail.com' ||
-    email === 'admin@rholimpia.com' ||
-    email.includes('admin');
-
-  if (isSiteAdmin) {
+  if (isRootAdminEmail(email)) {
     return { role: 'admin', isSiteAdmin: true, isEmployer: true, isCandidate: true };
   }
 
@@ -72,23 +239,34 @@ export async function checkUserPortalRole(user: User | null): Promise<PortalUser
     return { role: 'candidate', isSiteAdmin: false, isEmployer: false, isCandidate: true };
   }
 
-  // Check employers collection
   try {
-    const empQ = query(collection(db, 'employers'), where('contactEmail', '==', email));
+    const empUserSnap = await getDoc(doc(db, 'employerUsers', user.uid));
+    if (empUserSnap.exists()) {
+      return { role: 'employer', isSiteAdmin: false, isEmployer: true, isCandidate: false };
+    }
+  } catch {
+    // non-fatal
+  }
+
+  try {
+    const empQ = query(collection(db, 'employers'), where('createdByUid', '==', user.uid));
     const empSnap = await getDocs(empQ);
     if (!empSnap.empty) {
       return { role: 'employer', isSiteAdmin: false, isEmployer: true, isCandidate: false };
     }
-  } catch {}
+  } catch {
+    // non-fatal
+  }
 
-  // Check candidates collection
   try {
     const candRef = doc(db, 'candidates', user.uid);
     const candSnap = await getDoc(candRef);
     if (candSnap.exists()) {
       return { role: 'candidate', isSiteAdmin: false, isEmployer: false, isCandidate: true };
     }
-  } catch {}
+  } catch {
+    // non-fatal
+  }
 
   return { role: 'candidate', isSiteAdmin: false, isEmployer: false, isCandidate: true };
 }
@@ -130,7 +308,6 @@ export async function migrateConfidencialJobsToRhOlimpia(
       const ref = doc(db, 'employers', rhOlimpiaId);
       const pubRef = doc(db, 'publicCompanies', rhOlimpiaId);
       const empData = {
-        id: rhOlimpiaId,
         companyName: 'RH Olímpia',
         cnpj: '',
         sector: 'Comércio e Serviços',
@@ -226,22 +403,6 @@ export async function migrateConfidencialJobsToRhOlimpia(
       }
     }
 
-    try {
-      const appSnap = await getDocs(collection(db, 'applications'));
-      for (const aDoc of appSnap.docs) {
-        const aData = aDoc.data();
-        const comp = String(aData.companyName ?? '').trim().toLowerCase();
-        if (comp.includes('confidencial')) {
-          batch.update(aDoc.ref, {
-            companyName: 'RH Olímpia',
-            updatedAt: serverTimestamp(),
-          });
-        }
-      }
-    } catch {
-      // non-fatal
-    }
-
     let deletedCompanies = 0;
     for (const cId of confidentialEmpIds) {
       batch.delete(doc(db, 'employers', cId));
@@ -249,7 +410,9 @@ export async function migrateConfidencialJobsToRhOlimpia(
       deletedCompanies++;
     }
 
-    await batch.commit();
+    if (migratedJobs > 0 || deletedCompanies > 0) {
+      await batch.commit();
+    }
 
     return { ok: true, migratedJobs, deletedCompanies };
   } catch {
@@ -260,177 +423,221 @@ export async function migrateConfidencialJobsToRhOlimpia(
 export async function seedDefaultJobsIfEmpty() {
   try {
     const snap = await getDocs(collection(db, 'jobs'));
-    if (snap.empty) {
-      const defaultJobs = [
-        {
-          id: 'job_iquegami_1',
-          title: 'Operador(a) de Caixa',
-          company: 'Supermercados Iquegami',
-          companySector: 'Supermercados & Varejo',
-          city: 'Olímpia',
-          neighborhood: 'Centro',
-          contractType: 'CLT',
-          salaryDisplay: 'R$ 1.650,00 a R$ 1.850,00',
-          workplace: 'Presencial',
-          category: 'Frente de Caixa',
-          description: 'Atendimento ao cliente, registro de mercadorias no caixa, recebimento de pagamentos e abertura/fechamento de caixa.',
-          requirements: ['Ensino Médio completo', 'Disponibilidade de horário (inclusive finais de semana)', 'Simpatia e agilidade'],
-          benefits: ['Vale-alimentação', 'Plano de saúde', 'Convênio farmácia', 'Participação nos lucros'],
-          status: 'Ativa',
-          featured: true,
-          employerId: 'emp_iquegami',
-          companyLogoUrl: '/assets/aistudio/sector_commerce_retail_1796153001936.jpg',
-        },
-        {
-          id: 'job_iquegami_2',
-          title: 'Repositor(a) de Mercadorias',
-          company: 'Supermercados Iquegami',
-          companySector: 'Supermercados & Varejo',
-          city: 'Olímpia',
-          neighborhood: 'Jardim Tropical',
-          contractType: 'CLT',
-          salaryDisplay: 'R$ 1.580,00',
-          workplace: 'Presencial',
-          category: 'Reposição & Mercearia',
-          description: 'Organização, reposição e precificação de produtos nas prateleiras e gôndolas, verificação de validade.',
-          requirements: ['Ensino Fundamental completo', 'Proatividade e organização', 'Boa disposição física'],
-          benefits: ['Vale-alimentação', 'Plano de saúde', 'Seguro de vida'],
-          status: 'Ativa',
-          featured: true,
-          employerId: 'emp_iquegami',
-          companyLogoUrl: '/assets/aistudio/sector_commerce_retail_1796153001936.jpg',
-        },
-        {
-          id: 'job_iquegami_3',
-          title: 'Açougueiro(a)',
-          company: 'Supermercados Iquegami',
-          companySector: 'Supermercados & Varejo',
-          city: 'Olímpia',
-          neighborhood: 'Centro',
-          contractType: 'CLT',
-          salaryDisplay: 'R$ 2.200,00 a R$ 2.600,00',
-          workplace: 'Presencial',
-          category: 'Açougue & Peixaria',
-          description: 'Corte, desossa, preparação e atendimento no balcão de carnes, aves e peixes.',
-          requirements: ['Experiência anterior na função', 'Conhecimento de cortes de carnes', 'Higiene e segurança alimentar'],
-          benefits: ['Vale-alimentação', 'Plano de saúde', 'Premiação por metas'],
-          status: 'Ativa',
-          featured: true,
-          employerId: 'emp_iquegami',
-          companyLogoUrl: '/assets/aistudio/sector_commerce_retail_1796153001936.jpg',
-        },
-        {
-          id: 'job_iquegami_4',
-          title: 'Atendente de Padaria',
-          company: 'Supermercados Iquegami',
-          companySector: 'Supermercados & Varejo',
-          city: 'Olímpia',
-          neighborhood: 'Centro',
-          contractType: 'CLT',
-          salaryDisplay: 'R$ 1.620,00',
-          workplace: 'Presencial',
-          category: 'Padaria & Confeitaria',
-          description: 'Atendimento no balcão de pães e frios, fatiamento, operação de forno e atendimento a clientes.',
-          requirements: ['Ensino Médio', 'Gosto pelo atendimento ao público', 'Disponibilidade de horário'],
-          benefits: ['Vale-alimentação', 'Plano de saúde', 'Desconto em compras'],
-          status: 'Ativa',
-          featured: false,
-          employerId: 'emp_iquegami',
-          companyLogoUrl: '/assets/aistudio/sector_commerce_retail_1796153001936.jpg',
-        },
-        {
-          id: 'job_rh_olimpia_1',
-          title: 'Assistente Administrativo de RH',
-          company: 'RH Olímpia',
-          companySector: 'Comércio e Serviços',
-          city: 'Olímpia',
-          neighborhood: 'Centro',
-          contractType: 'CLT',
-          salaryDisplay: 'R$ 2.000,00 a R$ 2.300,00',
-          workplace: 'Híbrido',
-          category: 'Administrativo & RH',
-          description: 'Triagem de currículos, agendamento de entrevistas, atendimento a candidatos e suporte em rotinas de departamento pessoal.',
-          requirements: ['Ensino Superior cursando ou completo em Administração, Psicologia ou áreas afins', 'Boa comunicação', 'Domínio de Pacote Office'],
-          benefits: ['Vale-refeição', 'Plano de saúde', 'Home office parcial'],
-          status: 'Ativa',
-          featured: true,
-          employerId: 'rh-olimpia-oficial',
-          companyLogoUrl: '/assets/aistudio/Logo_RH_Portal_Ol_mpia_em_Azul_e_Teal_a2d57807.png',
-        },
-        {
-          id: 'job_naturalis_1',
-          title: 'Consultor(a) de Vendas - Produtos Naturais',
-          company: 'Naturalis',
-          companySector: 'Comércio e Serviços',
-          city: 'Olímpia',
-          neighborhood: 'Centro',
-          contractType: 'CLT',
-          salaryDisplay: 'R$ 1.700,00 + Comissões',
-          workplace: 'Presencial',
-          category: 'Comércio & Varejo',
-          description: 'Atendimento consultivo aos clientes, apresentação de produtos naturais, suplementos e alimentação saudável.',
-          requirements: ['Ensino Médio completo', 'Interesse por saúde e bem-estar', 'Experiência em vendas'],
-          benefits: ['Comissões atrativas', 'Vale-transporte', 'Desconto em produtos da loja'],
-          status: 'Ativa',
-          featured: true,
-          employerId: 'emp_naturalis',
-          companyLogoUrl: '/assets/aistudio/sector_agro_industry_1796153002602.jpg',
-        }
-      ];
+    if (!snap.empty) return;
+    const currentUid = auth.currentUser?.uid || 'system_seed';
+    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
 
-      const batch = writeBatch(db);
-      for (const job of defaultJobs) {
-        const ref = doc(db, 'jobs', job.id);
-        batch.set(ref, {
-          ...job,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      }
-      await batch.commit();
+    const defaultJobs = [
+      {
+        id: 'job_iquegami_1',
+        title: 'Operador(a) de Caixa',
+        company: 'Supermercados Iquegami',
+        companySector: 'Supermercados & Varejo',
+        companyVerified: true,
+        city: 'Olímpia',
+        neighborhood: 'Centro',
+        category: 'Frente de Caixa',
+        contractType: 'CLT',
+        modality: 'Presencial',
+        schedule: 'Escala 6x1',
+        salaryDisplay: 'R$ 1.650,00 a R$ 1.850,00',
+        benefits: ['Vale-alimentação', 'Plano de saúde', 'Convênio farmácia', 'Participação nos lucros'],
+        description:
+          'Atendimento ao cliente, registro de mercadorias no caixa, recebimento de pagamentos e abertura/fechamento de caixa.',
+        requirements: [
+          'Ensino Médio completo',
+          'Disponibilidade de horário (inclusive finais de semana)',
+          'Simpatia e agilidade',
+        ],
+        responsibilities: ['Atender clientes no PDV', 'Conferir abertura e fechamento de caixa'],
+        status: 'Ativa',
+        featured: true,
+        planTier: 'Patrocinado 30d',
+        applicantsCount: 0,
+        viewsCount: 0,
+        expiresAt,
+        employerId: 'emp_iquegami',
+        companyLogoUrl: '/assets/aistudio/sector_commerce_retail_1796153001936.jpg',
+        createdByUid: currentUid,
+      },
+      {
+        id: 'job_iquegami_2',
+        title: 'Repositor(a) de Mercadorias',
+        company: 'Supermercados Iquegami',
+        companySector: 'Supermercados & Varejo',
+        companyVerified: true,
+        city: 'Olímpia',
+        neighborhood: 'Jardim Tropical',
+        category: 'Reposição & Mercearia',
+        contractType: 'CLT',
+        modality: 'Presencial',
+        schedule: 'Escala 6x1',
+        salaryDisplay: 'R$ 1.580,00',
+        benefits: ['Vale-alimentação', 'Plano de saúde', 'Seguro de vida'],
+        description:
+          'Organização, reposição e precificação de produtos nas prateleiras e gôndolas, verificação de validade.',
+        requirements: [
+          'Ensino Fundamental completo',
+          'Proatividade e organização',
+          'Boa disposição física',
+        ],
+        responsibilities: ['Abastecer gôndolas e conferir validades', 'Manter setor limpo e precificado'],
+        status: 'Ativa',
+        featured: true,
+        planTier: 'Destaque 15d',
+        applicantsCount: 0,
+        viewsCount: 0,
+        expiresAt,
+        employerId: 'emp_iquegami',
+        companyLogoUrl: '/assets/aistudio/sector_commerce_retail_1796153001936.jpg',
+        createdByUid: currentUid,
+      },
+      {
+        id: 'job_rh_olimpia_1',
+        title: 'Assistente Administrativo de RH',
+        company: 'RH Olímpia',
+        companySector: 'Comércio e Serviços',
+        companyVerified: true,
+        city: 'Olímpia',
+        neighborhood: 'Centro',
+        category: 'Administrativo & RH',
+        contractType: 'CLT',
+        modality: 'Híbrido',
+        schedule: 'Segunda a Sexta, 08h às 17h',
+        salaryDisplay: 'R$ 2.000,00 a R$ 2.300,00',
+        benefits: ['Vale-refeição', 'Plano de saúde', 'Home office parcial'],
+        description:
+          'Triagem de currículos, agendamento de entrevistas, atendimento a candidatos e suporte em rotinas de departamento pessoal.',
+        requirements: [
+          'Ensino Superior cursando ou completo em Administração, Psicologia ou áreas afins',
+          'Boa comunicação',
+          'Domínio de Pacote Office',
+        ],
+        responsibilities: ['Triagem de candidatos', 'Apoio a entrevistas e admissões'],
+        status: 'Ativa',
+        featured: true,
+        planTier: 'Destaque 15d',
+        applicantsCount: 0,
+        viewsCount: 0,
+        expiresAt,
+        employerId: 'rh-olimpia-oficial',
+        companyLogoUrl: '/assets/aistudio/Logo_RH_Portal_Ol_mpia_em_Azul_e_Teal_a2d57807.png',
+        createdByUid: currentUid,
+      },
+    ];
+
+    const batch = writeBatch(db);
+    for (const job of defaultJobs) {
+      const ref = doc(db, 'jobs', job.id);
+      batch.set(ref, {
+        ...job,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
     }
-  } catch {}
+    await batch.commit();
+  } catch {
+    // non-fatal
+  }
 }
 
 export async function createEmployerDoc(employerId: string, data: any) {
   const ref = doc(db, 'employers', employerId);
   const pubRef = doc(db, 'publicCompanies', employerId);
-  await setDoc(ref, { ...data, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true });
-  await setDoc(pubRef, {
-    id: employerId,
-    companyName: data.companyName,
-    sector: data.sector,
-    city: data.city,
-    neighborhood: data.neighborhood,
-    description: data.description,
-    logoUrl: data.logoUrl,
-    slug: data.slug,
-    accentColor: data.accentColor,
-    stores: data.stores || [],
-    verified: data.verified || false,
-    ownerUid: data.createdByUid,
+  const ownerUid = clampString(data.createdByUid || auth.currentUser?.uid, 128);
+  const empPayload = stripUndefinedDeep({
+    companyName: clampString(data.companyName, 140),
+    cnpj: clampString(data.cnpj, 24),
+    sector: clampString(data.sector, 120),
+    city: clampString(data.city || 'Olímpia', 80),
+    neighborhood: clampString(data.neighborhood, 80),
+    contactName: clampString(data.contactName, 120),
+    contactEmail: clampString(data.contactEmail, 160),
+    contactPhone: clampString(data.contactPhone, 30),
+    description: clampString(data.description, 1500),
+    logoUrl: clampString(data.logoUrl, 260000),
+    profilePhotoUrl: clampString(data.profilePhotoUrl, 260000),
+    bannerUrl: clampString(data.bannerUrl, 260000),
+    slug: clampString(data.slug, 100),
+    accentColor: clampString(data.accentColor, 40),
+    stores: clampMapArray(data.stores, 50),
+    verified: Boolean(data.verified),
+    createdByUid: ownerUid,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
-  }, { merge: true });
+  });
+  await setDoc(ref, empPayload);
+
+  const pubPayload = stripUndefinedDeep({
+    id: employerId,
+    companyName: empPayload.companyName,
+    sector: empPayload.sector,
+    city: empPayload.city,
+    neighborhood: empPayload.neighborhood,
+    description: empPayload.description,
+    logoUrl: empPayload.logoUrl,
+    profilePhotoUrl: empPayload.profilePhotoUrl,
+    bannerUrl: empPayload.bannerUrl,
+    slug: empPayload.slug,
+    accentColor: empPayload.accentColor,
+    stores: empPayload.stores,
+    verified: empPayload.verified,
+    ownerUid,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  await setDoc(pubRef, pubPayload);
 }
 
 export async function updateEmployerDoc(employerId: string, data: any) {
   const ref = doc(db, 'employers', employerId);
   const pubRef = doc(db, 'publicCompanies', employerId);
-  await updateDoc(ref, { ...data, updatedAt: serverTimestamp() }).catch(() => setDoc(ref, data, { merge: true }));
-  await updateDoc(pubRef, {
-    companyName: data.companyName,
-    sector: data.sector,
-    city: data.city,
-    neighborhood: data.neighborhood,
-    description: data.description,
-    logoUrl: data.logoUrl,
-    slug: data.slug,
-    accentColor: data.accentColor,
-    stores: data.stores,
-    verified: data.verified,
-    updatedAt: serverTimestamp(),
-  }).catch(() => {});
+
+  const empPatch: Record<string, any> = {};
+  if ('companyName' in data) empPatch.companyName = clampString(data.companyName, 140);
+  if ('cnpj' in data) empPatch.cnpj = clampString(data.cnpj, 24);
+  if ('sector' in data) empPatch.sector = clampString(data.sector, 120);
+  if ('city' in data) empPatch.city = clampString(data.city, 80);
+  if ('neighborhood' in data) empPatch.neighborhood = clampString(data.neighborhood, 80);
+  if ('contactName' in data) empPatch.contactName = clampString(data.contactName, 120);
+  if ('contactEmail' in data) empPatch.contactEmail = clampString(data.contactEmail, 160);
+  if ('contactPhone' in data) empPatch.contactPhone = clampString(data.contactPhone, 30);
+  if ('description' in data) empPatch.description = clampString(data.description, 1500);
+  if ('logoUrl' in data) empPatch.logoUrl = clampString(data.logoUrl, 260000);
+  if ('profilePhotoUrl' in data) empPatch.profilePhotoUrl = clampString(data.profilePhotoUrl, 260000);
+  if ('bannerUrl' in data) empPatch.bannerUrl = clampString(data.bannerUrl, 260000);
+  if ('slug' in data) empPatch.slug = clampString(data.slug, 100);
+  if ('accentColor' in data) empPatch.accentColor = clampString(data.accentColor, 40);
+  if ('stores' in data) empPatch.stores = clampMapArray(data.stores, 50);
+  if ('verified' in data) empPatch.verified = Boolean(data.verified);
+  empPatch.updatedAt = serverTimestamp();
+
+  try {
+    await updateDoc(ref, empPatch);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `employers/${employerId}`);
+  }
+
+  const pubPatch: Record<string, any> = {};
+  for (const k of [
+    'companyName',
+    'sector',
+    'city',
+    'neighborhood',
+    'description',
+    'logoUrl',
+    'profilePhotoUrl',
+    'bannerUrl',
+    'slug',
+    'accentColor',
+    'stores',
+    'verified',
+  ]) {
+    if (k in empPatch) pubPatch[k] = empPatch[k];
+  }
+  pubPatch.updatedAt = serverTimestamp();
+
+  await updateDoc(pubRef, pubPatch).catch(() => {});
 }
 
 export async function deleteEmployerDoc(employerId: string) {
@@ -448,217 +655,682 @@ export async function deleteAllEmployersDoc() {
   await batch.commit();
 }
 
-export async function registerNewCompanyAccount(user: User, payload: any, existingEmployers: any[]) {
-  const id = `emp_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
-  const slug = payload.slug || payload.companyName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+export async function registerNewCompanyAccount(user: User, payload: any, _existingEmployers: any[]) {
+  const id = `emp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const slug =
+    payload.slug ||
+    String(payload.companyName || 'empresa')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '');
   const data = {
     ...payload,
-    id,
     slug,
     verified: false,
     stores: payload.stores || [],
     createdByUid: user.uid,
-    contactEmail: user.email || payload.contactEmail,
+    contactEmail: user.email || payload.contactEmail || '',
   };
+
   await createEmployerDoc(id, data);
-  return { ...data, updatedAt: new Date().toISOString() };
+
+  if (!isRootAdminEmail(user.email)) {
+    const empUserRef = doc(db, 'employerUsers', user.uid);
+    const existingEmpUser = await getDoc(empUserRef).catch(() => null);
+    if (!existingEmpUser?.exists()) {
+      await setDoc(empUserRef, {
+        uid: user.uid,
+        employerId: id,
+        companyName: clampString(data.companyName, 140),
+        email: clampString(data.contactEmail, 160),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }).catch(() => {});
+    }
+  }
+
+  return { ...data, id, updatedAt: new Date().toISOString() };
 }
 
 export async function createJobDoc(userId: string, data: any) {
-  const jobId = `job_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+  const jobId = `job_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const ref = doc(db, 'jobs', jobId);
-  await setDoc(ref, { ...data, id: jobId, createdByUid: userId, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  const planTier =
+    data.planTier === 'Destaque 15d' || data.planTier === 'Patrocinado 30d'
+      ? data.planTier
+      : 'Gratuito';
+  const payload = stripUndefinedDeep({
+    id: jobId,
+    title: clampString(data.title, 140),
+    company: clampString(data.company, 120),
+    companySector: clampString(data.companySector || 'Comércio e Serviços', 120),
+    companyVerified: Boolean(data.companyVerified),
+    employerId: data.employerId ? clampString(data.employerId, 128) : undefined,
+    companyLogoUrl: data.companyLogoUrl ? clampString(data.companyLogoUrl, 260000) : undefined,
+    companyProfilePhotoUrl: data.companyProfilePhotoUrl
+      ? clampString(data.companyProfilePhotoUrl, 260000)
+      : undefined,
+    city: clampString(data.city || 'Olímpia', 80),
+    neighborhood: clampString(data.neighborhood, 80),
+    category: clampString(data.category, 80),
+    contractType: data.contractType || 'CLT',
+    modality: data.modality || 'Presencial',
+    schedule: clampString(data.schedule, 120),
+    salaryMin: typeof data.salaryMin === 'number' ? data.salaryMin : null,
+    salaryMax: typeof data.salaryMax === 'number' ? data.salaryMax : null,
+    salaryDisplay: clampString(data.salaryDisplay, 80),
+    benefits: clampStringArray(data.benefits, 15, 100),
+    description: clampString(data.description, 4000),
+    requirements: clampStringArray(data.requirements, 20, 200),
+    responsibilities: clampStringArray(data.responsibilities, 20, 200),
+    screeningQuestions: Array.isArray(data.screeningQuestions)
+      ? clampStringArray(data.screeningQuestions, 5, 200)
+      : undefined,
+    status: data.status || 'Ativa',
+    featured: planTier !== 'Gratuito',
+    planTier,
+    applicantsCount: 0,
+    viewsCount: 0,
+    expiresAt: clampString(
+      data.expiresAt || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+      40
+    ),
+    createdByUid: userId,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  try {
+    await setDoc(ref, payload);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `jobs/${jobId}`);
+  }
   return jobId;
 }
 
 export async function updateJobDoc(jobId: string, data: any) {
   const ref = doc(db, 'jobs', jobId);
-  await updateDoc(ref, { ...data, updatedAt: serverTimestamp() });
+  const allowedKeys = [
+    'title',
+    'company',
+    'companySector',
+    'companyLogoUrl',
+    'companyProfilePhotoUrl',
+    'city',
+    'neighborhood',
+    'category',
+    'contractType',
+    'modality',
+    'schedule',
+    'salaryMin',
+    'salaryMax',
+    'salaryDisplay',
+    'benefits',
+    'description',
+    'requirements',
+    'responsibilities',
+    'screeningQuestions',
+    'status',
+    'featured',
+    'planTier',
+    'expiresAt',
+  ];
+  const patch: Record<string, any> = {};
+  for (const key of allowedKeys) {
+    if (key in data && data[key] !== undefined) {
+      patch[key] = data[key];
+    }
+  }
+  if ('planTier' in patch) {
+    patch.featured = patch.planTier !== 'Gratuito';
+  }
+  patch.updatedAt = serverTimestamp();
+
+  try {
+    await updateDoc(ref, stripUndefinedDeep(patch));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `jobs/${jobId}`);
+  }
 }
 
 export async function deleteJobDoc(jobId: string) {
-  await deleteDoc(doc(db, 'jobs', jobId));
+  try {
+    await deleteDoc(doc(db, 'jobs', jobId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `jobs/${jobId}`);
+  }
 }
 
 export async function updateJobStatusDoc(jobId: string, status: string) {
-  await updateDoc(doc(db, 'jobs', jobId), { status, updatedAt: serverTimestamp() });
+  try {
+    await updateDoc(doc(db, 'jobs', jobId), { status, updatedAt: serverTimestamp() });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `jobs/${jobId}`);
+  }
 }
 
 export async function toggleSavedJobDoc(userId: string, savedJobIds: string[], jobId: string) {
   const ref = doc(db, 'candidates', userId);
-  const newSaved = savedJobIds.includes(jobId)
-    ? savedJobIds.filter(id => id !== jobId)
-    : [...savedJobIds, jobId];
-  await updateDoc(ref, { savedJobIds: newSaved, updatedAt: serverTimestamp() }).catch(() =>
-    setDoc(ref, { savedJobIds: newSaved, updatedAt: serverTimestamp() }, { merge: true })
-  );
+  const newSaved = (
+    savedJobIds.includes(jobId) ? savedJobIds.filter((id) => id !== jobId) : [...savedJobIds, jobId]
+  ).slice(0, 50);
+  try {
+    await updateDoc(ref, { savedJobIds: newSaved, updatedAt: serverTimestamp() });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `candidates/${userId}`);
+  }
   return { savedJobIds: newSaved };
 }
 
 export async function createCandidateDoc(userId: string, data: any) {
   const ref = doc(db, 'candidates', userId);
-  await setDoc(ref, { ...data, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true });
+  const payload = stripUndefinedDeep({
+    ownerUid: userId,
+    fullName: clampString(data.fullName || 'Candidato', 120),
+    email: clampString(data.email || 'candidato@rholimpia.com.br', 160),
+    phone: clampString(data.phone, 30),
+    city: clampString(data.city || 'Olímpia', 80),
+    neighborhood: clampString(data.neighborhood, 80),
+    desiredRole: clampString(data.desiredRole, 120),
+    experienceLevel: clampString(data.experienceLevel || 'Pleno', 40),
+    summary: clampString(data.summary, 1500),
+    skills: clampStringArray(data.skills, 25, 80),
+    experiences: clampMapArray(data.experiences, 15),
+    education: clampMapArray(data.education, 10),
+    availability: clampString(data.availability || 'Imediata', 60),
+    hasDriversLicense: clampString(data.hasDriversLicense || 'Não possui', 40),
+    savedJobIds: clampStringArray(data.savedJobIds, 50, 128),
+    alertActive: Boolean(data.alertActive),
+    alertCategories: clampStringArray(data.alertCategories, 12, 80),
+    notifyEmail: data.notifyEmail ?? true,
+    notifyWhatsapp: data.notifyWhatsapp ?? true,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  await setDoc(ref, payload);
 }
 
 export async function updateCandidateProfileDoc(userId: string, data: any) {
   const ref = doc(db, 'candidates', userId);
-  await updateDoc(ref, { ...data, updatedAt: serverTimestamp() }).catch(() => setDoc(ref, data, { merge: true }));
+  const patch: Record<string, any> = {};
+  if ('fullName' in data) patch.fullName = clampString(data.fullName, 120);
+  if ('email' in data) patch.email = clampString(data.email, 160);
+  if ('phone' in data) patch.phone = clampString(data.phone, 30);
+  if ('city' in data) patch.city = clampString(data.city || 'Olímpia', 80);
+  if ('neighborhood' in data) patch.neighborhood = clampString(data.neighborhood, 80);
+  if ('desiredRole' in data) patch.desiredRole = clampString(data.desiredRole, 120);
+  if ('experienceLevel' in data) patch.experienceLevel = clampString(data.experienceLevel, 40);
+  if ('summary' in data) patch.summary = clampString(data.summary, 1500);
+  if ('skills' in data) patch.skills = clampStringArray(data.skills, 25, 80);
+  if ('experiences' in data) patch.experiences = clampMapArray(data.experiences, 15);
+  if ('education' in data) patch.education = clampMapArray(data.education, 10);
+  if ('availability' in data) patch.availability = clampString(data.availability, 60);
+  if ('hasDriversLicense' in data) patch.hasDriversLicense = clampString(data.hasDriversLicense, 40);
+  if ('savedJobIds' in data) patch.savedJobIds = clampStringArray(data.savedJobIds, 50, 128);
+  if ('alertActive' in data) patch.alertActive = Boolean(data.alertActive);
+  if ('alertCategories' in data) patch.alertCategories = clampStringArray(data.alertCategories, 12, 80);
+  if ('notifyEmail' in data) patch.notifyEmail = Boolean(data.notifyEmail);
+  if ('notifyWhatsapp' in data) patch.notifyWhatsapp = Boolean(data.notifyWhatsapp);
+  patch.updatedAt = serverTimestamp();
+
+  try {
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      await createCandidateDoc(userId, patch);
+      return;
+    }
+    await updateDoc(ref, stripUndefinedDeep(patch));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `candidates/${userId}`);
+  }
 }
 
 export async function deleteCandidateDoc(userId: string) {
-  await deleteDoc(doc(db, 'candidates', userId));
+  try {
+    await deleteDoc(doc(db, 'candidates', userId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `candidates/${userId}`);
+  }
 }
 
 export async function ensureCandidateProfileDoc(user: User, patch?: any) {
   const ref = doc(db, 'candidates', user.uid);
   const snap = await getDoc(ref);
-  let data = snap.exists() ? snap.data() : {
-    uid: user.uid,
-    fullName: user.displayName || 'Candidato',
-    email: user.email || '',
-    phone: user.phoneNumber || '',
-    savedJobIds: [],
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  };
-  if (patch) {
-    data = { ...data, ...patch, updatedAt: serverTimestamp() };
-    await setDoc(ref, data, { merge: true });
-  } else if (!snap.exists()) {
-    await setDoc(ref, data);
+  if (!snap.exists()) {
+    const baseData = {
+      ownerUid: user.uid,
+      fullName: clampString(patch?.fullName || user.displayName || 'Candidato', 120),
+      email: clampString(patch?.email || user.email || 'candidato@rholimpia.com.br', 160),
+      phone: clampString(patch?.phone || user.phoneNumber || '', 30),
+      city: clampString(patch?.city || 'Olímpia', 80),
+      neighborhood: clampString(patch?.neighborhood || '', 80),
+      desiredRole: clampString(patch?.desiredRole || '', 120),
+      experienceLevel: clampString(patch?.experienceLevel || 'Pleno', 40),
+      summary: clampString(patch?.summary || '', 1500),
+      skills: clampStringArray(patch?.skills, 25, 80),
+      experiences: clampMapArray(patch?.experiences, 15),
+      education: clampMapArray(patch?.education, 10),
+      availability: clampString(patch?.availability || 'Imediata', 60),
+      hasDriversLicense: clampString(patch?.hasDriversLicense || 'Não possui', 40),
+      savedJobIds: clampStringArray(patch?.savedJobIds, 50, 128),
+      alertActive: Boolean(patch?.alertActive),
+      alertCategories: clampStringArray(patch?.alertCategories, 12, 80),
+      notifyEmail: patch?.notifyEmail ?? true,
+      notifyWhatsapp: patch?.notifyWhatsapp ?? true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+    await setDoc(ref, baseData);
+    return mapCandidateDoc(ref.id, {
+      ...baseData,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
   }
-  return mapCandidateDoc(ref.id, data);
+
+  const existingData = snap.data();
+  if (patch && Object.keys(patch).length > 0) {
+    await updateCandidateProfileDoc(user.uid, patch);
+    return mapCandidateDoc(ref.id, {
+      ...existingData,
+      ...patch,
+      updatedAt: new Date().toISOString(),
+    });
+  }
+
+  return mapCandidateDoc(ref.id, existingData);
 }
 
 export async function getCandidateDefaultResumeDoc(userId: string) {
-  const q = query(collection(db, 'resumes'), where('candidateUid', '==', userId));
+  const q = query(collection(db, 'resumes'), where('ownerUid', '==', userId));
   const snap = await getDocs(q);
   if (!snap.empty) {
-    const d = snap.docs[0];
-    return { id: d.id, ...d.data() };
+    const docs = snap.docs.map((d) => mapResumeDoc(d.id, d.data()));
+    return docs.find((d) => d.isDefault) ?? docs[0] ?? null;
   }
   return null;
 }
 
 export async function createResumeDoc(userId: string, payload: any, existingResumes: any[]) {
-  const resumeId = `res_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+  const resumeId = `res_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const ref = doc(db, 'resumes', resumeId);
-  const data = {
-    ...payload,
-    id: resumeId,
-    candidateUid: userId,
+  const data: Record<string, any> = {
+    ...buildValidResumeFields(payload, 'create', userId),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
-  await setDoc(ref, data);
-  return { ...data, updatedAt: new Date().toISOString() };
+
+  try {
+    if (auth.currentUser && auth.currentUser.uid === userId && !isRootAdminEmail(auth.currentUser.email)) {
+      await ensureCandidateProfileDoc(auth.currentUser, {
+        fullName: data.fullName,
+        phone: data.phone,
+        city: data.city,
+      });
+    }
+    await setDoc(ref, data);
+
+    if (data.isDefault && Array.isArray(existingResumes)) {
+      for (const r of existingResumes) {
+        if (r?.id && r.id !== resumeId && r.isDefault && r.candidateId === userId) {
+          await updateDoc(doc(db, 'resumes', r.id), {
+            isDefault: false,
+            updatedAt: serverTimestamp(),
+          }).catch(() => {});
+        }
+      }
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `resumes/${resumeId}`);
+  }
+
+  return mapResumeDoc(resumeId, {
+    ...data,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  });
 }
 
-export async function updateResumeDoc(userId: string, resumeId: string, patch: any, existingResumes: any[]) {
+export async function updateResumeDoc(
+  userId: string,
+  resumeId: string,
+  patch: any,
+  existingResumes: any[]
+) {
   const ref = doc(db, 'resumes', resumeId);
-  await updateDoc(ref, { ...patch, updatedAt: serverTimestamp() });
+  const cleanPatch: Record<string, any> = {
+    ...buildValidResumeFields(patch, 'update'),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    if (auth.currentUser && auth.currentUser.uid === userId && !isRootAdminEmail(auth.currentUser.email)) {
+      const candSnap = await getDoc(doc(db, 'candidates', userId));
+      if (!candSnap.exists()) {
+        await ensureCandidateProfileDoc(auth.currentUser, {
+          fullName: cleanPatch.fullName,
+          phone: cleanPatch.phone,
+          city: cleanPatch.city,
+        });
+      }
+    }
+
+    await updateDoc(ref, cleanPatch);
+
+    if (cleanPatch.isDefault === true && Array.isArray(existingResumes)) {
+      for (const r of existingResumes) {
+        if (r?.id && r.id !== resumeId && r.isDefault && r.candidateId === userId) {
+          await updateDoc(doc(db, 'resumes', r.id), {
+            isDefault: false,
+            updatedAt: serverTimestamp(),
+          }).catch(() => {});
+        }
+      }
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `resumes/${resumeId}`);
+  }
 }
 
 export async function deleteResumeDoc(resumeId: string) {
-  await deleteDoc(doc(db, 'resumes', resumeId));
+  try {
+    await deleteDoc(doc(db, 'resumes', resumeId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `resumes/${resumeId}`);
+  }
 }
 
-export async function updateResumeStatusByAdminDoc(resumeId: string, patch: { visibility?: string; reviewStatus?: string }) {
+export async function updateResumeStatusByAdminDoc(
+  resumeId: string,
+  patch: { visibility?: string; reviewStatus?: string }
+) {
   const ref = doc(db, 'resumes', resumeId);
-  await updateDoc(ref, { ...patch, updatedAt: serverTimestamp() });
+  const cleanPatch: Record<string, any> = { updatedAt: serverTimestamp() };
+  if (patch.visibility === 'Público' || patch.visibility === 'Privado') {
+    cleanPatch.visibility = patch.visibility;
+  }
+  if (
+    patch.reviewStatus === 'Disponível' ||
+    patch.reviewStatus === 'Em processo' ||
+    patch.reviewStatus === 'Contratado'
+  ) {
+    cleanPatch.reviewStatus = patch.reviewStatus;
+  }
+  try {
+    await updateDoc(ref, cleanPatch);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `resumes/${resumeId}`);
+  }
 }
 
 export async function createApplicationDoc(userId: string, data: any) {
-  const appId = `app_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+  const jobId = clampString(data.jobId, 128);
+  const appId = `${userId}_${jobId}`;
   const ref = doc(db, 'applications', appId);
-  await setDoc(ref, { ...data, id: appId, candidateUid: userId, appliedAt: serverTimestamp(), updatedAt: serverTimestamp() });
+
+  let jobTitle = clampString(data.jobTitle, 140);
+  let companyName = clampString(data.companyName, 120);
+  let jobOwnerUid = data.jobOwnerUid ? clampString(data.jobOwnerUid, 128) : undefined;
+
+  if (!jobTitle || !companyName || !jobOwnerUid) {
+    const jobSnap = await getDoc(doc(db, 'jobs', jobId));
+    if (jobSnap.exists()) {
+      const j = jobSnap.data();
+      if (!jobTitle) jobTitle = clampString(j.title, 140);
+      if (!companyName) companyName = clampString(j.company, 120);
+      if (!jobOwnerUid && j.createdByUid) jobOwnerUid = clampString(j.createdByUid, 128);
+    }
+  }
+
+  const resume = data.resume;
+  const resumeSnapshot = resume
+    ? stripUndefinedDeep({
+        fullName: clampString(resume.fullName, 120),
+        photoUrl: clampString(resume.photoUrl, 260000),
+        email: clampString(resume.email, 160),
+        phone: clampString(resume.phone, 30),
+        city: clampString(resume.city, 80),
+        neighborhood: clampString(resume.neighborhood, 80),
+        desiredRole: clampString(resume.desiredRole, 120),
+        experienceLevel: clampString(resume.experienceLevel, 40),
+        educationLevel: clampString(resume.educationLevel, 60),
+        summary: clampString(resume.summary, 2500),
+        skills: clampStringArray(resume.skills, 30, 80),
+        experiences: clampMapArray(resume.experiences, 15),
+        education: clampMapArray(resume.education, 10),
+        courses: clampMapArray(resume.courses, 15),
+        languages: clampMapArray(resume.languages, 10),
+        availability: clampString(resume.availability, 60),
+        hasDriversLicense: clampString(resume.hasDriversLicense, 40),
+        hasOwnTransport: clampString(resume.hasOwnTransport, 60),
+        linkedinOrPortfolio: clampString(resume.linkedinOrPortfolio, 250),
+        additionalNotes: clampString(resume.additionalNotes, 1000),
+      })
+    : undefined;
+
+  const appPayload = stripUndefinedDeep({
+    ownerUid: userId,
+    jobId,
+    jobOwnerUid,
+    jobTitle: jobTitle.length >= 2 ? jobTitle : 'Vaga',
+    companyName: companyName.length >= 2 ? companyName : 'Empresa',
+    candidateName: clampString(data.candidateName, 120),
+    candidateEmail: clampString(data.candidateEmail, 160),
+    candidatePhone: clampString(data.candidatePhone, 30),
+    candidateCity: clampString(data.candidateCity, 80),
+    desiredRole: clampString(data.desiredRole, 120),
+    summary: clampString(data.summary, 2500),
+    skills: clampStringArray(data.skills, 30, 80),
+    coverNote: clampString(data.coverNote, 1000),
+    resumeId: data.resumeId ? clampString(data.resumeId, 128) : undefined,
+    resumeSnapshot,
+    screeningAnswers: Array.isArray(data.screeningAnswers)
+      ? clampMapArray(data.screeningAnswers, 5)
+      : undefined,
+    status: 'Recebido',
+    recruiterNote: '',
+    appliedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
+  try {
+    await setDoc(ref, appPayload);
+    await updateDoc(doc(db, 'jobs', jobId), { applicantsCount: increment(1) }).catch(() => {});
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `applications/${appId}`);
+  }
+
   return { ok: true, id: appId };
 }
 
 export async function updateApplicationDoc(appId: string, status: string, recruiterNote?: string) {
   const ref = doc(db, 'applications', appId);
   const payload: any = { status, updatedAt: serverTimestamp() };
-  if (recruiterNote !== undefined) payload.recruiterNote = recruiterNote;
-  await updateDoc(ref, payload);
+  if (recruiterNote !== undefined) payload.recruiterNote = clampString(recruiterNote, 1000);
+  try {
+    await updateDoc(ref, payload);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `applications/${appId}`);
+  }
 }
 
 export async function deleteApplicationDoc(appId: string) {
-  await deleteDoc(doc(db, 'applications', appId));
+  try {
+    await deleteDoc(doc(db, 'applications', appId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `applications/${appId}`);
+  }
 }
 
-export async function inviteResumeToJobDoc(userId: string, payload: any) {
+export async function inviteResumeToJobDoc(_userId: string, _payload: any) {
   return { alreadyApplied: false };
 }
 
 export async function markNotificationReadDoc(notificationId: string) {
-  await updateDoc(doc(db, 'notifications', notificationId), { read: true });
+  try {
+    await updateDoc(doc(db, 'notifications', notificationId), {
+      read: true,
+      updatedAt: serverTimestamp(),
+    });
+  } catch {
+    // non-fatal
+  }
 }
 
 export async function markAllNotificationsReadDoc(unreadIds: string[]) {
+  if (!unreadIds.length) return;
   const batch = writeBatch(db);
   for (const id of unreadIds) {
-    batch.update(doc(db, 'notifications', id), { read: true });
+    batch.update(doc(db, 'notifications', id), { read: true, updatedAt: serverTimestamp() });
   }
-  await batch.commit();
+  await batch.commit().catch(() => {});
 }
 
 export async function deleteNotificationDoc(notificationId: string) {
-  await deleteDoc(doc(db, 'notifications', notificationId));
+  try {
+    await deleteDoc(doc(db, 'notifications', notificationId));
+  } catch {
+    // non-fatal
+  }
 }
 
 export async function sendTestNotificationDoc(userId: string, payload: any) {
-  const notifId = `notif_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+  const notifId = `notif_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const ref = doc(db, 'notifications', notifId);
-  await setDoc(ref, {
-    ...payload,
-    id: notifId,
-    createdByUid: userId,
-    createdAt: serverTimestamp(),
-  });
+  await setDoc(
+    ref,
+    stripUndefinedDeep({
+      id: notifId,
+      recipientRole: payload.targetRole === 'rh' ? 'rh' : 'candidate',
+      recipientUid: payload.recipientUid || userId,
+      recipientName: clampString(payload.recipientName, 120),
+      recipientEmail: clampString(payload.recipientEmail, 160),
+      recipientPhone: clampString(payload.recipientPhone, 30),
+      actorUid: userId,
+      eventType: 'system_test',
+      title: clampString(payload.title, 160),
+      message: clampString(payload.message, 1500),
+      read: false,
+      emailStatus: 'desativado',
+      whatsappStatus: 'desativado',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    })
+  );
   return notifId;
 }
 
 export async function sendCompanyApplicantNotificationDoc(payload: any) {
-  const notifId = `notif_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+  const notifId = `notif_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const ref = doc(db, 'notifications', notifId);
-  await setDoc(ref, {
-    ...payload,
-    id: notifId,
-    createdAt: serverTimestamp(),
-  });
+  await setDoc(
+    ref,
+    stripUndefinedDeep({
+      ...payload,
+      id: notifId,
+      read: false,
+      emailStatus: payload.emailStatus || 'desativado',
+      whatsappStatus: payload.whatsappStatus || 'desativado',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    })
+  );
   return notifId;
 }
 
-export async function sendAdminNotificationsBatchDoc(userId: string, recipients: AdminNotificationRecipient[], notificationPayload: any) {
+export async function sendAdminNotificationsBatchDoc(
+  userId: string,
+  recipients: AdminNotificationRecipient[],
+  notificationPayload: any
+) {
   const batch = writeBatch(db);
   for (const r of recipients) {
     const newRef = doc(collection(db, 'notifications'));
-    batch.set(newRef, {
-      ...notificationPayload,
-      recipientEmail: r.email,
-      recipientUid: r.uid || r.email,
-      recipientName: r.name,
-      createdAt: serverTimestamp(),
-    });
+    batch.set(
+      newRef,
+      stripUndefinedDeep({
+        id: newRef.id,
+        recipientRole: r.role === 'rh' ? 'rh' : 'candidate',
+        recipientUid: r.uid || r.email || userId,
+        recipientName: clampString(r.name, 120),
+        recipientEmail: clampString(r.email, 160),
+        recipientPhone: clampString(r.phone, 30),
+        actorUid: userId,
+        eventType: 'admin_announcement',
+        title: clampString(notificationPayload.title, 160),
+        message: clampString(notificationPayload.message, 1500),
+        read: false,
+        emailStatus: 'desativado',
+        whatsappStatus: 'desativado',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      })
+    );
   }
   await batch.commit();
   return { sentCount: recipients.length };
 }
 
 export async function sendManualWhatsappNotification(payload: any) {
-  const notifId = `notif_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+  const notifId = `notif_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const ref = doc(db, 'notifications', notifId);
-  await setDoc(ref, {
-    ...payload,
-    id: notifId,
-    createdAt: serverTimestamp(),
-  });
+  await setDoc(
+    ref,
+    stripUndefinedDeep({
+      ...payload,
+      id: notifId,
+      read: false,
+      emailStatus: payload.emailStatus || 'desativado',
+      whatsappStatus: payload.whatsappStatus || 'enviado',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    })
+  );
   return notifId;
 }
 
-export async function saveEmployerResumeControlDoc(employerOwnerUid: string, resumeId: string, patch: any) {
-  const ref = doc(db, 'employerResumeControls', `${patch.employerId}_${resumeId}`);
-  await setDoc(ref, { ...patch, employerOwnerUid, updatedAt: serverTimestamp() }, { merge: true });
+export async function saveEmployerResumeControlDoc(
+  employerOwnerUid: string,
+  resumeId: string,
+  patch: any
+) {
+  const controlId = `${patch.employerId}_${resumeId}`;
+  const ref = doc(db, 'employerResumeControls', controlId);
+  const existing = await getDoc(ref);
+
+  try {
+    if (!existing.exists()) {
+      await setDoc(
+        ref,
+        stripUndefinedDeep({
+          employerId: clampString(patch.employerId, 128),
+          employerOwnerUid,
+          resumeId: clampString(resumeId, 128),
+          applicationId: patch.applicationId ? clampString(patch.applicationId, 128) : undefined,
+          stage: patch.stage || 'Novo',
+          note: clampString(patch.note, 1500),
+          favorite: Boolean(patch.favorite),
+          linkedJobId: patch.linkedJobId ? clampString(patch.linkedJobId, 128) : undefined,
+          updatedByUid: employerOwnerUid,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        })
+      );
+    } else {
+      const updatePayload: Record<string, any> = {
+        updatedByUid: employerOwnerUid,
+        updatedAt: serverTimestamp(),
+      };
+      if (patch.stage !== undefined) updatePayload.stage = patch.stage;
+      if (patch.note !== undefined) updatePayload.note = clampString(patch.note, 1500);
+      if (patch.favorite !== undefined) updatePayload.favorite = Boolean(patch.favorite);
+      if (patch.linkedJobId !== undefined) {
+        updatePayload.linkedJobId = clampString(patch.linkedJobId, 128);
+      }
+      await updateDoc(ref, stripUndefinedDeep(updatePayload));
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `employerResumeControls/${controlId}`);
+  }
 }
 
 function toIso(val: any): string {
@@ -723,6 +1395,7 @@ export function mapResumeDoc(id: string, data: any) {
   return {
     ...data,
     id,
+    candidateId: data.candidateId || data.ownerUid || '',
     createdAt: toIso(data.createdAt),
     updatedAt: toIso(data.updatedAt),
   };
