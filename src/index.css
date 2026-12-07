@@ -41,20 +41,26 @@
 
 @page {
   size: A4 portrait;
-  margin: 8mm 10mm;
+  margin: 0;
 }
 
 .is-print-measuring {
-  padding: 0 !important;
+  box-sizing: border-box !important;
+  padding: 13mm 15mm !important;
   margin: 0 !important;
   border: 0 !important;
   box-shadow: none !important;
   border-radius: 0 !important;
   background: #ffffff !important;
+  overflow-wrap: break-word;
 }
 
 .is-print-measuring .print\:hidden {
   display: none !important;
+}
+
+.is-print-measuring .hidden.print\:flex {
+  display: flex !important;
 }
 
 .is-print-measuring > * + * {
@@ -70,62 +76,76 @@
   display: flex !important;
   flex-direction: row !important;
   align-items: flex-start !important;
-  gap: 14px !important;
-  padding-bottom: 10px !important;
+  gap: 16px !important;
+  padding-bottom: 12px !important;
   margin-bottom: 0 !important;
+  border-bottom: 1.5px solid #cbd5e1 !important;
 }
 
 .is-print-measuring .print-sheet-photo {
-  width: 64px !important;
-  height: 64px !important;
+  width: 76px !important;
+  height: 76px !important;
   border-radius: 10px !important;
 }
 
 .is-print-measuring .print-sheet-title {
-  font-size: 18px !important;
+  font-size: 20px !important;
   line-height: 1.2 !important;
 }
 
 .is-print-measuring .print-sheet-subtitle {
-  font-size: 12.5px !important;
-  line-height: 1.3 !important;
+  font-size: 13px !important;
+  line-height: 1.35 !important;
   margin-top: 2px !important;
 }
 
 .is-print-measuring .print-sheet-meta {
   font-size: 10.5px !important;
-  line-height: 1.35 !important;
+  line-height: 1.4 !important;
   margin-top: 3px !important;
 }
 
 .is-print-measuring .print-sheet-body {
-  font-size: 11px !important;
-  line-height: 1.38 !important;
+  font-size: 11.5px !important;
+  line-height: 1.48 !important;
+}
+
+.is-print-measuring .print-sheet-body p,
+.is-print-measuring .print-sheet-body li {
+  font-size: 11.5px !important;
+  line-height: 1.48 !important;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 
 .is-print-measuring .print-sheet-body > * + * {
-  margin-top: 8px !important;
+  margin-top: 12px !important;
 }
 
 .is-print-measuring .print-sheet-section {
-  padding-top: 8px !important;
+  padding-top: 10px !important;
   padding-bottom: 0 !important;
+  border-top-color: #e2e8f0 !important;
 }
 
 .is-print-measuring .print-sheet-section > * + * {
-  margin-top: 4px !important;
+  margin-top: 5px !important;
 }
 
 .is-print-measuring .print-sheet-heading {
-  font-size: 11.5px !important;
+  font-size: 12px !important;
   line-height: 1.25 !important;
-  margin-bottom: 3px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #0f172a !important;
+  margin-bottom: 4px !important;
 }
 
 .is-print-measuring .print-sheet-grid-2 {
   display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 10px !important;
+  gap: 16px !important;
 }
 
 @media print {
@@ -134,6 +154,8 @@
     background: #ffffff !important;
     margin: 0 !important;
     padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
     height: auto !important;
     min-height: 0 !important;
     overflow: visible !important;
@@ -142,13 +164,17 @@
   }
 
   .print-resume-sheet {
+    box-sizing: border-box !important;
     zoom: var(--print-zoom, 1);
-    padding: 0 !important;
+    width: calc(100% / var(--print-zoom, 1)) !important;
+    max-width: none !important;
+    padding: 13mm 15mm !important;
     margin: 0 !important;
     border: 0 !important;
     box-shadow: none !important;
     border-radius: 0 !important;
     background: #ffffff !important;
+    overflow-wrap: break-word;
     break-inside: avoid-page;
     page-break-inside: avoid;
   }
@@ -161,64 +187,78 @@
     display: flex !important;
     flex-direction: row !important;
     align-items: flex-start !important;
-    gap: 14px !important;
-    padding-bottom: 10px !important;
+    gap: 16px !important;
+    padding-bottom: 12px !important;
     margin-bottom: 0 !important;
+    border-bottom: 1.5px solid #cbd5e1 !important;
   }
 
   .print-resume-sheet .print-sheet-photo {
-    width: 64px !important;
-    height: 64px !important;
+    width: 76px !important;
+    height: 76px !important;
     border-radius: 10px !important;
   }
 
   .print-resume-sheet .print-sheet-title {
-    font-size: 18px !important;
+    font-size: 20px !important;
     line-height: 1.2 !important;
   }
 
   .print-resume-sheet .print-sheet-subtitle {
-    font-size: 12.5px !important;
-    line-height: 1.3 !important;
+    font-size: 13px !important;
+    line-height: 1.35 !important;
     margin-top: 2px !important;
   }
 
   .print-resume-sheet .print-sheet-meta {
     font-size: 10.5px !important;
-    line-height: 1.35 !important;
+    line-height: 1.4 !important;
     margin-top: 3px !important;
   }
 
   .print-resume-sheet .print-sheet-body {
-    font-size: 11px !important;
-    line-height: 1.38 !important;
+    font-size: 11.5px !important;
+    line-height: 1.48 !important;
+  }
+
+  .print-resume-sheet .print-sheet-body p,
+  .print-resume-sheet .print-sheet-body li {
+    font-size: 11.5px !important;
+    line-height: 1.48 !important;
+    max-width: 100%;
+    overflow-wrap: break-word;
   }
 
   .print-resume-sheet .print-sheet-body > * + * {
-    margin-top: 8px !important;
+    margin-top: 12px !important;
   }
 
   .print-resume-sheet .print-sheet-section {
-    padding-top: 8px !important;
+    padding-top: 10px !important;
     padding-bottom: 0 !important;
+    border-top-color: #e2e8f0 !important;
     break-inside: avoid;
     page-break-inside: avoid;
   }
 
   .print-resume-sheet .print-sheet-section > * + * {
-    margin-top: 4px !important;
+    margin-top: 5px !important;
   }
 
   .print-resume-sheet .print-sheet-heading {
-    font-size: 11.5px !important;
+    font-size: 12px !important;
     line-height: 1.25 !important;
-    margin-bottom: 3px !important;
+    font-weight: 700 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #0f172a !important;
+    margin-bottom: 4px !important;
   }
 
   .print-resume-sheet .print-sheet-grid-2 {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 10px !important;
+    gap: 16px !important;
   }
 
   .print-resume-sheet section,

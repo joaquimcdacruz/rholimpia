@@ -879,9 +879,16 @@ export function ResumeControlView({
                       <p>• Já trabalhou anteriormente no Iquegami Supermercados.</p>
                     )}
                     {referralInfo && <p>• Como conheceu / Indicação: {referralInfo}</p>}
-                    {additionalNotes && <p>• Observações: {additionalNotes}</p>}
+                    {additionalNotes && (
+                      <p className="break-words">• Observações: {additionalNotes}</p>
+                    )}
                   </div>
                 )}
+
+                <div className="hidden print:flex items-center justify-between pt-4 mt-4 border-t border-slate-200 text-[10px] text-slate-400">
+                  <span>Currículo gerado pelo Portal RH Olímpia</span>
+                  <span>rholimpia.com.br</span>
+                </div>
               </div>
             </div>
           ) : (

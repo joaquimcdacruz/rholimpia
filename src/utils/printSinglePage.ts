@@ -1,5 +1,5 @@
-const A4_PRINT_WIDTH_PX = 718; // ~190mm at 96dpi (A4 210mm minus 2x10mm margins)
-const A4_SINGLE_PAGE_MAX_HEIGHT_PX = 955; // ~252mm safe printable height inside A4 297mm
+const A4_PRINT_WIDTH_PX = 794; // Full A4 width (210mm at 96dpi; sheet applies internal 13mm/15mm padding)
+const A4_SINGLE_PAGE_MAX_HEIGHT_PX = 1090; // Safe height inside A4 297mm (1122px) including internal padding
 
 /**
  * Measures the printable resume sheet at A4 width using the compact print layout
@@ -36,7 +36,7 @@ export function calibratePrintSinglePage(sheetElement: HTMLElement | null): () =
 
   const scale =
     measuredHeight > A4_SINGLE_PAGE_MAX_HEIGHT_PX
-      ? Math.max(0.55, Math.floor(((A4_SINGLE_PAGE_MAX_HEIGHT_PX - 12) / measuredHeight) * 1000) / 1000)
+      ? Math.max(0.5, Math.floor(((A4_SINGLE_PAGE_MAX_HEIGHT_PX - 12) / measuredHeight) * 1000) / 1000)
       : 1;
 
   sheetElement.style.setProperty('--print-zoom', String(scale));
