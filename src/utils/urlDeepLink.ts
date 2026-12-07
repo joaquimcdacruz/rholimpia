@@ -13,14 +13,14 @@ export function slugifyCompany(name: string): string {
 
 export function getJobDirectUrl(jobId: string): string {
   const encoded = encodeURIComponent(jobId);
-  if (typeof window === 'undefined') return `/?vaga=${encoded}`;
-  return `${window.location.origin}/?vaga=${encoded}`;
+  const base = typeof window === 'undefined' ? PORTAL_BRAND.website : window.location.origin;
+  return `${base}/?vaga=${encoded}`;
 }
 
 export function getCompanyDirectUrl(companyName: string): string {
   const slug = encodeURIComponent(slugifyCompany(companyName));
-  if (typeof window === 'undefined') return `/?empresa=${slug}`;
-  return `${window.location.origin}/?empresa=${slug}`;
+  const base = typeof window === 'undefined' ? PORTAL_BRAND.website : window.location.origin;
+  return `${base}/?empresa=${slug}`;
 }
 
 export function buildJobShareText(job: Job): string {

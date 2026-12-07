@@ -45,6 +45,17 @@ export function Footer({
             <p className="text-xs text-slate-500 leading-relaxed">
               Cidades integradas: Olímpia · Bebedouro · Catanduva · Barretos · Guaraci · Severínia · São José do Rio Preto e região.
             </p>
+            <p className="text-xs text-slate-500">
+              Site oficial:{' '}
+              <a
+                href={PORTAL_BRAND.website}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-teal-700 hover:underline"
+              >
+                rholimpia.com.br
+              </a>
+            </p>
           </div>
 
           <div className="md:col-span-3 space-y-2.5">

@@ -65,12 +65,12 @@ export function TermsOfUseView({ onBack, onOpenPrivacy }: TermsOfUseViewProps) {
                 <p>
                   <strong>Site:</strong>{' '}
                   <a
-                    href="https://rholimpia.vercel.app"
+                    href="https://rholimpia.com.br"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-teal-700 underline hover:text-teal-900"
                   >
-                    https://rholimpia.vercel.app
+                    https://rholimpia.com.br
                   </a>
                 </p>
               </div>
@@ -230,12 +230,12 @@ export function TermsOfUseView({ onBack, onOpenPrivacy }: TermsOfUseViewProps) {
                   <span>
                     Site:{' '}
                     <a
-                      href="https://rholimpia.vercel.app"
+                      href="https://rholimpia.com.br"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="font-semibold text-teal-700 underline hover:text-teal-900"
                     >
-                      https://rholimpia.vercel.app
+                      https://rholimpia.com.br
                     </a>
                   </span>
                 </div>

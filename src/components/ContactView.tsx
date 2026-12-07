@@ -510,6 +510,17 @@ export function ContactView({
                   <strong className="text-slate-900">CNPJ:</strong> 29.867.837/0001-14
                 </p>
                 <p>
+                  <strong className="text-slate-900">Site Oficial:</strong>{' '}
+                  <a
+                    href={PORTAL_BRAND.website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-teal-700 font-semibold underline hover:text-teal-900"
+                  >
+                    {PORTAL_BRAND.website}
+                  </a>
+                </p>
+                <p>
                   <strong className="text-slate-900">Área de atuação:</strong> Olímpia, Severínia, Guaraci, Cajobi, Bebedouro, Barretos, Catanduva e São José do Rio Preto
                 </p>
               </div>

@@ -11,6 +11,7 @@ export const PORTAL_BRAND = {
   name: 'RH Olímpia',
   legalName: 'RH Olímpia — Portal de Empresas & Oportunidades',
   slogan: 'Conectando empresas e talentos em Olímpia e região',
+  website: 'https://rholimpia.com.br',
   logoPath: '/assets/aistudio/Logo_RH_Portal_Ol_mpia_em_Azul_e_Teal_a2d57807.png',
   iconPath: '/assets/aistudio/Logo_RH_Portal_Ol_mpia_em_Azul_e_Teal_a2d57807.png',
 };

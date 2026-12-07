@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://rholimpia.com.br/sitemap.xml

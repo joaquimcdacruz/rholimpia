@@ -1,4 +1,4 @@
-import { Shield, ArrowLeft, Mail, Phone, MapPin } from 'lucide-react';
+import { Shield, ArrowLeft, Mail, Phone, MapPin, Globe } from 'lucide-react';
 import { PORTAL_BRAND } from '../data/iquegamiStores';
 
 interface PrivacyPolicyViewProps {
@@ -158,6 +158,20 @@ export function PrivacyPolicyView({ onBack }: PrivacyPolicyViewProps) {
                 <div className="flex items-center gap-3 text-slate-700">
                   <MapPin className="w-5 h-5 text-teal-600 shrink-0" />
                   <span>Endereço: Rua Bernardino de Campos, 120 – Patrimônio de São João Batista, Olímpia - SP</span>
+                </div>
+                <div className="flex items-center gap-3 text-slate-700">
+                  <Globe className="w-5 h-5 text-teal-600 shrink-0" />
+                  <span>
+                    Site oficial:{' '}
+                    <a
+                      href={PORTAL_BRAND.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-teal-700 underline hover:text-teal-900"
+                    >
+                      {PORTAL_BRAND.website}
+                    </a>
+                  </span>
                 </div>
               </div>
             </section>
