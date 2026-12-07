@@ -392,7 +392,6 @@ export async function seedDefaultJobsIfEmpty() {
   } catch {}
 }
 
-
 export async function createEmployerDoc(employerId: string, data: any) {
   const ref = doc(db, 'employers', employerId);
   const pubRef = doc(db, 'publicCompanies', employerId);
@@ -662,34 +661,87 @@ export async function saveEmployerResumeControlDoc(employerOwnerUid: string, res
   await setDoc(ref, { ...patch, employerOwnerUid, updatedAt: serverTimestamp() }, { merge: true });
 }
 
+function toIso(val: any): string {
+  if (!val) return new Date().toISOString();
+  if (typeof val === 'string') return val;
+  if (typeof val.toDate === 'function') {
+    try {
+      return val.toDate().toISOString();
+    } catch {
+      return new Date().toISOString();
+    }
+  }
+  if (val instanceof Date) return val.toISOString();
+  return String(val);
+}
+
 export function mapEmployerResumeControlDoc(id: string, data: any) {
-  return { id, ...data };
+  return {
+    ...data,
+    id,
+    updatedAt: toIso(data.updatedAt),
+  };
 }
 
 export function mapEmployerDoc(id: string, data: any) {
-  return { id, ...data };
+  return {
+    ...data,
+    id,
+    createdAt: toIso(data.createdAt),
+    updatedAt: toIso(data.updatedAt),
+  };
 }
 
 export function mapPublicCompanyDoc(id: string, data: any) {
-  return { id, ...data };
+  return {
+    ...data,
+    id,
+    createdAt: toIso(data.createdAt),
+    updatedAt: toIso(data.updatedAt),
+  };
 }
 
 export function mapJobDoc(id: string, data: any) {
-  return { id, ...data };
+  return {
+    ...data,
+    id,
+    createdAt: toIso(data.createdAt),
+    updatedAt: toIso(data.updatedAt),
+  };
 }
 
 export function mapCandidateDoc(id: string, data: any) {
-  return { id, ...data };
+  return {
+    ...data,
+    id,
+    createdAt: toIso(data.createdAt),
+    updatedAt: toIso(data.updatedAt),
+  };
 }
 
 export function mapResumeDoc(id: string, data: any) {
-  return { id, ...data };
+  return {
+    ...data,
+    id,
+    createdAt: toIso(data.createdAt),
+    updatedAt: toIso(data.updatedAt),
+  };
 }
 
 export function mapApplicationDoc(id: string, data: any) {
-  return { id, ...data };
+  return {
+    ...data,
+    id,
+    appliedAt: toIso(data.appliedAt || data.createdAt),
+    updatedAt: toIso(data.updatedAt),
+  };
 }
 
 export function mapNotificationDoc(id: string, data: any) {
-  return { id, ...data };
+  return {
+    ...data,
+    id,
+    createdAt: toIso(data.createdAt),
+    updatedAt: toIso(data.updatedAt),
+  };
 }
