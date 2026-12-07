@@ -28,7 +28,10 @@ export type ActiveTab =
   | 'candidato'
   | 'curriculos'
   | 'empresa'
-  | 'rh-login';
+  | 'rh-login'
+  | 'privacidade'
+  | 'termos'
+  | 'fale-conosco';
 
 interface HeaderProps {
   activeTab: ActiveTab;
@@ -109,12 +112,14 @@ export function Header({
         { id: 'empresa', label: 'Área RH' },
         { id: 'vagas', label: 'Ver Mural Público' },
         { id: 'empresas', label: 'Guia de Empresas' },
+        { id: 'fale-conosco', label: 'Fale Conosco' },
       ]
     : isCompanyOnly
       ? [
           { id: 'inicio', label: 'Início' },
           { id: 'vagas', label: 'Vagas' },
           { id: 'empresas', label: 'Guia de Empresas' },
+          { id: 'fale-conosco', label: 'Fale Conosco' },
         ]
       : [
           { id: 'inicio', label: 'Início' },
@@ -122,6 +127,7 @@ export function Header({
           { id: 'empresas', label: 'Guia de Empresas' },
           { id: 'curriculos', label: 'Meu Currículo' },
           { id: 'candidato', label: 'Minhas Candidaturas' },
+          { id: 'fale-conosco', label: 'Fale Conosco' },
         ];
 
   const handleNav = (id: ActiveTab) => {
@@ -196,7 +202,7 @@ export function Header({
         {/* Zone 2: Single-line navigation links */}
         <nav
           aria-label="Navegação principal"
-          className="hidden md:flex items-center gap-4 lg:gap-6 text-sm font-medium text-slate-600"
+          className="hidden md:flex items-center gap-3 lg:gap-5 text-sm font-medium text-slate-600"
         >
           {navItems.map((item) => {
             const isActive = activeTab === item.id;

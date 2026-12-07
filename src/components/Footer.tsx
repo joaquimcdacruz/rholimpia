@@ -107,6 +107,15 @@ export function Footer({
                   Guia de Empresas
                 </button>
               </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('fale-conosco')}
+                  className="hover:text-teal-700 transition-colors cursor-pointer"
+                >
+                  Fale Conosco
+                </button>
+              </li>
               {!isCandidateOnly && (
                 <li>
                   <button
@@ -134,9 +143,35 @@ export function Footer({
         </div>
 
         <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-500">
-          <p>
-            © {new Date().getFullYear()} {PORTAL_BRAND.legalName}. Todos os direitos reservados.
-          </p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p>
+              © {new Date().getFullYear()} {PORTAL_BRAND.legalName}. Todos os direitos reservados.
+            </p>
+            <span className="text-slate-300 hidden sm:inline">|</span>
+            <button
+              type="button"
+              onClick={() => onNavigate('privacidade')}
+              className="hover:text-slate-900 transition-colors cursor-pointer font-medium"
+            >
+              Política de Privacidade
+            </button>
+            <span className="text-slate-300">|</span>
+            <button
+              type="button"
+              onClick={() => onNavigate('termos')}
+              className="hover:text-slate-900 transition-colors cursor-pointer font-medium"
+            >
+              Termos de Uso
+            </button>
+            <span className="text-slate-300">|</span>
+            <button
+              type="button"
+              onClick={() => onNavigate('fale-conosco')}
+              className="hover:text-slate-900 transition-colors cursor-pointer font-medium"
+            >
+              Fale Conosco
+            </button>
+          </div>
           {!isCandidateOnly && (
             <button
               type="button"

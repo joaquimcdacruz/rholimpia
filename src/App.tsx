@@ -15,6 +15,9 @@ import { NotificationToast } from './components/NotificationToast';
 import { ResumeControlView } from './components/ResumeControlView';
 import { RhAccessView } from './components/RhAccessView';
 import { SectorsAndCompanies } from './components/SectorsAndCompanies';
+import { PrivacyPolicyView } from './components/PrivacyPolicyView';
+import { TermsOfUseView } from './components/TermsOfUseView';
+import { ContactView } from './components/ContactView';
 import { IQUEGAMI_BRAND, PORTAL_BRAND } from './data/iquegamiStores';
 import { OperationType, auth, db, googleProvider, handleFirestoreError } from './firebase';
 import {
@@ -94,6 +97,9 @@ const VALID_TABS: ActiveTab[] = [
   'curriculos',
   'empresa',
   'rh-login',
+  'privacidade',
+  'termos',
+  'fale-conosco',
 ];
 
 function getTabFromHash(): ActiveTab {
@@ -2079,6 +2085,38 @@ export default function App() {
                     syncUrlDeepLink({ jobId: targetId });
                   }
                 }}
+              />
+            )}
+
+            {activeTab === 'privacidade' && (
+              <PrivacyPolicyView onBack={() => handleNavigate('vagas')} />
+            )}
+
+            {activeTab === 'termos' && (
+              <TermsOfUseView
+                onBack={() => handleNavigate('vagas')}
+                onOpenPrivacy={() => handleNavigate('privacidade')}
+              />
+            )}
+
+            {activeTab === 'fale-conosco' && (
+              <ContactView
+                onBack={() => handleNavigate('vagas')}
+                onOpenPrivacy={() => handleNavigate('privacidade')}
+                onOpenTerms={() => handleNavigate('termos')}
+                defaultName={
+                  candidate?.fullName ||
+                  activeEmployer?.contactName ||
+                  firebaseUser?.displayName ||
+                  ''
+                }
+                defaultEmail={
+                  candidate?.email ||
+                  activeEmployer?.contactEmail ||
+                  firebaseUser?.email ||
+                  ''
+                }
+                defaultPhone={candidate?.phone || activeEmployer?.contactPhone || ''}
               />
             )}
 
