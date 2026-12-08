@@ -283,36 +283,36 @@ async function sendRealEmail(params: {
   replyTo?: string;
   htmlOverride?: string;
 }): Promise<{ status: DeliveryChannelStatus; detail?: string }> {
-  const provider = getEmailProvider();
-  if (provider === 'none') {
-    return {
-      status: 'pendente',
-      detail: 'Provedor de e-mail (RESEND_API_KEY ou SMTP) ainda não configurado no servidor.',
-    };
-  }
+  try {
+    const provider = getEmailProvider();
+    if (provider === 'none') {
+      return {
+        status: 'pendente',
+        detail: 'Provedor de e-mail (RESEND_API_KEY ou SMTP) ainda não configurado no servidor.',
+      };
+    }
 
-  const cleanSubject = (params.subject || `[RH Olímpia] ${params.title}`)
-    .replace(/[\r\n]+/g, ' ')
-    .trim()
-    .slice(0, 200);
-  const text = `${params.title}\n\n${params.message}\n\nPortal: ${params.portalUrl}`;
-  const html =
-    params.htmlOverride ||
-    buildEmailHtml({
-      recipientName: params.recipientName,
-      title: params.title,
-      message: params.message,
-      portalUrl: params.portalUrl,
-    });
-  const safeReplyTo =
-    params.replyTo && !/[\r\n]/.test(params.replyTo) && EMAIL_REGEX.test(params.replyTo)
-      ? params.replyTo.trim()
-      : undefined;
+    const cleanSubject = (params.subject || `[RH Olímpia] ${params.title}`)
+      .replace(/[\r\n]+/g, ' ')
+      .trim()
+      .slice(0, 200);
+    const text = `${params.title}\n\n${params.message}\n\nPortal: ${params.portalUrl}`;
+    const html =
+      params.htmlOverride ||
+      buildEmailHtml({
+        recipientName: params.recipientName,
+        title: params.title,
+        message: params.message,
+        portalUrl: params.portalUrl,
+      });
+    const safeReplyTo =
+      params.replyTo && !/[\r\n]/.test(params.replyTo) && EMAIL_REGEX.test(params.replyTo)
+        ? params.replyTo.trim()
+        : undefined;
 
-  if (provider === 'resend') {
-    const apiKey = process.env.RESEND_API_KEY!.trim();
-    const from = process.env.EMAIL_FROM?.trim() || 'RH Olímpia <onboarding@resend.dev>';
-    try {
+    if (provider === 'resend') {
+      const apiKey = process.env.RESEND_API_KEY!.trim();
+      const from = process.env.EMAIL_FROM?.trim() || 'RH Olímpia <onboarding@resend.dev>';
       const resendPayload: Record<string, unknown> = {
         from,
         to: [params.to],
@@ -339,15 +339,8 @@ async function sendRealEmail(params: {
         };
       }
       return { status: 'enviado', detail: 'E-mail entregue via Resend.' };
-    } catch (err) {
-      return {
-        status: 'falha',
-        detail: `Erro de conexão ao enviar e-mail: ${err instanceof Error ? err.message : 'desconhecido'}`,
-      };
     }
-  }
 
-  try {
     const portNum = Number(process.env.SMTP_PORT || '587');
     const transporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST!.trim(),
@@ -357,6 +350,8 @@ async function sendRealEmail(params: {
         user: process.env.SMTP_USER!.trim(),
         pass: process.env.SMTP_PASS!.trim(),
       },
+      connectionTimeout: 10000,
+      socketTimeout: 10000,
     });
     const from = process.env.SMTP_FROM?.trim() || process.env.SMTP_USER!.trim();
     await transporter.sendMail({
@@ -371,7 +366,7 @@ async function sendRealEmail(params: {
   } catch (err) {
     return {
       status: 'falha',
-      detail: `Falha SMTP: ${err instanceof Error ? err.message : 'desconhecido'}`,
+      detail: `Falha ao enviar e-mail: ${err instanceof Error ? err.message : 'desconhecido'}`,
     };
   }
 }
