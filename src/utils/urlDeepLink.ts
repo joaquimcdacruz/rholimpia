@@ -122,6 +122,7 @@ export function syncUrlDeepLink(params: {
   jobCity?: string | null;
   companySlug?: string | null;
   fallbackPath?: string;
+  pushHistory?: boolean;
 }): void {
   if (typeof window === 'undefined') return;
   let targetUrl = params.fallbackPath || '/vagas';
@@ -132,6 +133,10 @@ export function syncUrlDeepLink(params: {
   }
   const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
   if (current !== targetUrl) {
-    window.history.replaceState(null, '', targetUrl);
+    if (params.pushHistory) {
+      window.history.pushState(null, '', targetUrl);
+    } else {
+      window.history.replaceState(null, '', targetUrl);
+    }
   }
 }

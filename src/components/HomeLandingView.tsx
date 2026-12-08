@@ -1,26 +1,34 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
   ArrowRight,
+  ArrowUpRight,
+  BookOpen,
   Briefcase,
   Building2,
   CheckCircle2,
   LogIn,
+  MapPin,
   MessageCircle,
   PlusCircle,
   ShieldCheck,
   Star,
   Users,
 } from 'lucide-react';
-import { BookOpen } from 'lucide-react';
 import { BLOG_ARTICLES, type BlogArticle } from '../data/blogArticles';
-import { PORTAL_BRAND } from '../data/iquegamiStores';
+import { PORTAL_BRAND, getCompanyLogo } from '../data/iquegamiStores';
+import { formatRelativeDate, getJobStatusMeta } from '../utils/formatters';
+import { buildJobPath } from '../utils/urlSlug';
 import { CompanyRegistrationModal } from './CompanyRegistrationModal';
 import { PartnerCompaniesSection } from './PartnerCompaniesSection';
 import { RecommendationsBanner } from './RecommendationsBanner';
-import type { CompanySummary, EmployerAccount, PublicCompany } from '../types';
+import { ShareJobButton } from './ShareJobButton';
+import type { CompanySummary, EmployerAccount, Job, PublicCompany } from '../types';
 
 interface HomeLandingViewProps {
+  jobs?: Job[];
+  loadingJobs?: boolean;
+  onSelectJob?: (job: Job) => void;
   onNavigate: (
     tab:
       | 'vagas'
@@ -60,6 +68,9 @@ interface HomeLandingViewProps {
 }
 
 export function HomeLandingView({
+  jobs = [],
+  loadingJobs = false,
+  onSelectJob,
   onNavigate,
   onOpenBlogArticle,
   blogArticles = BLOG_ARTICLES,
@@ -74,6 +85,30 @@ export function HomeLandingView({
 }: HomeLandingViewProps) {
   const [showRegisterModal, setShowRegisterModal] = useState(false);
   const canRegisterCompany = !isCandidateOnly && !isCompanyOnly;
+
+  const homeFeaturedJobs = useMemo(() => {
+    const active = jobs.filter((j) => j.status === 'Ativa');
+    return [...active]
+      .sort((a, b) => {
+        if (a.featured !== b.featured) return a.featured ? -1 : 1;
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      })
+      .slice(0, 6);
+  }, [jobs]);
+
+  const totalActiveJobsCount = useMemo(
+    () => jobs.filter((j) => j.status === 'Ativa').length,
+    [jobs]
+  );
+
+  const resolveJobLogo = (job: Job) => {
+    const pc =
+      publicCompanies.find((c) => c.id === job.employerId) ??
+      publicCompanies.find(
+        (c) => c.companyName.trim().toLowerCase() === job.company.trim().toLowerCase()
+      );
+    return job.companyLogoUrl || pc?.logoUrl || getCompanyLogo(job.company);
+  };
 
   return (
     <div className="space-y-16 pb-20">
@@ -177,6 +212,215 @@ export function HomeLandingView({
             </div>
           </div>
         </div>
+      </section>
+
+      {/* Open Jobs Showcase + "Ver mais vagas" CTA */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-7">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
+              Oportunidades abertas
+            </p>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+              Vagas recentes em Olímpia e região
+            </h2>
+            <p className="text-sm text-slate-600 tabular-nums">
+              {totalActiveJobsCount > 0
+                ? `${totalActiveJobsCount} ${
+                    totalActiveJobsCount === 1 ? 'vaga ativa' : 'vagas ativas'
+                  } para candidatura direta no portal.`
+                : 'Acompanhe as oportunidades atualizadas em tempo real pelas empresas locais.'}
+            </p>
+          </div>
+
+          <a
+            href="/vagas"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('vagas');
+            }}
+            className="inline-flex items-center gap-2 px-4 min-h-[42px] text-xs sm:text-sm font-bold text-slate-800 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
+          >
+            <span>Ver todas as vagas</span>
+            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          </a>
+        </div>
+
+        {loadingJobs && homeFeaturedJobs.length === 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {[1, 2, 3, 4, 5, 6].map((idx) => (
+              <div
+                key={idx}
+                className="h-56 bg-white border border-slate-200 rounded-2xl animate-pulse"
+              />
+            ))}
+          </div>
+        ) : homeFeaturedJobs.length === 0 ? (
+          <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-3">
+            <Briefcase className="w-8 h-8 text-teal-700 mx-auto" aria-hidden="true" />
+            <h3 className="font-display text-lg font-bold text-slate-900">
+              Novas vagas sendo publicadas em breve
+            </h3>
+            <p className="text-sm text-slate-600 max-w-lg mx-auto">
+              Cadastre seu currículo gratuitamente ou explore o mural completo para acompanhar as
+              próximas contratações.
+            </p>
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => onNavigate('vagas')}
+                className="inline-flex items-center gap-2 px-5 min-h-[44px] bg-slate-900 hover:bg-teal-800 text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer"
+              >
+                <span>Ir para o Mural de Vagas</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {homeFeaturedJobs.map((job) => {
+                const statusMeta = getJobStatusMeta(job.status);
+                const jobHref = buildJobPath(job, undefined, undefined, jobs);
+                const logoUrl = resolveJobLogo(job);
+                return (
+                  <article
+                    key={job.id}
+                    className="bg-white border border-slate-200 hover:border-slate-300 rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4 transition-all duration-200 hover:shadow-xs"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold min-w-0">
+                          <span className="text-teal-800 truncate">{job.category}</span>
+                          <span className="text-slate-300" aria-hidden="true">
+                            ·
+                          </span>
+                          <span className={statusMeta.textClass}>{statusMeta.label}</span>
+                          {job.featured && (
+                            <>
+                              <span className="text-slate-300" aria-hidden="true">
+                                ·
+                              </span>
+                              <span className="text-red-700">Destaque</span>
+                            </>
+                          )}
+                        </div>
+                        <ShareJobButton job={job} variant="icon" align="right" />
+                      </div>
+
+                      <div>
+                        <h3 className="font-display text-lg font-bold text-slate-900 leading-snug">
+                          <a
+                            href={jobHref}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              if (onSelectJob) {
+                                onSelectJob(job);
+                              } else {
+                                onNavigate('vagas');
+                              }
+                            }}
+                            className="hover:text-teal-700 transition-colors"
+                          >
+                            {job.title}
+                          </a>
+                        </h3>
+
+                        <div className="flex items-center gap-2 mt-2">
+                          {logoUrl && (
+                            <img
+                              src={logoUrl}
+                              alt={`Logo de ${job.company}`}
+                              referrerPolicy="no-referrer"
+                              className="h-4 w-auto max-w-[60px] object-contain shrink-0"
+                            />
+                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onSelectCompany ? onSelectCompany(job.company) : onNavigate('vagas')
+                            }
+                            className="text-xs sm:text-sm font-medium text-slate-700 hover:text-teal-700 truncate cursor-pointer text-left"
+                          >
+                            {job.company}
+                          </button>
+                        </div>
+
+                        <p className="text-xs text-slate-500 mt-1.5 flex items-center gap-1.5">
+                          <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                          <span className="truncate">
+                            {job.city}, SP{job.neighborhood ? ` · ${job.neighborhood}` : ''}
+                          </span>
+                        </p>
+                      </div>
+
+                      <p className="font-mono text-sm font-semibold text-slate-900 tabular-nums">
+                        {job.salaryDisplay || 'Salário a combinar'}
+                      </p>
+
+                      {job.description && (
+                        <p className="text-xs sm:text-[13px] text-slate-600 line-clamp-2 leading-relaxed">
+                          {job.description}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+                      <span className="text-xs text-slate-500 tabular-nums truncate">
+                        {job.contractType} · {job.modality} · {formatRelativeDate(job.createdAt)}
+                      </span>
+                      <a
+                        href={jobHref}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          if (onSelectJob) {
+                            onSelectJob(job);
+                          } else {
+                            onNavigate('vagas');
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 px-3.5 min-h-[38px] text-xs font-bold bg-slate-900 hover:bg-teal-800 text-white rounded-xl transition-colors whitespace-nowrap shrink-0"
+                      >
+                        <span>Ver vaga</span>
+                        <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                      </a>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            {/* Bottom Prominent CTA to See More Jobs */}
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <a
+                href="/vagas"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate('vagas');
+                }}
+                className="inline-flex items-center justify-center gap-2 px-7 min-h-[48px] text-sm font-bold bg-red-600 hover:bg-red-700 text-white rounded-xl transition-colors shadow-sm whitespace-nowrap"
+              >
+                <Briefcase className="w-4 h-4" aria-hidden="true" />
+                <span className="tabular-nums">
+                  {totalActiveJobsCount > homeFeaturedJobs.length
+                    ? `Ver mais vagas (${totalActiveJobsCount} abertas no mural)`
+                    : 'Ver mais vagas no mural'}
+                </span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </a>
+
+              {!isCompanyOnly && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('curriculos')}
+                  className="inline-flex items-center justify-center gap-2 px-6 min-h-[48px] text-sm font-semibold bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 rounded-xl transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <span>Cadastrar Currículo Grátis</span>
+                </button>
+              )}
+            </div>
+          </>
+        )}
       </section>
 
       {/* Showcase of Registered Companies & Founding Partners */}

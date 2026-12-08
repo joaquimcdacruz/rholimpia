@@ -28,6 +28,9 @@ const ContactView = lazy(() => import('./components/ContactView').then((m) => ({
 const EmployerAreaView = lazy(() =>
   import('./components/EmployerAreaView').then((m) => ({ default: m.EmployerAreaView }))
 );
+const JobDetailPageView = lazy(() =>
+  import('./components/JobDetailPageView').then((m) => ({ default: m.JobDetailPageView }))
+);
 const PrivacyPolicyView = lazy(() =>
   import('./components/PrivacyPolicyView').then((m) => ({ default: m.PrivacyPolicyView }))
 );
@@ -112,6 +115,7 @@ import {
   slugifyCompany,
   syncUrlDeepLink,
 } from './utils/urlDeepLink';
+import { findJobBySlugOrId } from './utils/urlSlug';
 import { syncSeoMetadata } from './utils/seoMetadata';
 
 const VALID_TABS: ActiveTab[] = [
@@ -201,6 +205,7 @@ export default function App() {
     activeTabRef.current = tab;
     setActiveTabState(tab);
     setSelectedBlogSlug(tab === 'blog' ? blogSlug : null);
+    setSelectedJobSlugOrId(null);
     setActiveSeoJobId(null);
     if (typeof window !== 'undefined') {
       const target =
@@ -241,9 +246,12 @@ export default function App() {
   const [selectedModality, setSelectedModality] = useState('Todas');
   const [selectedCompanyFilter, setSelectedCompanyFilter] = useState<string | null>(null);
   const [selectedCareerCompany, setSelectedCareerCompany] = useState<string | null>(null);
-  const [deepLinkJobId, setDeepLinkJobId] = useState<string | null>(
+  const [selectedJobSlugOrId, setSelectedJobSlugOrId] = useState<string | null>(
     () => readInitialDeepLinkParams().jobId
   );
+  const [jobBackOrigin, setJobBackOrigin] = useState<
+    'inicio' | 'vagas' | 'empresas' | { company: string }
+  >('vagas');
   const [activeSeoJobId, setActiveSeoJobId] = useState<string | null>(
     () => readInitialDeepLinkParams().jobId
   );
@@ -269,17 +277,19 @@ export default function App() {
       const { jobId, companySlug } = readInitialDeepLinkParams();
       if (jobId) {
         setSelectedCareerCompany(null);
-        setDeepLinkJobId(jobId);
+        setSelectedJobSlugOrId(jobId);
         setActiveSeoJobId(jobId);
         activeTabRef.current = 'vagas';
         setActiveTabState('vagas');
         return;
       }
       if (companySlug) {
+        setSelectedJobSlugOrId(null);
         setActiveSeoJobId(null);
         setPendingCompanySlug(companySlug);
         return;
       }
+      setSelectedJobSlugOrId(null);
       setActiveSeoJobId(null);
       setSelectedCareerCompany(null);
       const next = getTabFromLocation();
@@ -857,11 +867,16 @@ export default function App() {
     }
   }, [pendingCompanySlug, publicCompanies, companies, employers]);
 
+  const resolvedSelectedJob = useMemo(() => {
+    if (!selectedJobSlugOrId) return null;
+    return findJobBySlugOrId(selectedJobSlugOrId, activePublicJobs);
+  }, [selectedJobSlugOrId, activePublicJobs]);
+
   useEffect(() => {
     syncSeoMetadata({
       activeTab,
       selectedCareerCompany,
-      deepLinkJobId: activeSeoJobId || deepLinkJobId,
+      deepLinkJobId: activeSeoJobId || selectedJobSlugOrId,
       selectedBlogSlug,
       jobs: activePublicJobs,
       publicCompanies,
@@ -871,7 +886,7 @@ export default function App() {
     activeTab,
     selectedCareerCompany,
     activeSeoJobId,
-    deepLinkJobId,
+    selectedJobSlugOrId,
     selectedBlogSlug,
     activePublicJobs,
     publicCompanies,
@@ -1002,6 +1017,7 @@ export default function App() {
 
   const handleNavigate = (tab: ActiveTab) => {
     setSelectedCareerCompany(null);
+    setSelectedJobSlugOrId(null);
     if (tab === 'empresa') {
       if (!firebaseUser || !canAccessRh) {
         setActiveTab('rh-login');
@@ -1019,6 +1035,7 @@ export default function App() {
 
   const handleOpenRhAccess = () => {
     setSelectedCareerCompany(null);
+    setSelectedJobSlugOrId(null);
     if (firebaseUser && canAccessRh) {
       setEmployerInitialMode('manage');
       setActiveTab('empresa');
@@ -1031,6 +1048,7 @@ export default function App() {
   const handleExitRh = async () => {
     clearSubscriptions();
     setSelectedCareerCompany(null);
+    setSelectedJobSlugOrId(null);
     setActiveTab('vagas');
     await handleSignOutAll();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1042,6 +1060,7 @@ export default function App() {
 
   const handleHeroSearch = (queryText: string, cityVal: string) => {
     setSelectedCareerCompany(null);
+    setSelectedJobSlugOrId(null);
     setSearchQuery(queryText);
     setSelectedCity(cityVal);
     setSelectedCompanyFilter(null);
@@ -1049,6 +1068,7 @@ export default function App() {
 
   const handleSelectCity = (cityVal: string) => {
     setSelectedCareerCompany(null);
+    setSelectedJobSlugOrId(null);
     setSelectedCity(cityVal);
     setSelectedCompanyFilter(null);
     setActiveTab('vagas');
@@ -1058,11 +1078,38 @@ export default function App() {
   };
 
   const handleSelectCompany = (companyName: string) => {
+    setSelectedJobSlugOrId(null);
     setActiveSeoJobId(null);
     setSelectedCareerCompany(companyName);
-    syncUrlDeepLink({ companySlug: slugifyCompany(companyName) });
+    syncUrlDeepLink({ companySlug: slugifyCompany(companyName), pushHistory: true });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const handleOpenJobPage = useCallback(
+    (job: Job, origin?: 'inicio' | 'vagas' | 'empresas' | { company: string }) => {
+      setSelectedCareerCompany(null);
+      setSelectedJobSlugOrId(job.id);
+      setActiveSeoJobId(job.id);
+      setJobBackOrigin(
+        origin ??
+          (activeTabRef.current === 'inicio'
+            ? 'inicio'
+            : activeTabRef.current === 'empresas'
+              ? 'empresas'
+              : 'vagas')
+      );
+      setActiveTabState('vagas');
+      activeTabRef.current = 'vagas';
+      syncUrlDeepLink({
+        jobId: job.id,
+        jobTitle: job.title,
+        jobCity: job.city,
+        pushHistory: true,
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    []
+  );
 
   const handleResetFilters = () => {
     setSearchQuery('');
@@ -2016,29 +2063,63 @@ export default function App() {
                 window.history.replaceState(null, '', fallbackPath);
               }
             }}
-            onSelectJob={(job) => {
-              setSelectedCareerCompany(null);
-              setSelectedCompanyFilter(null);
-              setDeepLinkJobId(job.id);
-              setActiveSeoJobId(job.id);
-              setActiveTabState('vagas');
-              activeTabRef.current = 'vagas';
-              syncUrlDeepLink({ jobId: job.id, jobTitle: job.title, jobCity: job.city });
+            onSelectJob={(job) => handleOpenJobPage(job, { company: selectedCareerCompany })}
+            onApplyJob={(job) => handleOpenJobPage(job, { company: selectedCareerCompany })}
+          />
+        ) : selectedJobSlugOrId ? (
+          <JobDetailPageView
+            job={resolvedSelectedJob}
+            allActiveJobs={activePublicJobs}
+            publicCompanies={publicCompanies}
+            loading={loadingJobs}
+            backLabel={
+              typeof jobBackOrigin === 'object'
+                ? `Voltar para ${jobBackOrigin.company}`
+                : jobBackOrigin === 'inicio'
+                  ? 'Voltar para Início'
+                  : jobBackOrigin === 'empresas'
+                    ? 'Voltar ao Guia de Empresas'
+                    : 'Voltar ao Mural de Vagas'
+            }
+            candidate={candidate}
+            isCompanyOnly={isCompanyOnly}
+            applications={applications}
+            candidateResumes={candidateResumes}
+            onBack={() => {
+              setSelectedJobSlugOrId(null);
+              setActiveSeoJobId(null);
+              if (typeof jobBackOrigin === 'object') {
+                handleSelectCompany(jobBackOrigin.company);
+              } else {
+                setActiveTab(jobBackOrigin);
+              }
+              window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            onApplyJob={(job) => {
-              setSelectedCareerCompany(null);
-              setSelectedCompanyFilter(null);
-              setDeepLinkJobId(job.id);
-              setActiveSeoJobId(job.id);
-              setActiveTabState('vagas');
-              activeTabRef.current = 'vagas';
-              syncUrlDeepLink({ jobId: job.id, jobTitle: job.title, jobCity: job.city });
+            onExploreAllJobs={() => {
+              setSelectedJobSlugOrId(null);
+              setActiveSeoJobId(null);
+              setActiveTab('vagas');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
+            onSelectJob={(job) => handleOpenJobPage(job, jobBackOrigin)}
+            onSelectCompany={handleSelectCompany}
+            onGoToCompanyArea={() => handleNavigate('empresa')}
+            onGoToResume={() => handleNavigate('candidato')}
+            onGoToResumes={(pendingJobId) => {
+              if (pendingJobId) setPendingReturnJobId(pendingJobId);
+              handleNavigate('curriculos');
+            }}
+            onToggleSaveJob={handleToggleSaveJob}
+            onSignInGoogle={handleSignInGoogle}
+            onSubmitApplication={handleSubmitApplication}
           />
         ) : (
           <div>
             {activeTab === 'inicio' && (
               <HomeLandingView
+                jobs={activePublicJobs}
+                loadingJobs={loadingJobs}
+                onSelectJob={(job) => handleOpenJobPage(job, 'inicio')}
                 onNavigate={(tab) => handleNavigate(tab)}
                 blogArticles={publicBlogArticles}
                 onOpenBlogArticle={(slug) => {
@@ -2084,9 +2165,6 @@ export default function App() {
                   selectedContract={selectedContract}
                   selectedModality={selectedModality}
                   selectedCompanyFilter={selectedCompanyFilter}
-                  deepLinkJobId={deepLinkJobId}
-                  onClearDeepLinkJob={() => setDeepLinkJobId(null)}
-                  onActiveJobChange={setActiveSeoJobId}
                   onQueryChange={setSearchQuery}
                   onCityChange={setSelectedCity}
                   onCategoryChange={setSelectedCategory}
@@ -2098,15 +2176,13 @@ export default function App() {
                   isCompanyOnly={isCompanyOnly}
                   onGoToCompanyArea={() => handleNavigate('empresa')}
                   applications={applications}
-                  onSubmitApplication={handleSubmitApplication}
-                  onGoToResume={() => handleNavigate('candidato')}
                   onGoToResumes={(pendingJobId) => {
                     if (pendingJobId) setPendingReturnJobId(pendingJobId);
                     handleNavigate('curriculos');
                   }}
                   onToggleSaveJob={handleToggleSaveJob}
-                  onSignInGoogle={handleSignInGoogle}
-                  candidateResumes={candidateResumes}
+                  onOpenJob={(job) => handleOpenJobPage(job, 'vagas')}
+                  onSelectCompany={handleSelectCompany}
                 />
 
                 <div className="border-t border-slate-200 bg-white">
@@ -2135,15 +2211,7 @@ export default function App() {
                 showRhAccess={!isCandidateOnly}
                 isCompanyOnly={isCompanyOnly}
                 onSelectCompany={handleSelectCompany}
-                onSelectJob={(job) => {
-                  setSelectedCareerCompany(null);
-                  setSelectedCompanyFilter(null);
-                  setDeepLinkJobId(job.id);
-                  setActiveSeoJobId(job.id);
-                  setActiveTabState('vagas');
-                  activeTabRef.current = 'vagas';
-                  syncUrlDeepLink({ jobId: job.id, jobTitle: job.title, jobCity: job.city });
-                }}
+                onSelectJob={(job) => handleOpenJobPage(job, 'empresas')}
                 onNavigateBoard={() => handleNavigate('vagas')}
                 onNavigateRh={() => handleNavigate(canAccessRh ? 'empresa' : 'rh-login')}
                 onAuthEmployer={handleAuthEmployer}
@@ -2220,15 +2288,18 @@ export default function App() {
                     const targetId = pendingReturnJobId;
                     const foundJob = activePublicJobs.find((j) => j.id === targetId);
                     setPendingReturnJobId(null);
-                    setDeepLinkJobId(targetId);
+                    setSelectedJobSlugOrId(targetId);
                     setActiveSeoJobId(targetId);
+                    setJobBackOrigin('vagas');
                     setActiveTabState('vagas');
                     activeTabRef.current = 'vagas';
                     syncUrlDeepLink({
                       jobId: targetId,
                       jobTitle: foundJob?.title,
                       jobCity: foundJob?.city,
+                      pushHistory: true,
                     });
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
                   }
                 }}
               />
