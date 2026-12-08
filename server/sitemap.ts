@@ -10,6 +10,7 @@ interface FirebaseAppletConfig {
 interface FirestoreFieldVal {
   stringValue?: string;
   timestampValue?: string;
+  booleanValue?: boolean;
 }
 
 interface FirestoreDoc {
@@ -74,10 +75,11 @@ function extractDocId(docName?: string): string {
 async function fetchPublicSitemapEntities(): Promise<{
   jobs: Array<{ id: string; lastmod?: string; company?: string }>;
   companies: Array<{ slug: string; lastmod?: string }>;
+  blogPosts: Array<{ slug: string; lastmod?: string; published: boolean }>;
 }> {
   const cfg = getFirebaseConfig();
   if (!cfg?.projectId) {
-    return { jobs: [], companies: [] };
+    return { jobs: [], companies: [], blogPosts: [] };
   }
 
   const databaseId = cfg.firestoreDatabaseId || '(default)';
@@ -89,7 +91,7 @@ async function fetchPublicSitemapEntities(): Promise<{
   const timer = setTimeout(() => controller.abort(), 3000);
 
   try {
-    const [jobsResp, companiesResp] = await Promise.all([
+    const [jobsResp, companiesResp, blogResp] = await Promise.all([
       fetch(`${baseUrl}:runQuery`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -112,10 +114,29 @@ async function fetchPublicSitemapEntities(): Promise<{
         method: 'GET',
         signal: controller.signal,
       }).catch(() => null),
+      fetch(`${baseUrl}:runQuery`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          structuredQuery: {
+            from: [{ collectionId: 'blogPosts' }],
+            where: {
+              fieldFilter: {
+                field: { fieldPath: 'published' },
+                op: 'EQUAL',
+                value: { booleanValue: true },
+              },
+            },
+            limit: 100,
+          },
+        }),
+        signal: controller.signal,
+      }).catch(() => null),
     ]);
 
     const jobs: Array<{ id: string; lastmod?: string; company?: string }> = [];
     const companiesMap = new Map<string, { slug: string; lastmod?: string }>();
+    const blogPosts: Array<{ slug: string; lastmod?: string; published: boolean }> = [];
 
     if (companiesResp?.ok) {
       const compJson = (await companiesResp.json()) as { documents?: FirestoreDoc[] };
@@ -150,12 +171,30 @@ async function fetchPublicSitemapEntities(): Promise<{
       }
     }
 
+    if (blogResp?.ok) {
+      const rows = (await blogResp.json()) as Array<{ document?: FirestoreDoc }>;
+      for (const row of rows) {
+        const d = row.document;
+        if (!d) continue;
+        const slug = d.fields?.slug?.stringValue?.trim() || extractDocId(d.name);
+        if (!slug) continue;
+        const lastmod = toIsoDate(
+          d.fields?.updatedAt?.stringValue ||
+            d.fields?.publishedAt?.stringValue ||
+            d.updateTime
+        );
+        const published = d.fields?.published?.booleanValue !== false;
+        blogPosts.push({ slug, lastmod, published });
+      }
+    }
+
     return {
       jobs,
       companies: Array.from(companiesMap.values()),
+      blogPosts,
     };
   } catch {
-    return { jobs: [], companies: [] };
+    return { jobs: [], companies: [], blogPosts: [] };
   } finally {
     clearTimeout(timer);
   }
@@ -183,14 +222,30 @@ export async function generateSitemapXml(baseUrl = CANONICAL_BASE_URL): Promise<
     { loc: `${cleanBase}/termos`, changefreq: 'monthly', priority: '0.4' },
   ];
 
-  const blogEntries: SitemapEntry[] = BLOG_ARTICLES.map((article) => ({
+  const { jobs, companies, blogPosts } = await fetchPublicSitemapEntities();
+
+  const mergedBlogMap = new Map<string, { slug: string; lastmod?: string }>();
+  for (const article of BLOG_ARTICLES) {
+    mergedBlogMap.set(article.slug.toLowerCase(), {
+      slug: article.slug,
+      lastmod: article.updatedAt || article.publishedAt,
+    });
+  }
+  for (const bp of blogPosts) {
+    if (bp.published) {
+      mergedBlogMap.set(bp.slug.toLowerCase(), {
+        slug: bp.slug,
+        lastmod: bp.lastmod,
+      });
+    }
+  }
+
+  const blogEntries: SitemapEntry[] = Array.from(mergedBlogMap.values()).map((article) => ({
     loc: `${cleanBase}/blog/${encodeURIComponent(article.slug)}`,
-    lastmod: article.updatedAt || article.publishedAt,
+    lastmod: article.lastmod,
     changefreq: 'monthly',
     priority: '0.7',
   }));
-
-  const { jobs, companies } = await fetchPublicSitemapEntities();
 
   const companyEntries: SitemapEntry[] = companies.map((c) => ({
     loc: `${cleanBase}/?empresa=${encodeURIComponent(c.slug)}`,

@@ -13,7 +13,7 @@ import {
   Users,
 } from 'lucide-react';
 import { BookOpen } from 'lucide-react';
-import { BLOG_ARTICLES } from '../data/blogArticles';
+import { BLOG_ARTICLES, type BlogArticle } from '../data/blogArticles';
 import { PORTAL_BRAND } from '../data/iquegamiStores';
 import { CompanyRegistrationModal } from './CompanyRegistrationModal';
 import { PartnerCompaniesSection } from './PartnerCompaniesSection';
@@ -33,6 +33,7 @@ interface HomeLandingViewProps {
       | 'rh-login'
   ) => void;
   onOpenBlogArticle?: (slug: string) => void;
+  blogArticles?: BlogArticle[];
   onAuthEmployer: (payload: {
     companyName: string;
     cnpj?: string;
@@ -61,6 +62,7 @@ interface HomeLandingViewProps {
 export function HomeLandingView({
   onNavigate,
   onOpenBlogArticle,
+  blogArticles = BLOG_ARTICLES,
   onAuthEmployer,
   employers,
   publicCompanies = [],
@@ -276,7 +278,7 @@ export function HomeLandingView({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {BLOG_ARTICLES.slice(0, 3).map((article) => (
+          {blogArticles.slice(0, 3).map((article) => (
             <article
               key={article.slug}
               className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between gap-4 hover:border-teal-600 transition-colors"

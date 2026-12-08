@@ -1,6 +1,7 @@
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
+  BookOpen,
   Briefcase,
   Building2,
   Camera,
@@ -37,9 +38,11 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { BLOG_ARTICLES, type BlogArticle } from '../data/blogArticles';
 import { IQUEGAMI_BRAND, IQUEGAMI_STORES, PORTAL_BRAND, getCompanyLogo } from '../data/iquegamiStores';
 import { compressImageFile } from '../utils/imageUpload';
 import { printSinglePageElement } from '../utils/printSinglePage';
+import { AdminBlogManager } from './AdminBlogManager';
 import { ShareJobButton } from './ShareJobButton';
 import type {
   Application,
@@ -222,6 +225,12 @@ interface EmployerAreaViewProps {
     relatedJobId?: string;
     relatedApplicationId?: string;
   }) => Promise<{ ok: boolean; error?: string }>;
+  blogArticles?: BlogArticle[];
+  onSaveBlogPost?: (
+    payload: Omit<BlogArticle, 'isCloudSaved'>
+  ) => Promise<{ ok: boolean; article?: BlogArticle; error?: string }>;
+  onDeleteBlogPost?: (slug: string) => Promise<{ ok: boolean; error?: string }>;
+  onPreviewBlogArticle?: (slug: string) => void;
 }
 
 const APPLICATION_STATUS_OPTIONS: ApplicationStatus[] = [
@@ -273,6 +282,10 @@ export function EmployerAreaView({
   onDeleteAllEmployers,
   onMigrateConfidentialJobs,
   onSendManualWhatsappNotification,
+  blogArticles = BLOG_ARTICLES,
+  onSaveBlogPost,
+  onDeleteBlogPost,
+  onPreviewBlogArticle,
 }: EmployerAreaViewProps) {
   const [subTab, setSubTab] = useState<EmployerSubTab>(initialMode);
   const dossierPrintRef = useRef<HTMLDivElement | null>(null);
@@ -280,7 +293,7 @@ export function EmployerAreaView({
   const adminModalDossierPrintRef = useRef<HTMLDivElement | null>(null);
   const [showAuthBox, setShowAuthBox] = useState(false);
   const [adminSection, setAdminSection] = useState<
-    'empresas' | 'candidatos' | 'curriculos' | 'candidaturas' | 'mensagens'
+    'empresas' | 'candidatos' | 'curriculos' | 'candidaturas' | 'blog' | 'mensagens'
   >('empresas');
   const [adminSearch, setAdminSearch] = useState('');
   const [adminResumeVisFilter, setAdminResumeVisFilter] = useState<
@@ -4856,6 +4869,7 @@ export function EmployerAreaView({
                       { id: 'candidatos' as const, label: `Candidatos (${allCandidates.length})`, icon: Users },
                       { id: 'curriculos' as const, label: `Currículos (${resumes.length})`, icon: FileText },
                       { id: 'candidaturas' as const, label: `Candidaturas (${applications.length})`, icon: Briefcase },
+                      { id: 'blog' as const, label: `Blog (${blogArticles.length})`, icon: BookOpen },
                       { id: 'mensagens' as const, label: 'Enviar Mensagens', icon: Send },
                     ].map((tab) => {
                       const Icon = tab.icon;
@@ -5711,6 +5725,19 @@ export function EmployerAreaView({
                           })}
                       </div>
                     )}
+                  </div>
+                )}
+
+                {/* Admin Section: Blog e Artigos */}
+                {adminSection === 'blog' && (
+                  <div className="pt-2">
+                    <AdminBlogManager
+                      articles={blogArticles}
+                      searchQuery={adminSearch}
+                      onSaveBlogPost={onSaveBlogPost}
+                      onDeleteBlogPost={onDeleteBlogPost}
+                      onPreviewArticle={onPreviewBlogArticle}
+                    />
                   </div>
                 )}
               </div>

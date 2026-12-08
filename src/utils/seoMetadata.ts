@@ -1,4 +1,4 @@
-import { findBlogArticleBySlug } from '../data/blogArticles';
+import { BLOG_ARTICLES, findBlogArticleBySlug, type BlogArticle } from '../data/blogArticles';
 import { PORTAL_BRAND } from '../data/iquegamiStores';
 import type { ActiveTab } from '../components/Header';
 import type { Job, PublicCompany } from '../types';
@@ -9,6 +9,7 @@ interface SeoConfigInput {
   selectedCareerCompany: string | null;
   deepLinkJobId: string | null;
   selectedBlogSlug?: string | null;
+  blogArticles?: BlogArticle[];
   jobs: Job[];
   publicCompanies: PublicCompany[];
 }
@@ -201,6 +202,7 @@ export function syncSeoMetadata({
   selectedCareerCompany,
   deepLinkJobId,
   selectedBlogSlug = null,
+  blogArticles = BLOG_ARTICLES,
   jobs,
   publicCompanies,
 }: SeoConfigInput): void {
@@ -209,7 +211,9 @@ export function syncSeoMetadata({
   const base = PORTAL_BRAND.website.replace(/\/+$/, '');
   const activeJob = deepLinkJobId ? jobs.find((j) => j.id === deepLinkJobId) ?? null : null;
   const activeArticle =
-    activeTab === 'blog' && selectedBlogSlug ? findBlogArticleBySlug(selectedBlogSlug) : null;
+    activeTab === 'blog' && selectedBlogSlug
+      ? findBlogArticleBySlug(selectedBlogSlug, blogArticles)
+      : null;
   const companyProfile = selectedCareerCompany
     ? publicCompanies.find(
         (c) => c.companyName.trim().toLowerCase() === selectedCareerCompany.trim().toLowerCase()

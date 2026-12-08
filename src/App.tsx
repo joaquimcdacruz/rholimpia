@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
+import { collection, doc, limit, onSnapshot, query, where } from 'firebase/firestore';
 import { Footer } from './components/Footer';
 import { Header, type ActiveTab } from './components/Header';
 import { HeroSection } from './components/HeroSection';
@@ -10,6 +10,7 @@ import { LgpdConsentBanner } from './components/LgpdConsentBanner';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { NotificationToast } from './components/NotificationToast';
 import { SectorsAndCompanies } from './components/SectorsAndCompanies';
+import { mergeBlogArticles, type BlogArticle } from './data/blogArticles';
 import { PORTAL_BRAND } from './data/iquegamiStores';
 
 const AboutView = lazy(() => import('./components/AboutView').then((m) => ({ default: m.AboutView })));
@@ -47,6 +48,7 @@ import {
   createJobDoc,
   createResumeDoc,
   deleteApplicationDoc,
+  deleteBlogPostDoc,
   deleteCandidateDoc,
   deleteJobDoc,
   deleteNotificationDoc,
@@ -55,6 +57,7 @@ import {
   getCandidateDefaultResumeDoc,
   inviteResumeToJobDoc,
   mapApplicationDoc,
+  mapBlogPostDoc,
   mapCandidateDoc,
   mapEmployerDoc,
   mapEmployerResumeControlDoc,
@@ -65,6 +68,7 @@ import {
   markAllNotificationsReadDoc,
   markNotificationReadDoc,
   registerNewCompanyAccount,
+  saveBlogPostDoc,
   saveEmployerResumeControlDoc,
   sendAdminNotificationsBatchDoc,
   sendCompanyApplicantNotificationDoc,
@@ -222,6 +226,7 @@ export default function App() {
   const [allCandidates, setAllCandidates] = useState<CandidateProfile[]>([]);
   const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
   const [toastNotifications, setToastNotifications] = useState<NotificationRecord[]>([]);
+  const [cloudBlogPosts, setCloudBlogPosts] = useState<BlogArticle[]>([]);
   const [loadingJobs, setLoadingJobs] = useState(true);
 
   // Filter states for public jobs board
@@ -364,6 +369,37 @@ export default function App() {
     );
     return () => unsub();
   }, [authReady]);
+
+  // Blog posts real-time listener (published articles publicly; drafts also visible for verified site admin)
+  useEffect(() => {
+    if (!authReady) return;
+    const isAdminUser = !checkingAdmin && portalRole.isSiteAdmin;
+    const blogQuery = isAdminUser
+      ? query(collection(db, 'blogPosts'), limit(100))
+      : query(collection(db, 'blogPosts'), where('published', '==', true), limit(50));
+
+    const unsub = onSnapshot(
+      blogQuery,
+      (snap) => {
+        const list = snap.docs.map((d) => mapBlogPostDoc(d.id, d.data()));
+        setCloudBlogPosts(list);
+      },
+      () => {
+        // fallback cleanly to built-in articles if blogPosts collection is not yet populated
+      }
+    );
+    return () => unsub();
+  }, [authReady, checkingAdmin, portalRole.isSiteAdmin]);
+
+  const adminBlogArticles = useMemo(
+    () => mergeBlogArticles(cloudBlogPosts, true),
+    [cloudBlogPosts]
+  );
+
+  const publicBlogArticles = useMemo(
+    () => mergeBlogArticles(cloudBlogPosts, false),
+    [cloudBlogPosts]
+  );
 
   // Real-time Firestore listeners (strictly scoped by role and active view)
   useEffect(() => {
@@ -820,8 +856,17 @@ export default function App() {
       selectedBlogSlug,
       jobs: activePublicJobs,
       publicCompanies,
+      blogArticles: publicBlogArticles,
     });
-  }, [activeTab, selectedCareerCompany, deepLinkJobId, selectedBlogSlug, activePublicJobs, publicCompanies]);
+  }, [
+    activeTab,
+    selectedCareerCompany,
+    deepLinkJobId,
+    selectedBlogSlug,
+    activePublicJobs,
+    publicCompanies,
+    publicBlogArticles,
+  ]);
 
   const employerStats = useMemo<EmployerStats | null>(() => {
     if (!isRhMode) return null;
@@ -1587,6 +1632,40 @@ export default function App() {
     await deleteApplicationDoc(appId);
   };
 
+  const handleSaveBlogPost = useCallback(
+    async (
+      payload: Omit<BlogArticle, 'isCloudSaved'>
+    ): Promise<{ ok: boolean; article?: BlogArticle; error?: string }> => {
+      if (!firebaseUser || !portalRole.isSiteAdmin) {
+        return { ok: false, error: 'Apenas o administrador do site pode gerenciar artigos do blog.' };
+      }
+      try {
+        const article = await saveBlogPostDoc(firebaseUser.uid, payload);
+        return { ok: true, article };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Erro ao salvar artigo na nuvem.';
+        return { ok: false, error: msg };
+      }
+    },
+    [firebaseUser, portalRole.isSiteAdmin]
+  );
+
+  const handleDeleteBlogPost = useCallback(
+    async (slug: string): Promise<{ ok: boolean; error?: string }> => {
+      if (!firebaseUser || !portalRole.isSiteAdmin) {
+        return { ok: false, error: 'Apenas o administrador do site pode remover artigos do blog.' };
+      }
+      try {
+        await deleteBlogPostDoc(slug);
+        return { ok: true };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Erro ao remover artigo do blog.';
+        return { ok: false, error: msg };
+      }
+    },
+    [firebaseUser, portalRole.isSiteAdmin]
+  );
+
   // Real-time notification actions
   const headerNotifications = useMemo(
     () =>
@@ -1947,6 +2026,7 @@ export default function App() {
             {activeTab === 'inicio' && (
               <HomeLandingView
                 onNavigate={(tab) => handleNavigate(tab)}
+                blogArticles={publicBlogArticles}
                 onOpenBlogArticle={(slug) => {
                   setSelectedCareerCompany(null);
                   setActiveTab('blog', slug);
@@ -2135,6 +2215,7 @@ export default function App() {
             {activeTab === 'blog' && (
               <BlogView
                 selectedSlug={selectedBlogSlug}
+                articles={portalRole.isSiteAdmin ? adminBlogArticles : publicBlogArticles}
                 onSelectArticle={(slug) => {
                   setSelectedCareerCompany(null);
                   setActiveTab('blog', slug);
@@ -2262,6 +2343,14 @@ export default function App() {
                       : undefined
                   }
                   onSendManualWhatsappNotification={handleSendManualWhatsappNotification}
+                  blogArticles={portalRole.isSiteAdmin ? adminBlogArticles : publicBlogArticles}
+                  onSaveBlogPost={portalRole.isSiteAdmin ? handleSaveBlogPost : undefined}
+                  onDeleteBlogPost={portalRole.isSiteAdmin ? handleDeleteBlogPost : undefined}
+                  onPreviewBlogArticle={(slug) => {
+                    setSelectedCareerCompany(null);
+                    setActiveTab('blog', slug);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
                 />
               ) : (
                 <RhAccessView

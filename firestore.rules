@@ -541,6 +541,40 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidBlogPost(data) {
+      return data.keys().hasAll([
+          'slug', 'title', 'excerpt', 'category', 'author', 'readingTime',
+          'publishedAt', 'updatedAt', 'keywords', 'sections', 'published',
+          'createdByUid', 'createdTimestamp', 'updatedTimestamp'
+        ])
+        && data.keys().hasOnly([
+          'slug', 'title', 'excerpt', 'category', 'author', 'readingTime',
+          'publishedAt', 'updatedAt', 'keywords', 'sections', 'published',
+          'createdByUid', 'createdTimestamp', 'updatedTimestamp'
+        ])
+        && isValidId(data.slug)
+        && isStringBounded(data.title, 4, 200)
+        && isStringBounded(data.excerpt, 10, 600)
+        && data.category in [
+          'Currículo',
+          'Mercado Regional',
+          'Entrevistas',
+          'Primeiro Emprego',
+          'Direitos e Contratos',
+          'Para Empresas'
+        ]
+        && isStringBounded(data.author, 2, 100)
+        && isStringBounded(data.readingTime, 2, 40)
+        && isStringBounded(data.publishedAt, 8, 30)
+        && isStringBounded(data.updatedAt, 8, 30)
+        && isStringListBounded(data.keywords, 15)
+        && isMapListBounded(data.sections, 15)
+        && data.published is bool
+        && isValidId(data.createdByUid)
+        && data.createdTimestamp is timestamp
+        && data.updatedTimestamp is timestamp;
+    }
+
     // --- Collection Rules ---
     // Exclusive site admin profile records (ONLY joaquimcdacruz@gmail.com)
     match /admins/{adminId} {
@@ -1163,6 +1197,35 @@ service cloud.firestore {
         isSiteAdmin()
         || (isVerifiedUser() && resource != null && existing().recipientUid == request.auth.uid)
       );
+    }
+
+    // Blog articles (published articles readable publicly; drafts/writes/deletes exclusive to site admin)
+    match /blogPosts/{postId} {
+      allow get: if isValidId(postId) && (
+        (resource != null && resource.data.published == true)
+        || isSiteAdmin()
+      );
+      allow list: if isSiteAdmin() || resource.data.published == true;
+      allow create: if isSiteAdmin()
+        && isValidId(postId)
+        && isValidBlogPost(incoming())
+        && incoming().slug == postId
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdTimestamp == request.time
+        && incoming().updatedTimestamp == request.time;
+      allow update: if isSiteAdmin()
+        && isValidId(postId)
+        && isValidBlogPost(incoming())
+        && (!('slug' in existing()) || incoming().slug == existing().slug)
+        && (!('createdByUid' in existing()) || incoming().createdByUid == existing().createdByUid)
+        && (!('createdTimestamp' in existing()) || incoming().createdTimestamp == existing().createdTimestamp)
+        && incoming().updatedTimestamp == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'excerpt', 'category', 'author', 'readingTime',
+          'publishedAt', 'updatedAt', 'keywords', 'sections', 'published',
+          'updatedTimestamp'
+        ]);
+      allow delete: if isSiteAdmin() && isValidId(postId);
     }
   }
 }

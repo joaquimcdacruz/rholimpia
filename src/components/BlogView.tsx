@@ -7,9 +7,15 @@ import {
   CheckCircle2,
   FileText,
 } from 'lucide-react';
-import { BLOG_ARTICLES, findBlogArticleBySlug, type BlogArticle } from '../data/blogArticles';
+import {
+  BLOG_ARTICLES,
+  BLOG_CATEGORIES,
+  findBlogArticleBySlug,
+  type BlogArticle,
+} from '../data/blogArticles';
 
 interface BlogViewProps {
+  articles?: BlogArticle[];
   selectedSlug: string | null;
   onSelectArticle: (slug: string | null) => void;
   onBackHome: () => void;
@@ -18,15 +24,7 @@ interface BlogViewProps {
   isCompanyOnly?: boolean;
 }
 
-const CATEGORIES: Array<'Todos' | BlogArticle['category']> = [
-  'Todos',
-  'Currículo',
-  'Mercado Regional',
-  'Entrevistas',
-  'Primeiro Emprego',
-  'Direitos e Contratos',
-  'Para Empresas',
-];
+const CATEGORIES: Array<'Todos' | BlogArticle['category']> = ['Todos', ...BLOG_CATEGORIES];
 
 function formatPtDate(isoDate: string): string {
   const [y, m, d] = isoDate.split('-');
@@ -35,6 +33,7 @@ function formatPtDate(isoDate: string): string {
 }
 
 export function BlogView({
+  articles = BLOG_ARTICLES,
   selectedSlug,
   onSelectArticle,
   onBackHome,
@@ -46,17 +45,20 @@ export function BlogView({
     'Todos'
   );
 
-  const activeArticle = useMemo(() => findBlogArticleBySlug(selectedSlug), [selectedSlug]);
+  const activeArticle = useMemo(
+    () => findBlogArticleBySlug(selectedSlug, articles),
+    [selectedSlug, articles]
+  );
 
   const filteredArticles = useMemo(() => {
-    if (selectedCategory === 'Todos') return BLOG_ARTICLES;
-    return BLOG_ARTICLES.filter((a) => a.category === selectedCategory);
-  }, [selectedCategory]);
+    if (selectedCategory === 'Todos') return articles;
+    return articles.filter((a) => a.category === selectedCategory);
+  }, [selectedCategory, articles]);
 
   const relatedArticles = useMemo(() => {
     if (!activeArticle) return [];
-    return BLOG_ARTICLES.filter((a) => a.slug !== activeArticle.slug).slice(0, 3);
-  }, [activeArticle]);
+    return articles.filter((a) => a.slug !== activeArticle.slug).slice(0, 3);
+  }, [activeArticle, articles]);
 
   if (activeArticle) {
     return (

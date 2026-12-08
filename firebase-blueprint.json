@@ -1020,6 +1020,99 @@
         }
       },
       "required": ["uid", "employerId", "companyName", "email", "createdAt", "updatedAt"]
+    },
+    "BlogPost": {
+      "title": "BlogPost",
+      "description": "Artigo editorial do blog gerenciado exclusivamente pelo administrador geral do portal.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 200
+        },
+        "excerpt": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 600
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Currículo",
+            "Mercado Regional",
+            "Entrevistas",
+            "Primeiro Emprego",
+            "Direitos e Contratos",
+            "Para Empresas"
+          ]
+        },
+        "author": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "readingTime": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "publishedAt": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 30
+        },
+        "updatedAt": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 30
+        },
+        "keywords": {
+          "type": "array"
+        },
+        "sections": {
+          "type": "array"
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "createdTimestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedTimestamp": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slug",
+        "title",
+        "excerpt",
+        "category",
+        "author",
+        "readingTime",
+        "publishedAt",
+        "updatedAt",
+        "keywords",
+        "sections",
+        "published",
+        "createdByUid",
+        "createdTimestamp",
+        "updatedTimestamp"
+      ]
     }
   },
   "firestore": {
@@ -1062,6 +1155,10 @@
     "notifications/{notificationId}": {
       "schema": { "$ref": "#/entities/Notification" },
       "description": "Notificações em tempo real isoladas por destinatário (candidato ou empresa dona), com rastreio por E-mail e WhatsApp."
+    },
+    "blogPosts/{postId}": {
+      "schema": { "$ref": "#/entities/BlogPost" },
+      "description": "Artigos do blog gerenciados exclusivamente pelo administrador do portal; artigos publicados são públicos e rascunhos visíveis apenas ao admin."
     }
   }
 }

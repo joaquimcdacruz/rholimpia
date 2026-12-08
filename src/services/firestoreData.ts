@@ -14,6 +14,13 @@ import {
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../firebase';
 import type { User } from 'firebase/auth';
+import {
+  BLOG_CATEGORIES,
+  slugifyBlogTitle,
+  type BlogArticle,
+  type BlogCategory,
+  type BlogSection,
+} from '../data/blogArticles';
 
 export type PortalUserRole = {
   role?: 'candidate' | 'employer' | 'admin' | null;
@@ -1417,4 +1424,140 @@ export function mapNotificationDoc(id: string, data: any) {
     createdAt: toIso(data.createdAt),
     updatedAt: toIso(data.updatedAt),
   };
+}
+
+function normalizeBlogCategory(raw: unknown): BlogCategory {
+  if (typeof raw === 'string' && BLOG_CATEGORIES.includes(raw as BlogCategory)) {
+    return raw as BlogCategory;
+  }
+  return 'Mercado Regional';
+}
+
+function normalizeBlogSections(raw: unknown): BlogSection[] {
+  if (!Array.isArray(raw)) return [];
+  const cleaned: BlogSection[] = [];
+  for (const item of raw.slice(0, 15)) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    const heading = clampString(obj.heading, 200).trim();
+    const paragraphs = clampStringArray(obj.paragraphs, 12, 2000);
+    const bullets = clampStringArray(obj.bullets, 15, 300);
+    if (!heading && paragraphs.length === 0 && bullets.length === 0) continue;
+    cleaned.push({
+      heading: heading || 'Seção',
+      paragraphs,
+      ...(bullets.length > 0 ? { bullets } : {}),
+    });
+  }
+  return cleaned;
+}
+
+export function mapBlogPostDoc(id: string, data: any): BlogArticle {
+  return {
+    slug: clampString(data.slug || id, 128),
+    title: clampString(data.title, 200),
+    excerpt: clampString(data.excerpt, 600),
+    category: normalizeBlogCategory(data.category),
+    author: clampString(data.author || 'Equipe Editorial RH Olímpia', 100),
+    readingTime: clampString(data.readingTime || '5 min de leitura', 40),
+    publishedAt: clampString(data.publishedAt || new Date().toISOString().slice(0, 10), 30),
+    updatedAt: clampString(data.updatedAt || new Date().toISOString().slice(0, 10), 30),
+    keywords: clampStringArray(data.keywords, 15, 80),
+    sections: normalizeBlogSections(data.sections),
+    published: data.published !== false,
+    isCloudSaved: true,
+  };
+}
+
+export async function saveBlogPostDoc(
+  actorUid: string,
+  payload: Omit<BlogArticle, 'isCloudSaved'>
+): Promise<BlogArticle> {
+  const cleanSlug = slugifyBlogTitle(payload.slug || payload.title);
+  const title = clampString(payload.title, 200).trim();
+  const excerpt = clampString(payload.excerpt, 600).trim();
+  const category = normalizeBlogCategory(payload.category);
+  const author = clampString(payload.author || 'Equipe Editorial RH Olímpia', 100).trim();
+  const readingTime = clampString(payload.readingTime || '5 min de leitura', 40).trim();
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const publishedAt = clampString(payload.publishedAt || todayIso, 30).trim();
+  const updatedAt = clampString(todayIso, 30);
+  const keywords = clampStringArray(payload.keywords, 15, 80);
+  const sections = normalizeBlogSections(payload.sections);
+  const published = payload.published !== false;
+
+  const ref = doc(db, 'blogPosts', cleanSlug);
+  const snap = await getDoc(ref);
+
+  try {
+    if (!snap.exists()) {
+      await setDoc(
+        ref,
+        stripUndefinedDeep({
+          slug: cleanSlug,
+          title: title.length >= 4 ? title : 'Novo Artigo RH Olímpia',
+          excerpt: excerpt.length >= 10 ? excerpt : 'Guia prático publicado no portal RH Olímpia.',
+          category,
+          author: author.length >= 2 ? author : 'Equipe Editorial RH Olímpia',
+          readingTime: readingTime.length >= 2 ? readingTime : '5 min de leitura',
+          publishedAt: publishedAt.length >= 8 ? publishedAt : todayIso,
+          updatedAt,
+          keywords,
+          sections,
+          published,
+          createdByUid: actorUid,
+          createdTimestamp: serverTimestamp(),
+          updatedTimestamp: serverTimestamp(),
+        })
+      );
+    } else {
+      await updateDoc(
+        ref,
+        stripUndefinedDeep({
+          title: title.length >= 4 ? title : 'Novo Artigo RH Olímpia',
+          excerpt: excerpt.length >= 10 ? excerpt : 'Guia prático publicado no portal RH Olímpia.',
+          category,
+          author: author.length >= 2 ? author : 'Equipe Editorial RH Olímpia',
+          readingTime: readingTime.length >= 2 ? readingTime : '5 min de leitura',
+          publishedAt: publishedAt.length >= 8 ? publishedAt : todayIso,
+          updatedAt,
+          keywords,
+          sections,
+          published,
+          updatedTimestamp: serverTimestamp(),
+        })
+      );
+    }
+  } catch (err) {
+    handleFirestoreError(
+      err,
+      snap.exists() ? OperationType.UPDATE : OperationType.CREATE,
+      `blogPosts/${cleanSlug}`
+    );
+  }
+
+  return {
+    slug: cleanSlug,
+    title: title.length >= 4 ? title : 'Novo Artigo RH Olímpia',
+    excerpt: excerpt.length >= 10 ? excerpt : 'Guia prático publicado no portal RH Olímpia.',
+    category,
+    author: author.length >= 2 ? author : 'Equipe Editorial RH Olímpia',
+    readingTime: readingTime.length >= 2 ? readingTime : '5 min de leitura',
+    publishedAt: publishedAt.length >= 8 ? publishedAt : todayIso,
+    updatedAt,
+    keywords,
+    sections,
+    published,
+    isCloudSaved: true,
+  };
+}
+
+export async function deleteBlogPostDoc(slug: string): Promise<void> {
+  const cleanSlug = slugifyBlogTitle(slug);
+  const ref = doc(db, 'blogPosts', cleanSlug);
+  try {
+    await deleteDoc(ref);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `blogPosts/${cleanSlug}`);
+  }
 }

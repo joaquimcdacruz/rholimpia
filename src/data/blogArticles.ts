@@ -4,18 +4,37 @@ export interface BlogSection {
   bullets?: string[];
 }
 
+export type BlogCategory =
+  | 'Currículo'
+  | 'Mercado Regional'
+  | 'Entrevistas'
+  | 'Primeiro Emprego'
+  | 'Direitos e Contratos'
+  | 'Para Empresas';
+
 export interface BlogArticle {
   slug: string;
   title: string;
   excerpt: string;
-  category: 'Currículo' | 'Mercado Regional' | 'Entrevistas' | 'Primeiro Emprego' | 'Direitos e Contratos' | 'Para Empresas';
+  category: BlogCategory;
   publishedAt: string;
   updatedAt: string;
   readingTime: string;
   author: string;
   keywords: string[];
   sections: BlogSection[];
+  published?: boolean;
+  isCloudSaved?: boolean;
 }
+
+export const BLOG_CATEGORIES: BlogCategory[] = [
+  'Currículo',
+  'Mercado Regional',
+  'Entrevistas',
+  'Primeiro Emprego',
+  'Direitos e Contratos',
+  'Para Empresas',
+];
 
 export const BLOG_ARTICLES: BlogArticle[] = [
   {
@@ -270,8 +289,51 @@ export const BLOG_ARTICLES: BlogArticle[] = [
   },
 ];
 
-export function findBlogArticleBySlug(slug: string | null | undefined): BlogArticle | null {
+export function slugifyBlogTitle(input: string): string {
+  const clean = input
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 110);
+  return clean.length >= 2 ? clean : `artigo-${Date.now()}`;
+}
+
+export function mergeBlogArticles(
+  cloudArticles: BlogArticle[],
+  includeDrafts = false
+): BlogArticle[] {
+  const bySlug = new Map<string, BlogArticle>();
+
+  for (const base of BLOG_ARTICLES) {
+    bySlug.set(base.slug.toLowerCase(), {
+      ...base,
+      published: true,
+      isCloudSaved: false,
+    });
+  }
+
+  for (const cloud of cloudArticles) {
+    bySlug.set(cloud.slug.toLowerCase(), {
+      ...cloud,
+      published: cloud.published !== false,
+      isCloudSaved: true,
+    });
+  }
+
+  const all = Array.from(bySlug.values()).sort((a, b) =>
+    (b.publishedAt || b.updatedAt).localeCompare(a.publishedAt || a.updatedAt)
+  );
+
+  return includeDrafts ? all : all.filter((a) => a.published !== false);
+}
+
+export function findBlogArticleBySlug(
+  slug: string | null | undefined,
+  articles: BlogArticle[] = BLOG_ARTICLES
+): BlogArticle | null {
   if (!slug) return null;
   const clean = slug.trim().toLowerCase();
-  return BLOG_ARTICLES.find((a) => a.slug.toLowerCase() === clean) ?? null;
+  return articles.find((a) => a.slug.toLowerCase() === clean) ?? null;
 }
