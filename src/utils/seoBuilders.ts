@@ -1,6 +1,6 @@
-import type { BlogArticle } from '../data/blogArticles';
-import type { Job, PublicCompany } from '../types';
-import { buildBlogPostPath, buildCompanyPath, buildJobPath } from './urlSlug';
+import type { BlogArticle } from '../data/blogArticles.ts';
+import type { Job, PublicCompany } from '../types.ts';
+import { buildBlogPostPath, buildCompanyPath, buildJobPath } from './urlSlug.ts';
 
 export const DEFAULT_PORTAL_IMAGE_PATH =
   '/assets/aistudio/Portal_RH_Ol_mpia__Oportunidades_em_Destaque_f6ff232d.png';

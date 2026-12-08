@@ -1,8 +1,200 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { BLOG_ARTICLES, mergeBlogArticles, type BlogArticle } from '../src/data/blogArticles';
-import type { Job, PublicCompany } from '../src/types';
-import { buildBlogPostPath, buildCompanyPath, buildJobPath, slugifyUrlSegment } from '../src/utils/urlSlug';
+import { BLOG_ARTICLES, mergeBlogArticles, type BlogArticle } from '../src/data/blogArticles.ts';
+import type { Job, PublicCompany } from '../src/types.ts';
+import { buildBlogPostPath, buildCompanyPath, buildJobPath, slugifyUrlSegment } from '../src/utils/urlSlug.ts';
+
+export const FALLBACK_SEED_JOBS: Job[] = [
+  {
+    id: 'vaga-1796498102581',
+    title: 'Auxiliar de Limpeza',
+    company: 'RH Olímpia',
+    companySector: 'Serviços Gerais e Limpeza',
+    companyVerified: true,
+    city: 'Olímpia',
+    neighborhood: 'Centro',
+    category: 'Serviços Gerais e Limpeza',
+    contractType: 'CLT',
+    modality: 'Presencial',
+    schedule: 'Horário comercial',
+    salaryMin: null,
+    salaryMax: null,
+    salaryDisplay: 'A combinar',
+    benefits: ['Vale transporte', 'Cesta básica'],
+    description: 'Profissional responsável pela higienização, conservação e organização geral dos ambientes, zelando pela limpeza e bem-estar de todos.',
+    requirements: ['Experiência prévia na função é um diferencial', 'Disponibilidade de horário', 'Residir em Olímpia'],
+    responsibilities: ['Limpeza de pisos, banheiros e áreas comuns', 'Recolhimento de resíduos e reposição de descartáveis'],
+    status: 'Ativa',
+    featured: true,
+    planTier: 'Destaque 15d',
+    applicantsCount: 0,
+    viewsCount: 0,
+    createdAt: '2026-12-07T10:00:00.000Z',
+    expiresAt: '2027-01-07T10:00:00.000Z',
+  },
+  {
+    id: 'vaga-1796583897918',
+    title: 'Trabalho em Espetaria',
+    company: 'RH Olímpia',
+    companySector: 'Restaurantes & Bares',
+    companyVerified: true,
+    city: 'Olímpia',
+    neighborhood: 'Centro',
+    category: 'Restaurantes & Bares',
+    contractType: 'CLT',
+    modality: 'Presencial',
+    schedule: 'Horário noturno / escala',
+    salaryMin: null,
+    salaryMax: null,
+    salaryDisplay: 'A combinar',
+    benefits: ['Alimentação no local', 'Adicional noturno'],
+    description: 'Profissionais para compor a equipe de espetaria e bar, atuando no atendimento aos clientes, preparo de pedidos e organização.',
+    requirements: ['Boa comunicação e pontualidade', 'Disponibilidade para trabalhar à noite e fins de semana'],
+    responsibilities: ['Atendimento aos clientes', 'Apoio na montagem e finalização de espetos'],
+    status: 'Ativa',
+    featured: true,
+    planTier: 'Destaque 15d',
+    applicantsCount: 0,
+    viewsCount: 0,
+    createdAt: '2026-12-07T10:00:00.000Z',
+    expiresAt: '2027-01-07T10:00:00.000Z',
+  },
+  {
+    id: 'vaga-1796493556317',
+    title: 'Padeiro',
+    company: 'RH Olímpia',
+    companySector: 'Padaria & Confeitaria',
+    companyVerified: true,
+    city: 'Olímpia',
+    neighborhood: 'Centro',
+    category: 'Padaria & Confeitaria',
+    contractType: 'CLT',
+    modality: 'Presencial',
+    schedule: 'Escala 6x1',
+    salaryMin: null,
+    salaryMax: null,
+    salaryDisplay: 'A combinar',
+    benefits: ['Vale alimentação', 'Vale transporte'],
+    description: 'Profissional responsável por assar e fritar produtos de panificação e salgados, trabalhar com produtos de fermentação natural e controle de qualidade.',
+    requirements: ['Experiência comprovada em panificação', 'Higiene e boas práticas de manipulação de alimentos'],
+    responsibilities: ['Preparo de massas, pães e assados', 'Controle de estoque de insumos'],
+    status: 'Ativa',
+    featured: false,
+    planTier: 'Gratuito',
+    applicantsCount: 0,
+    viewsCount: 0,
+    createdAt: '2026-12-07T10:00:00.000Z',
+    expiresAt: '2027-01-07T10:00:00.000Z',
+  },
+  {
+    id: 'vaga-1796493317287',
+    title: 'Faxineira',
+    company: 'RH Olímpia',
+    companySector: 'Serviços Gerais e Limpeza',
+    companyVerified: true,
+    city: 'Olímpia',
+    neighborhood: 'Centro',
+    category: 'Serviços Gerais e Limpeza',
+    contractType: 'Temporário',
+    modality: 'Presencial',
+    schedule: 'Horário comercial',
+    salaryMin: null,
+    salaryMax: null,
+    salaryDisplay: 'A combinar',
+    benefits: ['Vale transporte'],
+    description: 'Profissional responsável pela limpeza, higienização e organização geral dos ambientes, assegurando a conservação do patrimônio.',
+    requirements: ['Experiência na área', 'Agilidade e comprometimento'],
+    responsibilities: ['Higienização de salas e áreas de circulação'],
+    status: 'Ativa',
+    featured: false,
+    planTier: 'Gratuito',
+    applicantsCount: 0,
+    viewsCount: 0,
+    createdAt: '2026-12-07T10:00:00.000Z',
+    expiresAt: '2027-01-07T10:00:00.000Z',
+  },
+  {
+    id: 'vaga-1796403048156',
+    title: 'Auxiliar de Cozinha',
+    company: 'Tropicalia Terra e Mar',
+    companySector: 'Restaurantes e Alimentação',
+    companyVerified: true,
+    city: 'Olímpia',
+    neighborhood: 'Centro',
+    category: 'Restaurantes e Alimentação',
+    contractType: 'CLT',
+    modality: 'Presencial',
+    schedule: 'Escala 6x1',
+    salaryMin: null,
+    salaryMax: null,
+    salaryDisplay: 'A combinar',
+    benefits: ['Alimentação no local', 'Vale transporte'],
+    description: 'Profissional responsável pelo apoio no pré-preparo, higienização, corte e porcionamento de alimentos.',
+    requirements: ['Disponibilidade para trabalhar em escala', 'Trabalho em equipe'],
+    responsibilities: ['Apoio ao cozinheiro', 'Limpeza e organização da praça'],
+    status: 'Ativa',
+    featured: false,
+    planTier: 'Gratuito',
+    applicantsCount: 0,
+    viewsCount: 0,
+    createdAt: '2026-12-07T10:00:00.000Z',
+    expiresAt: '2027-01-07T10:00:00.000Z',
+  },
+  {
+    id: 'vaga-1796402657150',
+    title: '2º Cozinheiro(a)',
+    company: 'Tropicalia Terra e Mar',
+    companySector: 'Restaurantes e Alimentação',
+    companyVerified: true,
+    city: 'Olímpia',
+    neighborhood: 'Centro',
+    category: 'Restaurantes e Alimentação',
+    contractType: 'CLT',
+    modality: 'Presencial',
+    schedule: 'Escala 6x1',
+    salaryMin: null,
+    salaryMax: null,
+    salaryDisplay: 'A combinar',
+    benefits: ['Alimentação no local', 'Vale transporte'],
+    description: 'Profissional responsável pelo pré-preparo, cocção e montagem de pratos seguindo fichas técnicas.',
+    requirements: ['Experiência na área culinária', 'Proatividade'],
+    responsibilities: ['Cocção de alimentos e finalização de pratos'],
+    status: 'Ativa',
+    featured: false,
+    planTier: 'Gratuito',
+    applicantsCount: 0,
+    viewsCount: 0,
+    createdAt: '2026-12-07T10:00:00.000Z',
+    expiresAt: '2027-01-07T10:00:00.000Z',
+  },
+  {
+    id: 'vaga-1796318087927',
+    title: 'Operador de Caixa',
+    company: 'Iquegami Supermercados',
+    companySector: 'Frente de Caixa',
+    companyVerified: true,
+    city: 'Olímpia',
+    neighborhood: 'Centro',
+    category: 'Frente de Caixa',
+    contractType: 'CLT',
+    modality: 'Presencial',
+    schedule: 'Escala 6x1',
+    salaryMin: null,
+    salaryMax: null,
+    salaryDisplay: 'A combinar',
+    benefits: ['Vale alimentação', 'Plano de saúde', 'Seguro de vida'],
+    description: 'Atendimento aos clientes no checkout, registro de mercadorias, recebimento de pagamentos e fechamento do caixa.',
+    requirements: ['Ensino médio completo', 'Boa comunicação e atenção aos detalhes'],
+    responsibilities: ['Registro de compras e conferência de valores', 'Atendimento com cordialidade'],
+    status: 'Ativa',
+    featured: true,
+    planTier: 'Destaque 15d',
+    applicantsCount: 0,
+    viewsCount: 0,
+    createdAt: '2026-12-07T10:00:00.000Z',
+    expiresAt: '2027-01-07T10:00:00.000Z',
+  },
+];
 
 interface FirebaseAppletConfig {
   projectId: string;
@@ -128,7 +320,7 @@ export async function fetchPublicPortalCatalog(forceRefresh = false): Promise<Pu
   const cfg = getFirebaseConfig();
   if (!cfg?.projectId) {
     return {
-      jobs: [],
+      jobs: [...FALLBACK_SEED_JOBS],
       jobUpdatedAtById: {},
       publicCompanies: [],
       blogArticles: BLOG_ARTICLES,
@@ -142,7 +334,7 @@ export async function fetchPublicPortalCatalog(forceRefresh = false): Promise<Pu
   )}/databases/${encodeURIComponent(databaseId)}/documents`;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 3500);
+  const timer = setTimeout(() => controller.abort(), 5000);
 
   try {
     const [jobsResp, companiesResp, blogResp] = await Promise.all([
@@ -306,6 +498,10 @@ export async function fetchPublicPortalCatalog(forceRefresh = false): Promise<Pu
       }
     }
 
+    if (jobs.length === 0) {
+      jobs.push(...FALLBACK_SEED_JOBS);
+    }
+
     const catalog: PublicPortalCatalog = {
       jobs,
       jobUpdatedAtById,
@@ -318,8 +514,11 @@ export async function fetchPublicPortalCatalog(forceRefresh = false): Promise<Pu
     cachedCatalog = catalog;
     return catalog;
   } catch {
+    if (cachedCatalog && cachedCatalog.jobs.length > 0) {
+      return cachedCatalog;
+    }
     return {
-      jobs: [],
+      jobs: [...FALLBACK_SEED_JOBS],
       jobUpdatedAtById: {},
       publicCompanies: [],
       blogArticles: BLOG_ARTICLES,

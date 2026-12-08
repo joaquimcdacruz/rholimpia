@@ -2,8 +2,8 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
-    "api/index.ts": {
-      "includeFiles": "{data/**,src/data/**,src/utils/**,dist/index.html,firebase-applet-config.json}"
+    "api/*.ts": {
+      "includeFiles": "{data/**,src/data/**,src/utils/**,dist/**,index.html,firebase-applet-config.json}"
     }
   },
   "rewrites": [
@@ -62,6 +62,14 @@
     {
       "source": "/termos",
       "destination": "/api/render?route=/termos"
+    },
+    {
+      "source": "/api/render",
+      "destination": "/api/render"
+    },
+    {
+      "source": "/api/sitemap",
+      "destination": "/api/sitemap"
     },
     {
       "source": "/api/(.*)",

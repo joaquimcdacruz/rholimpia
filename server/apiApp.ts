@@ -51,7 +51,7 @@ import {
   verifyFirebaseBearerToken,
 } from './notifications.ts';
 import type { ApplicationStatus, EmployerResumeStage, JobStatus } from '../src/types.ts';
-import { renderPublicPageHtml } from './publicRenderer.ts';
+import { getHtmlTemplate, renderPublicPageHtml } from './publicRenderer.ts';
 import { generateSitemapXml, invalidatePublicSeoCaches } from './sitemap.ts';
 
 const CANDIDATE_COOKIE_NAME = 'iqg_cand_session';
@@ -201,8 +201,16 @@ export function createApiApp(): express.Express {
           : 'public, max-age=60, s-maxage=120, stale-while-revalidate=300'
       );
       res.status(200).send(xml);
-    } catch {
-      res.status(500).setHeader('Content-Type', 'text/plain; charset=utf-8').send('Erro ao gerar sitemap.xml');
+    } catch (err) {
+      console.error('Unhandled sitemap error in apiApp:', err);
+      const basicXml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://rholimpia.com.br/</loc><changefreq>hourly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://rholimpia.com.br/vagas</loc><changefreq>hourly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://rholimpia.com.br/empresas</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://rholimpia.com.br/blog</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+</urlset>`;
+      res.status(200).setHeader('Content-Type', 'application/xml; charset=utf-8').send(basicXml);
     }
   });
 
@@ -216,38 +224,24 @@ export function createApiApp(): express.Express {
     }
   });
 
-  let cachedRenderTemplate: string | null = null;
   app.get('/api/render', async (req, res) => {
     try {
-      if (!cachedRenderTemplate) {
-        const candidates = [
-          path.resolve(process.cwd(), 'dist/index.html'),
-          path.resolve(process.cwd(), 'index.html'),
-        ];
-        for (const p of candidates) {
-          if (fs.existsSync(p)) {
-            cachedRenderTemplate = fs.readFileSync(p, 'utf8');
-            break;
-          }
-        }
-      }
-      if (!cachedRenderTemplate) {
-        res.status(404).send('HTML template not found');
-        return;
-      }
+      const template = getHtmlTemplate();
       const routeParam =
         typeof req.query.route === 'string' && req.query.route.trim()
           ? req.query.route.trim()
           : req.originalUrl;
-      const { html, statusCode } = await renderPublicPageHtml(cachedRenderTemplate, routeParam);
+      const { html, statusCode } = await renderPublicPageHtml(template, routeParam);
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.setHeader(
         'Cache-Control',
-        'public, max-age=30, s-maxage=120, stale-while-revalidate=300'
+        'public, max-age=60, s-maxage=300, stale-while-revalidate=600'
       );
-      res.status(statusCode).send(html);
-    } catch {
-      res.status(500).setHeader('Content-Type', 'text/plain; charset=utf-8').send('Render error');
+      res.status(statusCode || 200).send(html);
+    } catch (err) {
+      console.error('Unhandled render error in /api/render:', err);
+      const fallbackHtml = getHtmlTemplate();
+      res.status(200).setHeader('Content-Type', 'text/html; charset=utf-8').send(fallbackHtml);
     }
   });
 

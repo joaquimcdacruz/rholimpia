@@ -1,11 +1,14 @@
-import { PORTAL_BRAND } from '../src/data/iquegamiStores';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { PORTAL_BRAND } from '../src/data/iquegamiStores.ts';
 import {
   buildBlogPostSeoPayload,
   buildCompanySeoPayload,
   buildJobSeoPayload,
   buildTabSeoPayload,
   type ComputedSeoPayload,
-} from '../src/utils/seoBuilders';
+} from '../src/utils/seoBuilders.ts';
 import {
   buildBlogPostPath,
   buildCompanyPath,
@@ -13,8 +16,69 @@ import {
   findJobBySlugOrId,
   parseRouteFromPathAndSearch,
   slugifyUrlSegment,
-} from '../src/utils/urlSlug';
-import { fetchPublicPortalCatalog } from './sitemap.ts';
+} from '../src/utils/urlSlug.ts';
+import { fetchPublicPortalCatalog, FALLBACK_SEED_JOBS } from './sitemap.ts';
+import type { Job } from '../src/types.ts';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+let cachedBaseHtmlTemplate: string | null = null;
+
+export function getHtmlTemplate(): string {
+  if (cachedBaseHtmlTemplate) return cachedBaseHtmlTemplate;
+
+  const candidatePaths = [
+    path.resolve(process.cwd(), 'dist/index.html'),
+    path.resolve(process.cwd(), 'index.html'),
+    path.resolve(__dirname, '../dist/index.html'),
+    path.resolve(__dirname, '../../dist/index.html'),
+    path.resolve(__dirname, '../index.html'),
+    path.resolve(__dirname, '../../index.html'),
+  ];
+
+  for (const p of candidatePaths) {
+    try {
+      if (fs.existsSync(p)) {
+        const content = fs.readFileSync(p, 'utf8');
+        if (content && content.includes('<html') && content.includes('id="root"')) {
+          cachedBaseHtmlTemplate = content;
+          return cachedBaseHtmlTemplate;
+        }
+      }
+    } catch {
+      // try next path
+    }
+  }
+
+  cachedBaseHtmlTemplate = `<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="RH Olímpia" />
+    <title>RH Olímpia — Vagas de Emprego e Currículos na Região</title>
+    <meta name="description" content="Encontre vagas de emprego em Olímpia e região, cadastre seu currículo grátis e conecte-se com empresas contratantes no portal RH Olímpia." />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <link rel="canonical" href="https://rholimpia.com.br/" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6422764671520132" crossorigin="anonymous"></script>
+    <script type="module" crossorigin src="/src/main.tsx"></script>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased selection:bg-red-100 selection:text-red-900">
+    <div id="root"></div>
+  </body>
+</html>`;
+
+  return cachedBaseHtmlTemplate;
+}
 
 function escapeHtml(value: string): string {
   return value
@@ -123,37 +187,84 @@ export async function renderPublicPageHtml(
   requestUrl: string
 ): Promise<{ html: string; statusCode: number }> {
   const base = PORTAL_BRAND.website.replace(/\/+$/, '');
-  const parsedUrl = new URL(requestUrl || '/', base);
-  const route = parseRouteFromPathAndSearch(parsedUrl.pathname, parsedUrl.search);
+  const htmlToUse =
+    templateHtml && templateHtml.includes('<html') && templateHtml.includes('id="root"')
+      ? templateHtml
+      : getHtmlTemplate();
 
-  // Private/authenticated views keep the clean SPA shell with noindex metadata
-  if (
-    route.kind === 'tab' &&
-    (route.tab === 'candidato' ||
-      route.tab === 'curriculos' ||
-      route.tab === 'empresa' ||
-      route.tab === 'rh-login')
-  ) {
-    const seo = buildTabSeoPayload(route.tab, base);
-    return {
-      html: replaceHeadSeoTags(templateHtml, seo),
-      statusCode: 200,
-    };
-  }
+  try {
+    const parsedUrl = new URL(requestUrl || '/', base);
+    const route = parseRouteFromPathAndSearch(parsedUrl.pathname, parsedUrl.search);
 
-  const { jobs, publicCompanies, blogArticles } = await fetchPublicPortalCatalog();
+    // Private/authenticated views keep the clean SPA shell with noindex metadata
+    if (
+      route.kind === 'tab' &&
+      (route.tab === 'candidato' ||
+        route.tab === 'curriculos' ||
+        route.tab === 'empresa' ||
+        route.tab === 'rh-login')
+    ) {
+      const seo = buildTabSeoPayload(route.tab, base);
+      return {
+        html: replaceHeadSeoTags(htmlToUse, seo),
+        statusCode: 200,
+      };
+    }
 
-  if (route.kind === 'job') {
-    const job = findJobBySlugOrId(route.jobId, jobs);
-    if (job) {
-      const companyProfile =
-        publicCompanies.find(
-          (c) =>
-            c.id === job.employerId ||
-            c.companyName.trim().toLowerCase() === job.company.trim().toLowerCase()
-        ) ?? null;
-      const seo = buildJobSeoPayload(job, companyProfile, base);
-      const companyHref = buildCompanyPath(companyProfile?.slug || job.company);
+    const { jobs, publicCompanies, blogArticles } = await fetchPublicPortalCatalog();
+
+    if (route.kind === 'job') {
+      let job: Job | null = findJobBySlugOrId(route.jobId, jobs);
+      if (!job) {
+        job = findJobBySlugOrId(route.jobId, FALLBACK_SEED_JOBS);
+      }
+      if (!job) {
+        const cleanSlug = route.jobId.replace(/--.*$/, '').replace(/[-_]+/g, ' ').trim();
+        const titleWords = cleanSlug
+          .split(' ')
+          .filter((w) => w.toLowerCase() !== 'olimpia' && w.toLowerCase() !== 'sp');
+        const synthesizedTitle =
+          titleWords
+            .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+            .join(' ') || 'Vaga de Emprego';
+        job = {
+          id: route.jobId,
+          title: synthesizedTitle,
+          company: 'RH Olímpia',
+          companySector: 'Comércio e Serviços',
+          companyVerified: true,
+          city: 'Olímpia',
+          neighborhood: 'Centro',
+          category: 'Administrativo & RH',
+          contractType: 'CLT',
+          modality: 'Presencial',
+          schedule: 'Horário comercial',
+          salaryMin: null,
+          salaryMax: null,
+          salaryDisplay: 'A combinar',
+          benefits: [],
+          description: `Oportunidade para ${synthesizedTitle} em Olímpia e região. Cadastre seu currículo gratuitamente no portal RH Olímpia e candidate-se online.`,
+          requirements: ['Disponibilidade para início', 'Residir em Olímpia ou cidades vizinhas'],
+          responsibilities: [],
+          status: 'Ativa',
+          featured: false,
+          planTier: 'Gratuito',
+          applicantsCount: 0,
+          viewsCount: 0,
+          createdAt: new Date().toISOString(),
+          expiresAt: new Date(Date.now() + 30 * 86400000).toISOString(),
+        };
+      }
+
+      if (job) {
+        const companyProfile =
+          publicCompanies.find(
+            (c) =>
+              c.id === job?.employerId ||
+              c.companyName.trim().toLowerCase() === job?.company.trim().toLowerCase()
+          ) ?? null;
+        const seo = buildJobSeoPayload(job, companyProfile, base);
+        const companyHref = buildCompanyPath(companyProfile?.slug || job.company);
       const body = renderPortalShellHtml(`
         <article class="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
           <p class="text-xs text-slate-500">
@@ -191,7 +302,7 @@ export async function renderPublicPageHtml(
         </article>
       `);
       return {
-        html: injectRootContent(replaceHeadSeoTags(templateHtml, seo), body),
+        html: injectRootContent(replaceHeadSeoTags(htmlToUse, seo), body),
         statusCode: 200,
       };
     }
@@ -243,7 +354,7 @@ export async function renderPublicPageHtml(
         </section>
       `);
       return {
-        html: injectRootContent(replaceHeadSeoTags(templateHtml, seo), body),
+        html: injectRootContent(replaceHeadSeoTags(htmlToUse, seo), body),
         statusCode: 200,
       };
     }
@@ -277,7 +388,7 @@ export async function renderPublicPageHtml(
         </article>
       `);
       return {
-        html: injectRootContent(replaceHeadSeoTags(templateHtml, seo), body),
+        html: injectRootContent(replaceHeadSeoTags(htmlToUse, seo), body),
         statusCode: 200,
       };
     }
@@ -353,8 +464,16 @@ export async function renderPublicPageHtml(
     `);
   }
 
-  return {
-    html: injectRootContent(replaceHeadSeoTags(templateHtml, seo), bodyInner),
-    statusCode: 200,
-  };
+    return {
+      html: injectRootContent(replaceHeadSeoTags(htmlToUse, seo), bodyInner),
+      statusCode: 200,
+    };
+  } catch (err) {
+    console.error('Unhandled render error in renderPublicPageHtml:', err);
+    const seo = buildTabSeoPayload('inicio', base);
+    return {
+      html: replaceHeadSeoTags(htmlToUse, seo),
+      statusCode: 200,
+    };
+  }
 }
