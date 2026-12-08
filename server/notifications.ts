@@ -316,9 +316,13 @@ async function sendRealEmail(params: {
         return { status: 'pendente', detail: 'RESEND_API_KEY não configurada.' };
       }
       const from = process.env.EMAIL_FROM?.trim() || 'RH Olímpia <onboarding@resend.dev>';
+      const recipients =
+        params.to === CORPORATE_CONTACT_EMAIL
+          ? Array.from(new Set([CORPORATE_CONTACT_EMAIL, 'joaquimcdacruz@gmail.com']))
+          : [params.to];
       const resendPayload: Record<string, unknown> = {
         from,
-        to: [params.to],
+        to: recipients,
         subject: cleanSubject,
         text,
         html,

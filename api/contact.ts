@@ -13,8 +13,25 @@ function escapeHtml(text: string): string {
     .replaceAll("'", '&#39;');
 }
 
+function getContactRecipients(): string[] {
+  const configured = (process.env.CONTACT_FORWARD_EMAIL || '').trim();
+  const list = configured
+    ? configured
+        .split(',')
+        .map((e) => e.trim())
+        .filter(Boolean)
+    : [];
+  if (!list.includes('contato@rholimpia.com.br')) {
+    list.push('contato@rholimpia.com.br');
+  }
+  if (!list.includes('joaquimcdacruz@gmail.com')) {
+    list.push('joaquimcdacruz@gmail.com');
+  }
+  return list;
+}
+
 async function sendViaResend(params: {
-  to: string;
+  to?: string;
   senderName: string;
   senderEmail: string;
   senderPhone?: string;
@@ -27,6 +44,7 @@ async function sendViaResend(params: {
     return { ok: false, detail: 'RESEND_API_KEY não configurada no servidor.' };
   }
 
+  const recipients = getContactRecipients();
   const from =
     process.env.EMAIL_FROM?.trim() || 'RH Olímpia <onboarding@resend.dev>';
   const cleanSubject = `[Fale Conosco · ${params.profileType}] ${params.subject}`
@@ -94,7 +112,7 @@ async function sendViaResend(params: {
     },
     body: JSON.stringify({
       from,
-      to: [params.to],
+      to: recipients,
       reply_to: params.senderEmail,
       subject: cleanSubject,
       text: plainText,
@@ -157,9 +175,10 @@ async function sendViaSmtp(params: {
     .filter(Boolean)
     .join('\n');
 
+  const recipients = getContactRecipients();
   await transporter.sendMail({
     from,
-    to: params.to,
+    to: recipients.join(', '),
     replyTo: params.senderEmail,
     subject: cleanSubject,
     text: plainText,
