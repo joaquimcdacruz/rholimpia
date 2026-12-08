@@ -25,6 +25,7 @@ import {
   getJobStatusMeta,
 } from '../utils/formatters';
 import { syncUrlDeepLink } from '../utils/urlDeepLink';
+import { findJobBySlugOrId } from '../utils/urlSlug';
 import { RecommendationsBanner } from './RecommendationsBanner';
 import { ShareJobButton } from './ShareJobButton';
 
@@ -182,14 +183,14 @@ export function JobsBoard({
   useEffect(() => {
     if (!deepLinkJobId) return;
     const targetPool = allActiveJobs && allActiveJobs.length > 0 ? allActiveJobs : sortedJobs;
-    const found = targetPool.find((j) => j.id === deepLinkJobId);
+    const found = findJobBySlugOrId(deepLinkJobId, targetPool);
     if (!found) return;
-    if (!sortedJobs.some((j) => j.id === deepLinkJobId)) {
+    if (!sortedJobs.some((j) => j.id === found.id)) {
       onResetAllFilters();
     }
     setSelectedJobId(found.id);
     setDetailModalOpen(true);
-    syncUrlDeepLink({ jobId: found.id, jobTitle: found.title });
+    syncUrlDeepLink({ jobId: found.id, jobTitle: found.title, jobCity: found.city });
     onActiveJobChange?.(found.id);
     onClearDeepLinkJob?.();
     window.setTimeout(() => {
@@ -227,7 +228,7 @@ export function JobsBoard({
   const handleSelectJob = (jobId: string) => {
     setSelectedJobId(jobId);
     const chosen = (allActiveJobs ?? sortedJobs).find((j) => j.id === jobId);
-    syncUrlDeepLink({ jobId, jobTitle: chosen?.title });
+    syncUrlDeepLink({ jobId, jobTitle: chosen?.title, jobCity: chosen?.city });
     onActiveJobChange?.(jobId);
     if (viewMode === 'grid' || window.innerWidth < 1024) {
       setDetailModalOpen(true);

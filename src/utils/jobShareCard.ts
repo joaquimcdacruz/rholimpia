@@ -282,7 +282,7 @@ function drawCardCanvas(
   ctx.fillText(metaWrapped[0] || metaLine, innerX, metaY);
 
   // Direct clickable URL text hint at bottom-left
-  const directUrl = getJobDirectUrl(job.id, job.title).replace(/^https?:\/\//, '');
+  const directUrl = getJobDirectUrl(job.id, job.title, job.city).replace(/^https?:\/\//, '');
   ctx.font = '600 18px "JetBrains Mono", "DM Sans", monospace';
   ctx.fillStyle = '#0f766e';
   const urlWrapped = wrapTextLines(ctx, `Link: ${directUrl}`, maxContentW - 230, 1);

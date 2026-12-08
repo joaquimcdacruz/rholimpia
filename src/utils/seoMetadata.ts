@@ -8,7 +8,7 @@ import {
   buildJobSeoPayload,
   buildTabSeoPayload,
 } from './seoBuilders';
-import { slugifyCompany } from './urlDeepLink';
+import { findJobBySlugOrId, slugifyCompany } from './urlSlug';
 
 interface SeoConfigInput {
   activeTab: ActiveTab;
@@ -85,7 +85,7 @@ export function syncSeoMetadata({
   if (typeof document === 'undefined') return;
 
   const base = PORTAL_BRAND.website.replace(/\/+$/, '');
-  const activeJob = deepLinkJobId ? jobs.find((j) => j.id === deepLinkJobId) ?? null : null;
+  const activeJob = deepLinkJobId ? findJobBySlugOrId(deepLinkJobId, jobs) : null;
   const activeArticle =
     activeTab === 'blog' && selectedBlogSlug
       ? findBlogArticleBySlug(selectedBlogSlug, blogArticles)

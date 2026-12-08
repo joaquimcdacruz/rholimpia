@@ -236,7 +236,7 @@ export function buildJobSeoPayload(
   baseUrl: string
 ): ComputedSeoPayload {
   const cleanBase = baseUrl.replace(/\/+$/, '');
-  const canonicalHref = `${cleanBase}${buildJobPath(job.id, job.title)}`;
+  const canonicalHref = `${cleanBase}${buildJobPath(job.id, job.title, job.city)}`;
   const locationParts = [job.city || 'Olímpia', 'SP'];
   const neighborhoodBit = job.neighborhood ? ` (${job.neighborhood})` : '';
   const salaryBit =

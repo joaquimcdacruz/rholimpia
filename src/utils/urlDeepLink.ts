@@ -12,9 +12,13 @@ export function slugifyCompany(name: string): string {
   return slugifyUrlSegment(name);
 }
 
-export function getJobDirectUrl(jobId: string, jobTitle?: string | null): string {
+export function getJobDirectUrl(
+  jobId: string,
+  jobTitle?: string | null,
+  jobCity?: string | null
+): string {
   const base = typeof window === 'undefined' ? PORTAL_BRAND.website : window.location.origin;
-  return `${base}${buildJobPath(jobId, jobTitle)}`;
+  return `${base}${buildJobPath(jobId, jobTitle, jobCity)}`;
 }
 
 export function getCompanyDirectUrl(companyName: string): string {
@@ -23,7 +27,7 @@ export function getCompanyDirectUrl(companyName: string): string {
 }
 
 export function buildJobShareText(job: Job): string {
-  const url = getJobDirectUrl(job.id, job.title);
+  const url = getJobDirectUrl(job.id, job.title, job.city);
   const location = `${job.city}, SP${job.neighborhood ? ` (${job.neighborhood})` : ''}`;
   const salaryLine = job.salaryDisplay ? `💰 ${job.salaryDisplay}\n` : '';
   return `Vaga aberta no ${PORTAL_BRAND.name}:\n\n*${job.title}*\n🏢 ${job.company}\n📍 ${location} · ${job.contractType} · ${job.modality}\n${salaryLine}\nVeja os detalhes e envie seu currículo pelo link:\n${url}`;
@@ -115,13 +119,14 @@ export function readInitialDeepLinkParams(): {
 export function syncUrlDeepLink(params: {
   jobId?: string | null;
   jobTitle?: string | null;
+  jobCity?: string | null;
   companySlug?: string | null;
   fallbackPath?: string;
 }): void {
   if (typeof window === 'undefined') return;
   let targetUrl = params.fallbackPath || '/vagas';
   if (params.jobId) {
-    targetUrl = buildJobPath(params.jobId, params.jobTitle);
+    targetUrl = buildJobPath(params.jobId, params.jobTitle, params.jobCity);
   } else if (params.companySlug) {
     targetUrl = buildCompanyPath(params.companySlug);
   }

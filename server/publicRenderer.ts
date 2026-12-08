@@ -10,6 +10,7 @@ import {
   buildBlogPostPath,
   buildCompanyPath,
   buildJobPath,
+  findJobBySlugOrId,
   parseRouteFromPathAndSearch,
   slugifyUrlSegment,
 } from '../src/utils/urlSlug';
@@ -143,7 +144,7 @@ export async function renderPublicPageHtml(
   const { jobs, publicCompanies, blogArticles } = await fetchPublicPortalCatalog();
 
   if (route.kind === 'job') {
-    const job = jobs.find((j) => j.id === route.jobId) ?? null;
+    const job = findJobBySlugOrId(route.jobId, jobs);
     if (job) {
       const companyProfile =
         publicCompanies.find(
@@ -232,7 +233,7 @@ export async function renderPublicPageHtml(
                 : `<ul class="space-y-3">${companyJobs
                     .map(
                       (j) => `<li class="bg-white border border-slate-200 rounded-xl p-4">
-                        <a href="${escapeHtml(buildJobPath(j.id, j.title))}" class="font-bold text-blue-700 underline">${escapeHtml(j.title)}</a>
+                        <a href="${escapeHtml(buildJobPath(j.id, j.title, j.city))}" class="font-bold text-blue-700 underline">${escapeHtml(j.title)}</a>
                         <p class="text-xs text-slate-500 mt-1">${escapeHtml(j.city)}, SP · ${escapeHtml(j.contractType)} · ${escapeHtml(j.modality)} · ${escapeHtml(j.salaryDisplay)}</p>
                       </li>`
                     )
@@ -291,7 +292,7 @@ export async function renderPublicPageHtml(
       .slice(0, 24)
       .map(
         (j) => `<li class="bg-white border border-slate-200 rounded-xl p-4">
-          <a href="${escapeHtml(buildJobPath(j.id, j.title))}" class="font-bold text-blue-700 underline">${escapeHtml(j.title)}</a>
+          <a href="${escapeHtml(buildJobPath(j.id, j.title, j.city))}" class="font-bold text-blue-700 underline">${escapeHtml(j.title)}</a>
           <p class="text-xs text-slate-600 mt-1">${escapeHtml(j.company)} · ${escapeHtml(j.city)}, SP · ${escapeHtml(j.contractType)} · ${escapeHtml(j.salaryDisplay)}</p>
         </li>`
       )

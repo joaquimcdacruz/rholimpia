@@ -403,7 +403,7 @@ export async function generateSitemapXml(
   }));
 
   const jobEntries: SitemapEntry[] = jobs.map((j) => ({
-    loc: `${cleanBase}${buildJobPath(j.id, j.title)}`,
+    loc: `${cleanBase}${buildJobPath(j.id, j.title, j.city, jobs)}`,
     lastmod: toIsoDate(jobUpdatedAtById[j.id] || j.createdAt),
     changefreq: 'daily',
     priority: '0.9',

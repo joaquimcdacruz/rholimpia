@@ -2022,7 +2022,7 @@ export default function App() {
               setActiveSeoJobId(job.id);
               setActiveTabState('vagas');
               activeTabRef.current = 'vagas';
-              syncUrlDeepLink({ jobId: job.id, jobTitle: job.title });
+              syncUrlDeepLink({ jobId: job.id, jobTitle: job.title, jobCity: job.city });
             }}
             onApplyJob={(job) => {
               setSelectedCareerCompany(null);
@@ -2031,7 +2031,7 @@ export default function App() {
               setActiveSeoJobId(job.id);
               setActiveTabState('vagas');
               activeTabRef.current = 'vagas';
-              syncUrlDeepLink({ jobId: job.id, jobTitle: job.title });
+              syncUrlDeepLink({ jobId: job.id, jobTitle: job.title, jobCity: job.city });
             }}
           />
         ) : (
@@ -2141,7 +2141,7 @@ export default function App() {
                   setActiveSeoJobId(job.id);
                   setActiveTabState('vagas');
                   activeTabRef.current = 'vagas';
-                  syncUrlDeepLink({ jobId: job.id, jobTitle: job.title });
+                  syncUrlDeepLink({ jobId: job.id, jobTitle: job.title, jobCity: job.city });
                 }}
                 onNavigateBoard={() => handleNavigate('vagas')}
                 onNavigateRh={() => handleNavigate(canAccessRh ? 'empresa' : 'rh-login')}
@@ -2223,7 +2223,11 @@ export default function App() {
                     setActiveSeoJobId(targetId);
                     setActiveTabState('vagas');
                     activeTabRef.current = 'vagas';
-                    syncUrlDeepLink({ jobId: targetId, jobTitle: foundJob?.title });
+                    syncUrlDeepLink({
+                      jobId: targetId,
+                      jobTitle: foundJob?.title,
+                      jobCity: foundJob?.city,
+                    });
                   }
                 }}
               />

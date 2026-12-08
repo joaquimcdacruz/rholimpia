@@ -56,7 +56,7 @@ export function ShareJobButton({
   } | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
-  const directUrl = getJobDirectUrl(job.id, job.title);
+  const directUrl = getJobDirectUrl(job.id, job.title, job.city);
   const whatsappUrl = buildJobWhatsAppShareUrl(job);
 
   const triggerFeedback = (msg: string, autoClose = false) => {
