@@ -2202,7 +2202,7 @@ export function EmployerAreaView({
               required
               value={authEmail}
               onChange={(e) => setAuthEmail(e.target.value)}
-              placeholder={`E-mail do RH (ex: ${IQUEGAMI_BRAND.contactEmail}) *`}
+              placeholder={`E-mail do RH (ex: ${PORTAL_BRAND.contactEmail}) *`}
               className="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
             />
             <select

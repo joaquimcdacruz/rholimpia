@@ -1,4 +1,5 @@
 import { FileCheck2, ArrowLeft, Mail, Phone, MapPin, Globe } from 'lucide-react';
+import { PORTAL_BRAND } from '../data/iquegamiStores';
 
 interface TermsOfUseViewProps {
   onBack: () => void;
@@ -60,7 +61,7 @@ export function TermsOfUseView({ onBack, onOpenPrivacy }: TermsOfUseViewProps) {
                 <p><strong>Nome:</strong> RH Olímpia</p>
                 <p><strong>CNPJ:</strong> 29.867.837/0001-14</p>
                 <p><strong>Endereço:</strong> Rua Bernardino de Campos, 120 – Patrimônio de São João Batista, Olímpia – SP.</p>
-                <p><strong>E-mail:</strong> joaquimcdacruz@gmail.com</p>
+                <p><strong>E-mail:</strong> {PORTAL_BRAND.contactEmail}</p>
                 <p><strong>WhatsApp:</strong> (17) 99759-1266</p>
                 <p>
                   <strong>Site:</strong>{' '}
@@ -215,7 +216,7 @@ export function TermsOfUseView({ onBack, onOpenPrivacy }: TermsOfUseViewProps) {
               <div className="bg-slate-50 p-6 rounded-xl border border-slate-200 space-y-3">
                 <div className="flex items-center gap-3 text-slate-700">
                   <Mail className="w-5 h-5 text-teal-600 shrink-0" />
-                  <span>E-mail: <strong>joaquimcdacruz@gmail.com</strong></span>
+                  <span>E-mail: <strong>{PORTAL_BRAND.contactEmail}</strong></span>
                 </div>
                 <div className="flex items-center gap-3 text-slate-700">
                   <Phone className="w-5 h-5 text-teal-600 shrink-0" />

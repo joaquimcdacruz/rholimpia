@@ -57,6 +57,14 @@ export function Footer({
               >
                 rholimpia.com.br
               </a>
+              {' · '}
+              E-mail:{' '}
+              <a
+                href={`mailto:${PORTAL_BRAND.contactEmail}`}
+                className="font-semibold text-teal-700 hover:underline"
+              >
+                {PORTAL_BRAND.contactEmail}
+              </a>
             </p>
           </div>
 

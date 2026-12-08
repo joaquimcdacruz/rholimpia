@@ -149,7 +149,7 @@ export function PrivacyPolicyView({ onBack }: PrivacyPolicyViewProps) {
               <div className="bg-slate-50 p-6 rounded-xl border border-slate-200 space-y-3">
                 <div className="flex items-center gap-3 text-slate-700">
                   <Mail className="w-5 h-5 text-teal-600 shrink-0" />
-                  <span>E-mail: <strong>joaquimcdacruz@gmail.com</strong></span>
+                  <span>E-mail: <strong>{PORTAL_BRAND.contactEmail}</strong></span>
                 </div>
                 <div className="flex items-center gap-3 text-slate-700">
                   <Phone className="w-5 h-5 text-teal-600 shrink-0" />

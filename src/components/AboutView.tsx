@@ -201,10 +201,10 @@ export function AboutView({
                 <p className="flex items-center gap-2">
                   <Mail className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
                   <a
-                    href="mailto:joaquimcdacruz@gmail.com"
+                    href={`mailto:${PORTAL_BRAND.contactEmail}`}
                     className="text-teal-800 font-medium hover:underline"
                   >
-                    joaquimcdacruz@gmail.com
+                    {PORTAL_BRAND.contactEmail}
                   </a>
                 </p>
                 <p className="flex items-center gap-2">

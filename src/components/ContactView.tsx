@@ -44,7 +44,7 @@ export function ContactView({
   const [submitted, setSubmitted] = useState(false);
 
   const whatsappNumber = '5517997591266';
-  const contactEmail = 'joaquimcdacruz@gmail.com';
+  const contactEmail = PORTAL_BRAND.contactEmail;
 
   const buildWhatsappHref = () => {
     const text = [

@@ -322,7 +322,7 @@ export async function migrateConfidencialJobsToRhOlimpia(
         city: 'Olímpia',
         neighborhood: 'Centro',
         contactName: 'Administração RH Olímpia',
-        contactEmail: 'joaquimcarlosdacruz@gmail.com',
+        contactEmail: 'contato@rholimpia.com.br',
         contactPhone: '',
         description: 'Empresa cadastrada no Portal RH Olímpia.',
         logoUrl: rhOlimpiaLogo,
