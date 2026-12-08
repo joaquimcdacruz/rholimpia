@@ -75,11 +75,18 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
   return false;
 }
 
-export function readInitialDeepLinkParams(): { jobId: string | null; companySlug: string | null } {
-  if (typeof window === 'undefined') return { jobId: null, companySlug: null };
+export function readInitialDeepLinkParams(): {
+  jobId: string | null;
+  companySlug: string | null;
+  searchQuery: string | null;
+} {
+  if (typeof window === 'undefined') {
+    return { jobId: null, companySlug: null, searchQuery: null };
+  }
   const searchParams = new URLSearchParams(window.location.search);
   const queryJob = searchParams.get('vaga');
   const queryCompany = searchParams.get('empresa') || searchParams.get('empresa_slug');
+  const querySearch = searchParams.get('q');
 
   const hash = window.location.hash;
   const matchJob = hash.match(/#vaga=([^&#]+)/);
@@ -88,12 +95,13 @@ export function readInitialDeepLinkParams(): { jobId: string | null; companySlug
   return {
     jobId: queryJob || (matchJob ? decodeURIComponent(matchJob[1]) : null),
     companySlug: queryCompany || (matchCompany ? decodeURIComponent(matchCompany[1]) : null),
+    searchQuery: querySearch ? querySearch.trim() : null,
   };
 }
 
 export function syncUrlDeepLink(params: { jobId?: string | null; companySlug?: string | null }): void {
   if (typeof window === 'undefined') return;
-  let targetUrl = '/#vagas';
+  let targetUrl = '/vagas';
   if (params.jobId) {
     targetUrl = `/?vaga=${encodeURIComponent(params.jobId)}`;
   } else if (params.companySlug) {

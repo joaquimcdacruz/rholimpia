@@ -64,33 +64,42 @@ export function Footer({
             </h3>
             <ul className="space-y-2 text-sm text-slate-600">
               <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('vagas')}
+                <a
+                  href="/vagas"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('vagas');
+                  }}
                   className="hover:text-red-700 transition-colors cursor-pointer"
                 >
                   Vagas Abertas
-                </button>
+                </a>
               </li>
               {!isCompanyOnly && (
                 <>
                   <li>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('curriculos')}
+                    <a
+                      href="/curriculos"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigate('curriculos');
+                      }}
                       className="hover:text-red-700 transition-colors cursor-pointer"
                     >
                       Meu Currículo
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('candidato')}
+                    <a
+                      href="/candidato"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigate('candidato');
+                      }}
                       className="hover:text-red-700 transition-colors cursor-pointer"
                     >
                       Minhas Candidaturas
-                    </button>
+                    </a>
                   </li>
                 </>
               )}
@@ -101,31 +110,40 @@ export function Footer({
             <h3 className="text-sm font-semibold text-slate-900">Empresas & Parceiros</h3>
             <ul className="space-y-2 text-sm text-slate-600">
               <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('inicio')}
+                <a
+                  href="/"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('inicio');
+                  }}
                   className="hover:text-teal-700 transition-colors cursor-pointer"
                 >
                   Página Inicial do Portal
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('empresas')}
+                <a
+                  href="/empresas"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('empresas');
+                  }}
                   className="hover:text-teal-700 transition-colors cursor-pointer"
                 >
                   Guia de Empresas
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('fale-conosco')}
+                <a
+                  href="/fale-conosco"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('fale-conosco');
+                  }}
                   className="hover:text-teal-700 transition-colors cursor-pointer"
                 >
                   Fale Conosco
-                </button>
+                </a>
               </li>
               {!isCandidateOnly && (
                 <li>
@@ -159,29 +177,47 @@ export function Footer({
               © {new Date().getFullYear()} {PORTAL_BRAND.legalName}. Todos os direitos reservados.
             </p>
             <span className="text-slate-300 hidden sm:inline">|</span>
-            <button
-              type="button"
-              onClick={() => onNavigate('privacidade')}
+            <a
+              href="/privacidade"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('privacidade');
+              }}
               className="hover:text-slate-900 transition-colors cursor-pointer font-medium"
             >
               Política de Privacidade
-            </button>
+            </a>
             <span className="text-slate-300">|</span>
-            <button
-              type="button"
-              onClick={() => onNavigate('termos')}
+            <a
+              href="/termos"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('termos');
+              }}
               className="hover:text-slate-900 transition-colors cursor-pointer font-medium"
             >
               Termos de Uso
-            </button>
+            </a>
             <span className="text-slate-300">|</span>
-            <button
-              type="button"
-              onClick={() => onNavigate('fale-conosco')}
+            <a
+              href="/fale-conosco"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('fale-conosco');
+              }}
               className="hover:text-slate-900 transition-colors cursor-pointer font-medium"
             >
               Fale Conosco
-            </button>
+            </a>
+            <span className="text-slate-300">|</span>
+            <a
+              href="/sitemap.xml"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-slate-900 transition-colors font-medium"
+            >
+              Sitemap
+            </a>
           </div>
           {!isCandidateOnly && (
             <button

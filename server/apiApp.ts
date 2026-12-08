@@ -49,6 +49,7 @@ import {
   verifyFirebaseBearerToken,
 } from './notifications.ts';
 import type { ApplicationStatus, EmployerResumeStage, JobStatus } from '../src/types.ts';
+import { generateSitemapXml } from './sitemap.ts';
 
 const CANDIDATE_COOKIE_NAME = 'iqg_cand_session';
 const RH_COOKIE_NAME = 'iqg_rh_session';
@@ -183,6 +184,20 @@ export function createApiApp(): express.Express {
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', service: 'iquegami-carreiras' });
+  });
+
+  app.get(['/api/sitemap', '/sitemap.xml', '/Sitemap.xml'], async (_req, res) => {
+    try {
+      const xml = await generateSitemapXml();
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      res.setHeader(
+        'Cache-Control',
+        'public, max-age=300, s-maxage=900, stale-while-revalidate=3600'
+      );
+      res.status(200).send(xml);
+    } catch {
+      res.status(500).setHeader('Content-Type', 'text/plain; charset=utf-8').send('Erro ao gerar sitemap.xml');
+    }
   });
 
   // --- Real-Time Email & WhatsApp Notification Dispatch ---

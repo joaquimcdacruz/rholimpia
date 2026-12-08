@@ -173,9 +173,12 @@ export function Header({
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-slate-200 print:hidden">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 md:h-16 flex items-center justify-between gap-3 md:gap-8">
         {/* Zone 1: RH Olímpia Portal Logo */}
-        <button
-          type="button"
-          onClick={() => handleNav('inicio')}
+        <a
+          href="/"
+          onClick={(e) => {
+            e.preventDefault();
+            handleNav('inicio');
+          }}
           aria-label="RH Olímpia — Página inicial"
           className="flex items-center whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-700"
         >
@@ -197,7 +200,7 @@ export function Header({
               </span>
             </div>
           )}
-        </button>
+        </a>
 
         {/* Zone 2: Single-line navigation links */}
         <nav
@@ -206,11 +209,16 @@ export function Header({
         >
           {navItems.map((item) => {
             const isActive = activeTab === item.id;
+            const href = item.id === 'inicio' ? '/' : `/${item.id}`;
             return (
-              <button
+              <a
                 key={item.id}
-                type="button"
-                onClick={() => handleNav(item.id)}
+                href={href}
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleNav(item.id);
+                }}
+                aria-current={isActive ? 'page' : undefined}
                 className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-red-600 ${
                   isActive
                     ? 'border-red-600 text-slate-900 font-semibold'
@@ -218,7 +226,7 @@ export function Header({
                 }`}
               >
                 {item.label}
-              </button>
+              </a>
             );
           })}
         </nav>
@@ -631,11 +639,16 @@ export function Header({
           <div className="space-y-1 pt-1">
             {navItems.map((item) => {
               const isActive = activeTab === item.id;
+              const href = item.id === 'inicio' ? '/' : `/${item.id}`;
               return (
-                <button
+                <a
                   key={item.id}
-                  type="button"
-                  onClick={() => handleNav(item.id)}
+                  href={href}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleNav(item.id);
+                  }}
+                  aria-current={isActive ? 'page' : undefined}
                   className={`w-full text-left px-3.5 min-h-[44px] flex items-center rounded-xl text-sm font-medium transition-colors cursor-pointer ${
                     isActive
                       ? 'bg-red-50 text-red-700 font-semibold'
@@ -643,7 +656,7 @@ export function Header({
                   }`}
                 >
                   {item.label}
-                </button>
+                </a>
               );
             })}
           </div>

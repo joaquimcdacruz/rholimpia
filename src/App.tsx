@@ -88,6 +88,7 @@ import {
   slugifyCompany,
   syncUrlDeepLink,
 } from './utils/urlDeepLink';
+import { syncSeoMetadata } from './utils/seoMetadata';
 
 const VALID_TABS: ActiveTab[] = [
   'inicio',
@@ -102,14 +103,16 @@ const VALID_TABS: ActiveTab[] = [
   'fale-conosco',
 ];
 
-function getTabFromHash(): ActiveTab {
+function getTabFromLocation(): ActiveTab {
   if (typeof window === 'undefined') return 'inicio';
   const deepLink = readInitialDeepLinkParams();
-  if (deepLink.jobId) return 'vagas';
+  if (deepLink.jobId || deepLink.searchQuery) return 'vagas';
   const hash = window.location.hash;
   if (hash.startsWith('#vaga=')) return 'vagas';
-  const raw = hash.replace(/^#/, '') as ActiveTab;
-  return VALID_TABS.includes(raw) ? raw : 'inicio';
+  const rawHash = hash.replace(/^#/, '') as ActiveTab;
+  if (VALID_TABS.includes(rawHash)) return rawHash;
+  const pathTab = window.location.pathname.replace(/^\/+|\/+$/g, '') as ActiveTab;
+  return VALID_TABS.includes(pathTab) ? pathTab : 'inicio';
 }
 
 function getAuthErrorMessage(err: unknown): string {
@@ -131,7 +134,7 @@ function getAuthErrorMessage(err: unknown): string {
 }
 
 export default function App() {
-  const [activeTab, setActiveTabState] = useState<ActiveTab>(getTabFromHash);
+  const [activeTab, setActiveTabState] = useState<ActiveTab>(getTabFromLocation);
   const [employerInitialMode, setEmployerInitialMode] = useState<
     'manage' | 'post' | 'curriculos' | 'notificacoes'
   >('manage');
@@ -162,7 +165,7 @@ export default function App() {
     activeTabRef.current = tab;
     setActiveTabState(tab);
     if (typeof window !== 'undefined') {
-      const target = `/#${tab}`;
+      const target = tab === 'inicio' ? '/' : `/${tab}`;
       const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
       if (current !== target) {
         window.history.replaceState(null, '', target);
@@ -185,7 +188,9 @@ export default function App() {
   const [loadingJobs, setLoadingJobs] = useState(true);
 
   // Filter states for public jobs board
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(
+    () => readInitialDeepLinkParams().searchQuery || ''
+  );
   const [selectedCity, setSelectedCity] = useState('Todas');
   const [selectedCategory, setSelectedCategory] = useState('Todas');
   const [selectedContract, setSelectedContract] = useState('Todos');
@@ -211,7 +216,7 @@ export default function App() {
     unsubsRef.current = [];
   }, []);
 
-  // Hash & query deep-link navigation listener
+  // Hash, pathname & query deep-link navigation listener
   useEffect(() => {
     const onLocationChange = () => {
       const { jobId, companySlug } = readInitialDeepLinkParams();
@@ -226,7 +231,7 @@ export default function App() {
         setPendingCompanySlug(companySlug);
         return;
       }
-      const next = getTabFromHash();
+      const next = getTabFromLocation();
       if (next !== activeTabRef.current) {
         activeTabRef.current = next;
         setActiveTabState(next);
@@ -769,33 +774,14 @@ export default function App() {
   }, [pendingCompanySlug, publicCompanies, companies, employers]);
 
   useEffect(() => {
-    if (typeof document === 'undefined') return;
-    const defaultTitle = 'RH Olímpia — Portal de Empresas & Oportunidades';
-    const defaultDesc =
-      'Conectando empresas e talentos em Olímpia e região. Encontre oportunidades ou divulgue vagas para seu negócio.';
-    const job = deepLinkJobId
-      ? activePublicJobs.find((item) => item.id === deepLinkJobId)
-      : undefined;
-
-    const nextTitle = job ? `${job.title} — ${job.company} | RH Olímpia` : defaultTitle;
-    const nextDesc = job
-      ? `${job.title} em ${job.company} (${job.city}, SP · ${job.contractType} · ${job.salaryDisplay}). Veja os detalhes e envie seu currículo.`
-      : defaultDesc;
-
-    document.title = nextTitle;
-    document
-      .querySelector('meta[property="og:title"]')
-      ?.setAttribute('content', nextTitle);
-    document
-      .querySelector('meta[property="og:description"]')
-      ?.setAttribute('content', nextDesc);
-    document
-      .querySelector('meta[name="twitter:title"]')
-      ?.setAttribute('content', nextTitle);
-    document
-      .querySelector('meta[name="twitter:description"]')
-      ?.setAttribute('content', nextDesc);
-  }, [deepLinkJobId, activePublicJobs]);
+    syncSeoMetadata({
+      activeTab,
+      selectedCareerCompany,
+      deepLinkJobId,
+      jobs: activePublicJobs,
+      publicCompanies,
+    });
+  }, [activeTab, selectedCareerCompany, deepLinkJobId, activePublicJobs, publicCompanies]);
 
   const employerStats = useMemo<EmployerStats | null>(() => {
     if (!isRhMode) return null;

@@ -1,4 +1,9 @@
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /candidato
+Disallow: /curriculos
+Disallow: /empresa
+Disallow: /rh-login
 
 Sitemap: https://rholimpia.com.br/sitemap.xml

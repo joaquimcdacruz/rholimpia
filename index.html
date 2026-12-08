@@ -8,21 +8,28 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="RH Olímpia" />
-    <title>RH Olímpia — Portal de Empresas & Oportunidades</title>
-    <meta name="description" content="Conectando empresas e talentos em Olímpia e região. Mural de vagas, currículo digital, triagem de RH e oportunidades em todo o interior paulista." />
+    <title>RH Olímpia — Vagas de Emprego e Currículos na Região</title>
+    <meta name="description" content="Encontre vagas de emprego em Olímpia e região, cadastre seu currículo grátis e conecte-se com empresas contratantes no portal RH Olímpia." />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="author" content="RH Olímpia" />
+    <meta name="keywords" content="vagas de emprego Olímpia, empregos Olímpia SP, currículo grátis Olímpia, trabalho Olímpia e região, portal de empregos, RH Olímpia" />
+    <meta name="geo.region" content="BR-SP" />
+    <meta name="geo.placename" content="Olímpia, São Paulo" />
     <link rel="canonical" href="https://rholimpia.com.br/" />
     <meta property="og:site_name" content="RH Olímpia" />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:url" content="https://rholimpia.com.br/" />
-    <meta property="og:title" content="RH Olímpia — Portal de Empresas & Oportunidades" />
-    <meta property="og:description" content="Conectando empresas e talentos em Olímpia e região. Encontre oportunidades ou divulgue vagas para seu negócio." />
+    <meta property="og:title" content="RH Olímpia — Vagas de Emprego e Currículos na Região" />
+    <meta property="og:description" content="Encontre vagas de emprego em Olímpia e região, cadastre seu currículo grátis e conecte-se com empresas contratantes no portal RH Olímpia." />
     <meta property="og:image" content="https://rholimpia.com.br/assets/aistudio/Portal_RH_Ol_mpia__Oportunidades_em_Destaque_f6ff232d.png" />
     <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:alt" content="RH Olímpia — Conectando Pessoas e Empresas" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="RH Olímpia — Portal de Vagas e Empregos em Olímpia e Região" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="RH Olímpia — Portal de Empresas & Oportunidades" />
-    <meta name="twitter:description" content="Conectando empresas e talentos em Olímpia e região. Encontre oportunidades ou divulgue vagas para seu negócio." />
+    <meta name="twitter:title" content="RH Olímpia — Vagas de Emprego e Currículos na Região" />
+    <meta name="twitter:description" content="Encontre vagas de emprego em Olímpia e região, cadastre seu currículo grátis e conecte-se com empresas contratantes no portal RH Olímpia." />
     <meta name="twitter:image" content="https://rholimpia.com.br/assets/aistudio/Portal_RH_Ol_mpia__Oportunidades_em_Destaque_f6ff232d.png" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="alternate icon" type="image/png" href="/pwa-192x192.png" />
@@ -38,12 +45,50 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebSite",
-        "name": "RH Olímpia — Portal de Empresas & Oportunidades",
-        "alternateName": "RH Olímpia",
-        "url": "https://rholimpia.com.br/",
-        "description": "Portal regional de empregos, currículos digitais e páginas de carreiras em Olímpia e região.",
-        "inLanguage": "pt-BR"
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://rholimpia.com.br/#organization",
+            "name": "RH Olímpia",
+            "url": "https://rholimpia.com.br/",
+            "logo": "https://rholimpia.com.br/pwa-512x512.png",
+            "email": "joaquimcdacruz@gmail.com",
+            "telephone": "+55-17-99759-1266",
+            "address": {
+              "@type": "PostalAddress",
+              "streetAddress": "Rua Bernardino de Campos, 120 - Patrimônio de São João Batista",
+              "addressLocality": "Olímpia",
+              "addressRegion": "SP",
+              "addressCountry": "BR"
+            },
+            "areaServed": [
+              "Olímpia",
+              "Bebedouro",
+              "Catanduva",
+              "Barretos",
+              "Guaraci",
+              "Severínia",
+              "São José do Rio Preto"
+            ]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://rholimpia.com.br/#website",
+            "name": "RH Olímpia — Vagas de Emprego e Currículos na Região",
+            "alternateName": "RH Olímpia",
+            "url": "https://rholimpia.com.br/",
+            "description": "Portal regional de vagas de emprego, currículos digitais gratuitos e páginas de carreiras em Olímpia e interior paulista.",
+            "inLanguage": "pt-BR",
+            "publisher": {
+              "@id": "https://rholimpia.com.br/#organization"
+            },
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": "https://rholimpia.com.br/vagas?q={search_term_string}",
+              "query-input": "required name=search_term_string"
+            }
+          }
+        ]
       }
     </script>
   </head>
