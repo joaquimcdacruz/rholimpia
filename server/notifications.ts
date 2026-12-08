@@ -406,86 +406,87 @@ export async function dispatchContactFormEmail(
     detail: string;
   };
 }> {
-  if (typeof rawBody.companyWebsite === 'string' && rawBody.companyWebsite.trim().length > 0) {
-    return {
-      statusCode: 200,
-      result: {
-        ok: true,
-        forwarded: true,
-        recipient: CORPORATE_CONTACT_EMAIL,
-        deliveryStatus: 'enviado',
-        detail: 'Mensagem recebida.',
-      },
-    };
-  }
+  try {
+    if (typeof rawBody.companyWebsite === 'string' && rawBody.companyWebsite.trim().length > 0) {
+      return {
+        statusCode: 200,
+        result: {
+          ok: true,
+          forwarded: true,
+          recipient: CORPORATE_CONTACT_EMAIL,
+          deliveryStatus: 'enviado',
+          detail: 'Mensagem recebida.',
+        },
+      };
+    }
 
-  if (isContactRateLimited(clientIp)) {
-    return {
-      statusCode: 429,
-      error: 'Muitas mensagens enviadas em sequência. Aguarde alguns minutos e tente novamente.',
-    };
-  }
+    if (isContactRateLimited(clientIp)) {
+      return {
+        statusCode: 429,
+        error: 'Muitas mensagens enviadas em sequência. Aguarde alguns minutos e tente novamente.',
+      };
+    }
 
-  const profileRaw = typeof rawBody.profileType === 'string' ? rawBody.profileType.trim() : '';
-  const profileType = VALID_CONTACT_PROFILES.has(profileRaw) ? profileRaw : 'Suporte / Dúvidas';
-  const name = typeof rawBody.name === 'string' ? rawBody.name.replace(/[\r\n]+/g, ' ').trim().slice(0, 120) : '';
-  const email = typeof rawBody.email === 'string' ? rawBody.email.trim().slice(0, 160) : '';
-  const phone = typeof rawBody.phone === 'string' ? rawBody.phone.replace(/[\r\n]+/g, ' ').trim().slice(0, 30) : '';
-  const subject = typeof rawBody.subject === 'string' ? rawBody.subject.replace(/[\r\n]+/g, ' ').trim().slice(0, 160) : '';
-  const message = typeof rawBody.message === 'string' ? rawBody.message.trim().slice(0, 3000) : '';
-  const acceptedTerms = rawBody.acceptedTerms === true;
+    const profileRaw = typeof rawBody.profileType === 'string' ? rawBody.profileType.trim() : '';
+    const profileType = VALID_CONTACT_PROFILES.has(profileRaw) ? profileRaw : 'Suporte / Dúvidas';
+    const name = typeof rawBody.name === 'string' ? rawBody.name.replace(/[\r\n]+/g, ' ').trim().slice(0, 120) : '';
+    const email = typeof rawBody.email === 'string' ? rawBody.email.trim().slice(0, 160) : '';
+    const phone = typeof rawBody.phone === 'string' ? rawBody.phone.replace(/[\r\n]+/g, ' ').trim().slice(0, 30) : '';
+    const subject = typeof rawBody.subject === 'string' ? rawBody.subject.replace(/[\r\n]+/g, ' ').trim().slice(0, 160) : '';
+    const message = typeof rawBody.message === 'string' ? rawBody.message.trim().slice(0, 3000) : '';
+    const acceptedTerms = rawBody.acceptedTerms === true;
 
-  if (name.length < 2) {
-    return { statusCode: 400, error: 'Por favor, informe seu nome completo.' };
-  }
-  if (!email || /[\r\n]/.test(email) || !EMAIL_REGEX.test(email)) {
-    return { statusCode: 400, error: 'Por favor, informe um endereço de e-mail válido.' };
-  }
-  if (subject.length < 3) {
-    return { statusCode: 400, error: 'Por favor, informe o assunto do contato.' };
-  }
-  if (message.length < 10) {
-    return { statusCode: 400, error: 'Escreva uma mensagem com pelo menos 10 caracteres.' };
-  }
-  if (!acceptedTerms) {
-    return {
-      statusCode: 400,
-      error: 'É necessário concordar com a Política de Privacidade e Termos de Uso.',
-    };
-  }
+    if (name.length < 2) {
+      return { statusCode: 400, error: 'Por favor, informe seu nome completo.' };
+    }
+    if (!email || /[\r\n]/.test(email) || !EMAIL_REGEX.test(email)) {
+      return { statusCode: 400, error: 'Por favor, informe um endereço de e-mail válido.' };
+    }
+    if (subject.length < 3) {
+      return { statusCode: 400, error: 'Por favor, informe o assunto do contato.' };
+    }
+    if (message.length < 10) {
+      return { statusCode: 400, error: 'Escreva uma mensagem com pelo menos 10 caracteres.' };
+    }
+    if (!acceptedTerms) {
+      return {
+        statusCode: 400,
+        error: 'É necessário concordar com a Política de Privacidade e Termos de Uso.',
+      };
+    }
 
-  const portalUrl = process.env.APP_URL?.trim() || 'https://rholimpia.com.br';
-  const formattedDate = new Intl.DateTimeFormat('pt-BR', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-    timeZone: 'America/Sao_Paulo',
-  }).format(new Date());
+    const portalUrl = process.env.APP_URL?.trim() || 'https://rholimpia.com.br';
+    const formattedDate = new Intl.DateTimeFormat('pt-BR', {
+      dateStyle: 'short',
+      timeStyle: 'short',
+      timeZone: 'America/Sao_Paulo',
+    }).format(new Date());
 
-  const plainBody = [
-    `Nova mensagem recebida pelo Fale Conosco do site RH Olímpia`,
-    `Perfil: ${profileType}`,
-    `Nome: ${name}`,
-    `E-mail: ${email}`,
-    phone ? `Telefone/WhatsApp: ${phone}` : '',
-    `Assunto: ${subject}`,
-    `Data/Hora: ${formattedDate}`,
-    '',
-    'Mensagem:',
-    message,
-  ]
-    .filter(Boolean)
-    .join('\n');
+    const plainBody = [
+      `Nova mensagem recebida pelo Fale Conosco do site RH Olímpia`,
+      `Perfil: ${profileType}`,
+      `Nome: ${name}`,
+      `E-mail: ${email}`,
+      phone ? `Telefone/WhatsApp: ${phone}` : '',
+      `Assunto: ${subject}`,
+      `Data/Hora: ${formattedDate}`,
+      '',
+      'Mensagem:',
+      message,
+    ]
+      .filter(Boolean)
+      .join('\n');
 
-  const safeProfile = escapeHtml(profileType);
-  const safeSenderName = escapeHtml(name);
-  const safeSenderEmail = escapeHtml(email);
-  const safePhone = escapeHtml(phone || 'Não informado');
-  const safeSubject = escapeHtml(subject);
-  const safeMessage = escapeHtml(message).replaceAll('\n', '<br />');
-  const safeDate = escapeHtml(formattedDate);
-  const safePortalUrl = escapeHtml(portalUrl);
+    const safeProfile = escapeHtml(profileType);
+    const safeSenderName = escapeHtml(name);
+    const safeSenderEmail = escapeHtml(email);
+    const safePhone = escapeHtml(phone || 'Não informado');
+    const safeSubject = escapeHtml(subject);
+    const safeMessage = escapeHtml(message).replaceAll('\n', '<br />');
+    const safeDate = escapeHtml(formattedDate);
+    const safePortalUrl = escapeHtml(portalUrl);
 
-  const htmlOverride = `<!DOCTYPE html>
+    const htmlOverride = `<!DOCTYPE html>
 <html lang="pt-BR">
   <body style="margin:0;padding:24px;background-color:#f8fafc;font-family:Arial,Helvetica,sans-serif;color:#0f172a;">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
@@ -524,40 +525,46 @@ export async function dispatchContactFormEmail(
   </body>
 </html>`;
 
-  const outcome = await sendRealEmail({
-    to: CORPORATE_CONTACT_EMAIL,
-    recipientName: 'Equipe RH Olímpia',
-    title: `[Fale Conosco - ${profileType}] ${subject}`,
-    message: plainBody,
-    portalUrl,
-    subject: `[Fale Conosco · ${profileType}] ${subject}`,
-    replyTo: email,
-    htmlOverride,
-  });
+    const outcome = await sendRealEmail({
+      to: CORPORATE_CONTACT_EMAIL,
+      recipientName: 'Equipe RH Olímpia',
+      title: `[Fale Conosco - ${profileType}] ${subject}`,
+      message: plainBody,
+      portalUrl,
+      subject: `[Fale Conosco · ${profileType}] ${subject}`,
+      replyTo: email,
+      htmlOverride,
+    });
 
-  if (outcome.status === 'enviado') {
+    if (outcome.status === 'enviado') {
+      return {
+        statusCode: 200,
+        result: {
+          ok: true,
+          forwarded: true,
+          recipient: CORPORATE_CONTACT_EMAIL,
+          deliveryStatus: 'enviado',
+          detail: outcome.detail || `Mensagem encaminhada automaticamente para ${CORPORATE_CONTACT_EMAIL}.`,
+        },
+      };
+    }
+
     return {
-      statusCode: 200,
+      statusCode: 202,
       result: {
         ok: true,
-        forwarded: true,
+        forwarded: false,
         recipient: CORPORATE_CONTACT_EMAIL,
-        deliveryStatus: 'enviado',
-        detail: outcome.detail || `Mensagem encaminhada automaticamente para ${CORPORATE_CONTACT_EMAIL}.`,
+        deliveryStatus: outcome.status,
+        detail: outcome.detail || 'Servidor de e-mail aguardando configuração de credenciais.',
       },
     };
+  } catch (err) {
+    return {
+      statusCode: 500,
+      error: `Erro interno no envio de mensagem: ${err instanceof Error ? err.message : 'desconhecido'}`,
+    };
   }
-
-  return {
-    statusCode: 202,
-    result: {
-      ok: true,
-      forwarded: false,
-      recipient: CORPORATE_CONTACT_EMAIL,
-      deliveryStatus: outcome.status,
-      detail: outcome.detail || 'Servidor de e-mail aguardando configuração de credenciais.',
-    },
-  };
 }
 
 async function sendRealWhatsApp(params: {
