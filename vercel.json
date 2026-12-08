@@ -3,7 +3,7 @@
   "outputDirectory": "dist",
   "functions": {
     "api/index.ts": {
-      "includeFiles": "{data/**,src/data/**,firebase-applet-config.json}"
+      "includeFiles": "{data/**,src/data/**,src/utils/**,dist/index.html,firebase-applet-config.json}"
     }
   },
   "rewrites": [
@@ -14,6 +14,54 @@
     {
       "source": "/Sitemap.xml",
       "destination": "/api/sitemap"
+    },
+    {
+      "source": "/vagas/:slug",
+      "destination": "/api/render?route=/vagas/:slug"
+    },
+    {
+      "source": "/vaga/:slug",
+      "destination": "/api/render?route=/vaga/:slug"
+    },
+    {
+      "source": "/empresas/:slug",
+      "destination": "/api/render?route=/empresas/:slug"
+    },
+    {
+      "source": "/empresa/:slug",
+      "destination": "/api/render?route=/empresa/:slug"
+    },
+    {
+      "source": "/blog/:slug",
+      "destination": "/api/render?route=/blog/:slug"
+    },
+    {
+      "source": "/vagas",
+      "destination": "/api/render?route=/vagas"
+    },
+    {
+      "source": "/empresas",
+      "destination": "/api/render?route=/empresas"
+    },
+    {
+      "source": "/blog",
+      "destination": "/api/render?route=/blog"
+    },
+    {
+      "source": "/sobre",
+      "destination": "/api/render?route=/sobre"
+    },
+    {
+      "source": "/fale-conosco",
+      "destination": "/api/render?route=/fale-conosco"
+    },
+    {
+      "source": "/privacidade",
+      "destination": "/api/render?route=/privacidade"
+    },
+    {
+      "source": "/termos",
+      "destination": "/api/render?route=/termos"
     },
     {
       "source": "/api/(.*)",

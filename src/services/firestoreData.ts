@@ -594,6 +594,7 @@ export async function createEmployerDoc(employerId: string, data: any) {
     updatedAt: serverTimestamp(),
   });
   await setDoc(pubRef, pubPayload);
+  triggerPublicSeoSync();
 }
 
 export async function updateEmployerDoc(employerId: string, data: any) {
@@ -645,11 +646,13 @@ export async function updateEmployerDoc(employerId: string, data: any) {
   pubPatch.updatedAt = serverTimestamp();
 
   await updateDoc(pubRef, pubPatch).catch(() => {});
+  triggerPublicSeoSync();
 }
 
 export async function deleteEmployerDoc(employerId: string) {
   await deleteDoc(doc(db, 'employers', employerId)).catch(() => {});
   await deleteDoc(doc(db, 'publicCompanies', employerId)).catch(() => {});
+  triggerPublicSeoSync();
 }
 
 export async function deleteAllEmployersDoc() {
@@ -748,6 +751,7 @@ export async function createJobDoc(userId: string, data: any) {
   });
   try {
     await setDoc(ref, payload);
+    triggerPublicSeoSync();
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `jobs/${jobId}`);
   }
@@ -794,6 +798,7 @@ export async function updateJobDoc(jobId: string, data: any) {
 
   try {
     await updateDoc(ref, stripUndefinedDeep(patch));
+    triggerPublicSeoSync();
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `jobs/${jobId}`);
   }
@@ -802,6 +807,7 @@ export async function updateJobDoc(jobId: string, data: any) {
 export async function deleteJobDoc(jobId: string) {
   try {
     await deleteDoc(doc(db, 'jobs', jobId));
+    triggerPublicSeoSync();
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `jobs/${jobId}`);
   }
@@ -810,6 +816,7 @@ export async function deleteJobDoc(jobId: string) {
 export async function updateJobStatusDoc(jobId: string, status: string) {
   try {
     await updateDoc(doc(db, 'jobs', jobId), { status, updatedAt: serverTimestamp() });
+    triggerPublicSeoSync();
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `jobs/${jobId}`);
   }
@@ -1536,6 +1543,8 @@ export async function saveBlogPostDoc(
     );
   }
 
+  triggerPublicSeoSync();
+
   return {
     slug: cleanSlug,
     title: title.length >= 4 ? title : 'Novo Artigo RH Olímpia',
@@ -1557,7 +1566,13 @@ export async function deleteBlogPostDoc(slug: string): Promise<void> {
   const ref = doc(db, 'blogPosts', cleanSlug);
   try {
     await deleteDoc(ref);
+    triggerPublicSeoSync();
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `blogPosts/${cleanSlug}`);
   }
+}
+
+function triggerPublicSeoSync(): void {
+  if (typeof window === 'undefined') return;
+  void fetch('/api/sitemap/revalidate', { method: 'POST' }).catch(() => {});
 }

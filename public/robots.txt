@@ -1,8 +1,12 @@
 User-agent: *
 Allow: /
 Allow: /vagas
+Allow: /vagas/
+Allow: /vaga/
 Allow: /empresas
+Allow: /empresas/
 Allow: /blog
+Allow: /blog/
 Allow: /sobre
 Allow: /fale-conosco
 Allow: /privacidade
@@ -11,7 +15,7 @@ Allow: /ads.txt
 Disallow: /api/
 Disallow: /candidato
 Disallow: /curriculos
-Disallow: /empresa
+Disallow: /empresa$
 Disallow: /rh-login
 
 Sitemap: https://rholimpia.com.br/sitemap.xml

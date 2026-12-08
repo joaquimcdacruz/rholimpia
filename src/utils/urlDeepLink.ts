@@ -1,30 +1,29 @@
 import type { Job } from '../types';
 import { PORTAL_BRAND } from '../data/iquegamiStores';
 import { isMobileDevice } from './formatters';
+import {
+  buildCompanyPath,
+  buildJobPath,
+  parseRouteFromPathAndSearch,
+  slugifyUrlSegment,
+} from './urlSlug';
 
 export function slugifyCompany(name: string): string {
-  return name
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
+  return slugifyUrlSegment(name);
 }
 
-export function getJobDirectUrl(jobId: string): string {
-  const encoded = encodeURIComponent(jobId);
+export function getJobDirectUrl(jobId: string, jobTitle?: string | null): string {
   const base = typeof window === 'undefined' ? PORTAL_BRAND.website : window.location.origin;
-  return `${base}/?vaga=${encoded}`;
+  return `${base}${buildJobPath(jobId, jobTitle)}`;
 }
 
 export function getCompanyDirectUrl(companyName: string): string {
-  const slug = encodeURIComponent(slugifyCompany(companyName));
   const base = typeof window === 'undefined' ? PORTAL_BRAND.website : window.location.origin;
-  return `${base}/?empresa=${slug}`;
+  return `${base}${buildCompanyPath(companyName)}`;
 }
 
 export function buildJobShareText(job: Job): string {
-  const url = getJobDirectUrl(job.id);
+  const url = getJobDirectUrl(job.id, job.title);
   const location = `${job.city}, SP${job.neighborhood ? ` (${job.neighborhood})` : ''}`;
   const salaryLine = job.salaryDisplay ? `💰 ${job.salaryDisplay}\n` : '';
   return `Vaga aberta no ${PORTAL_BRAND.name}:\n\n*${job.title}*\n🏢 ${job.company}\n📍 ${location} · ${job.contractType} · ${job.modality}\n${salaryLine}\nVeja os detalhes e envie seu currículo pelo link:\n${url}`;
@@ -83,29 +82,48 @@ export function readInitialDeepLinkParams(): {
   if (typeof window === 'undefined') {
     return { jobId: null, companySlug: null, searchQuery: null };
   }
-  const searchParams = new URLSearchParams(window.location.search);
-  const queryJob = searchParams.get('vaga');
-  const queryCompany = searchParams.get('empresa') || searchParams.get('empresa_slug');
-  const querySearch = searchParams.get('q');
 
+  const parsed = parseRouteFromPathAndSearch(window.location.pathname, window.location.search);
+  const searchParams = new URLSearchParams(window.location.search);
   const hash = window.location.hash;
   const matchJob = hash.match(/#vaga=([^&#]+)/);
   const matchCompany = hash.match(/#empresa_slug=([^&#]+)/);
 
+  const jobId =
+    parsed.kind === 'job'
+      ? parsed.jobId
+      : matchJob
+        ? decodeURIComponent(matchJob[1])
+        : null;
+
+  const companySlug =
+    parsed.kind === 'company'
+      ? parsed.companySlug
+      : matchCompany
+        ? decodeURIComponent(matchCompany[1])
+        : null;
+
+  const searchQuery = searchParams.get('q')?.trim() || null;
+
   return {
-    jobId: queryJob || (matchJob ? decodeURIComponent(matchJob[1]) : null),
-    companySlug: queryCompany || (matchCompany ? decodeURIComponent(matchCompany[1]) : null),
-    searchQuery: querySearch ? querySearch.trim() : null,
+    jobId,
+    companySlug,
+    searchQuery,
   };
 }
 
-export function syncUrlDeepLink(params: { jobId?: string | null; companySlug?: string | null }): void {
+export function syncUrlDeepLink(params: {
+  jobId?: string | null;
+  jobTitle?: string | null;
+  companySlug?: string | null;
+  fallbackPath?: string;
+}): void {
   if (typeof window === 'undefined') return;
-  let targetUrl = '/vagas';
+  let targetUrl = params.fallbackPath || '/vagas';
   if (params.jobId) {
-    targetUrl = `/?vaga=${encodeURIComponent(params.jobId)}`;
+    targetUrl = buildJobPath(params.jobId, params.jobTitle);
   } else if (params.companySlug) {
-    targetUrl = `/?empresa=${encodeURIComponent(params.companySlug)}`;
+    targetUrl = buildCompanyPath(params.companySlug);
   }
   const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
   if (current !== targetUrl) {

@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import express from 'express';
 import {
   hashPassword,
@@ -49,7 +51,8 @@ import {
   verifyFirebaseBearerToken,
 } from './notifications.ts';
 import type { ApplicationStatus, EmployerResumeStage, JobStatus } from '../src/types.ts';
-import { generateSitemapXml } from './sitemap.ts';
+import { renderPublicPageHtml } from './publicRenderer.ts';
+import { generateSitemapXml, invalidatePublicSeoCaches } from './sitemap.ts';
 
 const CANDIDATE_COOKIE_NAME = 'iqg_cand_session';
 const RH_COOKIE_NAME = 'iqg_rh_session';
@@ -186,17 +189,65 @@ export function createApiApp(): express.Express {
     res.json({ status: 'ok', service: 'iquegami-carreiras' });
   });
 
-  app.get(['/api/sitemap', '/sitemap.xml', '/Sitemap.xml'], async (_req, res) => {
+  app.get(['/api/sitemap', '/sitemap.xml', '/Sitemap.xml'], async (req, res) => {
     try {
-      const xml = await generateSitemapXml();
+      const forceRefresh = req.query.refresh === '1';
+      const xml = await generateSitemapXml(undefined, forceRefresh);
       res.setHeader('Content-Type', 'application/xml; charset=utf-8');
       res.setHeader(
         'Cache-Control',
-        'public, max-age=300, s-maxage=900, stale-while-revalidate=3600'
+        forceRefresh
+          ? 'no-store'
+          : 'public, max-age=60, s-maxage=120, stale-while-revalidate=300'
       );
       res.status(200).send(xml);
     } catch {
       res.status(500).setHeader('Content-Type', 'text/plain; charset=utf-8').send('Erro ao gerar sitemap.xml');
+    }
+  });
+
+  app.post('/api/sitemap/revalidate', async (_req, res) => {
+    invalidatePublicSeoCaches();
+    try {
+      await generateSitemapXml(undefined, true);
+      res.json({ ok: true });
+    } catch {
+      res.json({ ok: false });
+    }
+  });
+
+  let cachedRenderTemplate: string | null = null;
+  app.get('/api/render', async (req, res) => {
+    try {
+      if (!cachedRenderTemplate) {
+        const candidates = [
+          path.resolve(process.cwd(), 'dist/index.html'),
+          path.resolve(process.cwd(), 'index.html'),
+        ];
+        for (const p of candidates) {
+          if (fs.existsSync(p)) {
+            cachedRenderTemplate = fs.readFileSync(p, 'utf8');
+            break;
+          }
+        }
+      }
+      if (!cachedRenderTemplate) {
+        res.status(404).send('HTML template not found');
+        return;
+      }
+      const routeParam =
+        typeof req.query.route === 'string' && req.query.route.trim()
+          ? req.query.route.trim()
+          : req.originalUrl;
+      const { html, statusCode } = await renderPublicPageHtml(cachedRenderTemplate, routeParam);
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader(
+        'Cache-Control',
+        'public, max-age=30, s-maxage=120, stale-while-revalidate=300'
+      );
+      res.status(statusCode).send(html);
+    } catch {
+      res.status(500).setHeader('Content-Type', 'text/plain; charset=utf-8').send('Render error');
     }
   });
 

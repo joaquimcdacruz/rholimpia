@@ -43,6 +43,7 @@ interface JobsBoardProps {
   selectedCompanyFilter: string | null;
   deepLinkJobId?: string | null;
   onClearDeepLinkJob?: () => void;
+  onActiveJobChange?: (jobId: string | null) => void;
   onQueryChange: (val: string) => void;
   onCityChange: (val: string) => void;
   onCategoryChange: (val: string) => void;
@@ -90,6 +91,7 @@ export function JobsBoard({
   selectedCompanyFilter,
   deepLinkJobId,
   onClearDeepLinkJob,
+  onActiveJobChange,
   onQueryChange,
   onCityChange,
   onCategoryChange,
@@ -187,12 +189,13 @@ export function JobsBoard({
     }
     setSelectedJobId(found.id);
     setDetailModalOpen(true);
-    syncUrlDeepLink({ jobId: found.id });
+    syncUrlDeepLink({ jobId: found.id, jobTitle: found.title });
+    onActiveJobChange?.(found.id);
     onClearDeepLinkJob?.();
     window.setTimeout(() => {
       document.getElementById('mural-vagas')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 80);
-  }, [deepLinkJobId, allActiveJobs, sortedJobs, onResetAllFilters, onClearDeepLinkJob]);
+  }, [deepLinkJobId, allActiveJobs, sortedJobs, onResetAllFilters, onClearDeepLinkJob, onActiveJobChange]);
 
   const activeJob =
     (allActiveJobs ?? sortedJobs).find((j) => j.id === selectedJobId) ??
@@ -223,7 +226,9 @@ export function JobsBoard({
 
   const handleSelectJob = (jobId: string) => {
     setSelectedJobId(jobId);
-    syncUrlDeepLink({ jobId });
+    const chosen = (allActiveJobs ?? sortedJobs).find((j) => j.id === jobId);
+    syncUrlDeepLink({ jobId, jobTitle: chosen?.title });
+    onActiveJobChange?.(jobId);
     if (viewMode === 'grid' || window.innerWidth < 1024) {
       setDetailModalOpen(true);
     }
@@ -1275,6 +1280,7 @@ export function JobsBoard({
                 onClick={() => {
                   setDetailModalOpen(false);
                   syncUrlDeepLink({});
+                  onActiveJobChange?.(null);
                 }}
                 aria-label="Fechar detalhes da vaga"
                 className="w-11 h-11 inline-flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 cursor-pointer"
