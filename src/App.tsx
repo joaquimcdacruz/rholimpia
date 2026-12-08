@@ -1,24 +1,44 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
-import { CandidateAreaView } from './components/CandidateAreaView';
-import { CompaniesDirectoryView } from './components/CompaniesDirectoryView';
-import { CompanyCareerPageView } from './components/CompanyCareerPageView';
-import { EmployerAreaView } from './components/EmployerAreaView';
 import { Footer } from './components/Footer';
 import { Header, type ActiveTab } from './components/Header';
 import { HeroSection } from './components/HeroSection';
 import { HomeLandingView } from './components/HomeLandingView';
 import { JobsBoard } from './components/JobsBoard';
+import { LgpdConsentBanner } from './components/LgpdConsentBanner';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { NotificationToast } from './components/NotificationToast';
-import { ResumeControlView } from './components/ResumeControlView';
-import { RhAccessView } from './components/RhAccessView';
 import { SectorsAndCompanies } from './components/SectorsAndCompanies';
-import { PrivacyPolicyView } from './components/PrivacyPolicyView';
-import { TermsOfUseView } from './components/TermsOfUseView';
-import { ContactView } from './components/ContactView';
-import { IQUEGAMI_BRAND, PORTAL_BRAND } from './data/iquegamiStores';
+import { PORTAL_BRAND } from './data/iquegamiStores';
+
+const AboutView = lazy(() => import('./components/AboutView').then((m) => ({ default: m.AboutView })));
+const BlogView = lazy(() => import('./components/BlogView').then((m) => ({ default: m.BlogView })));
+const CandidateAreaView = lazy(() =>
+  import('./components/CandidateAreaView').then((m) => ({ default: m.CandidateAreaView }))
+);
+const CompaniesDirectoryView = lazy(() =>
+  import('./components/CompaniesDirectoryView').then((m) => ({ default: m.CompaniesDirectoryView }))
+);
+const CompanyCareerPageView = lazy(() =>
+  import('./components/CompanyCareerPageView').then((m) => ({ default: m.CompanyCareerPageView }))
+);
+const ContactView = lazy(() => import('./components/ContactView').then((m) => ({ default: m.ContactView })));
+const EmployerAreaView = lazy(() =>
+  import('./components/EmployerAreaView').then((m) => ({ default: m.EmployerAreaView }))
+);
+const PrivacyPolicyView = lazy(() =>
+  import('./components/PrivacyPolicyView').then((m) => ({ default: m.PrivacyPolicyView }))
+);
+const ResumeControlView = lazy(() =>
+  import('./components/ResumeControlView').then((m) => ({ default: m.ResumeControlView }))
+);
+const RhAccessView = lazy(() =>
+  import('./components/RhAccessView').then((m) => ({ default: m.RhAccessView }))
+);
+const TermsOfUseView = lazy(() =>
+  import('./components/TermsOfUseView').then((m) => ({ default: m.TermsOfUseView }))
+);
 import { OperationType, auth, db, googleProvider, handleFirestoreError } from './firebase';
 import {
   checkUserPortalRole,
@@ -94,6 +114,8 @@ const VALID_TABS: ActiveTab[] = [
   'inicio',
   'vagas',
   'empresas',
+  'blog',
+  'sobre',
   'candidato',
   'curriculos',
   'empresa',
@@ -103,10 +125,17 @@ const VALID_TABS: ActiveTab[] = [
   'fale-conosco',
 ];
 
+function getBlogSlugFromLocation(): string | null {
+  if (typeof window === 'undefined') return null;
+  const match = window.location.pathname.match(/^\/blog\/([^/?#]+)\/?$/i);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
 function getTabFromLocation(): ActiveTab {
   if (typeof window === 'undefined') return 'inicio';
   const deepLink = readInitialDeepLinkParams();
   if (deepLink.jobId || deepLink.searchQuery) return 'vagas';
+  if (getBlogSlugFromLocation()) return 'blog';
   const hash = window.location.hash;
   if (hash.startsWith('#vaga=')) return 'vagas';
   const rawHash = hash.replace(/^#/, '') as ActiveTab;
@@ -135,6 +164,8 @@ function getAuthErrorMessage(err: unknown): string {
 
 export default function App() {
   const [activeTab, setActiveTabState] = useState<ActiveTab>(getTabFromLocation);
+  const [selectedBlogSlug, setSelectedBlogSlug] = useState<string | null>(getBlogSlugFromLocation);
+  const [openCookiePreferences, setOpenCookiePreferences] = useState(false);
   const [employerInitialMode, setEmployerInitialMode] = useState<
     'manage' | 'post' | 'curriculos' | 'notificacoes'
   >('manage');
@@ -161,11 +192,17 @@ export default function App() {
   const seenNotificationIdsRef = useRef<Set<string>>(new Set());
   const notificationsInitializedRef = useRef(false);
 
-  const setActiveTab = useCallback((tab: ActiveTab) => {
+  const setActiveTab = useCallback((tab: ActiveTab, blogSlug: string | null = null) => {
     activeTabRef.current = tab;
     setActiveTabState(tab);
+    setSelectedBlogSlug(tab === 'blog' ? blogSlug : null);
     if (typeof window !== 'undefined') {
-      const target = tab === 'inicio' ? '/' : `/${tab}`;
+      const target =
+        tab === 'inicio'
+          ? '/'
+          : tab === 'blog' && blogSlug
+            ? `/blog/${encodeURIComponent(blogSlug)}`
+            : `/${tab}`;
       const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
       if (current !== target) {
         window.history.replaceState(null, '', target);
@@ -232,6 +269,8 @@ export default function App() {
         return;
       }
       const next = getTabFromLocation();
+      const nextBlogSlug = getBlogSlugFromLocation();
+      setSelectedBlogSlug(next === 'blog' ? nextBlogSlug : null);
       if (next !== activeTabRef.current) {
         activeTabRef.current = next;
         setActiveTabState(next);
@@ -778,10 +817,11 @@ export default function App() {
       activeTab,
       selectedCareerCompany,
       deepLinkJobId,
+      selectedBlogSlug,
       jobs: activePublicJobs,
       publicCompanies,
     });
-  }, [activeTab, selectedCareerCompany, deepLinkJobId, activePublicJobs, publicCompanies]);
+  }, [activeTab, selectedCareerCompany, deepLinkJobId, selectedBlogSlug, activePublicJobs, publicCompanies]);
 
   const employerStats = useMemo<EmployerStats | null>(() => {
     if (!isRhMode) return null;
@@ -1864,6 +1904,13 @@ export default function App() {
       />
 
       <main className="flex-1 print:flex-none">
+        <Suspense
+          fallback={
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+              <div className="h-48 bg-white border border-slate-200 rounded-xl animate-pulse" />
+            </div>
+          }
+        >
         {selectedCareerCompany ? (
           <CompanyCareerPageView
             key={selectedCareerCompany}
@@ -1900,6 +1947,11 @@ export default function App() {
             {activeTab === 'inicio' && (
               <HomeLandingView
                 onNavigate={(tab) => handleNavigate(tab)}
+                onOpenBlogArticle={(slug) => {
+                  setSelectedCareerCompany(null);
+                  setActiveTab('blog', slug);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
                 onAuthEmployer={handleAuthEmployer}
                 employers={employers}
                 publicCompanies={publicCompanies}
@@ -2080,6 +2132,30 @@ export default function App() {
               />
             )}
 
+            {activeTab === 'blog' && (
+              <BlogView
+                selectedSlug={selectedBlogSlug}
+                onSelectArticle={(slug) => {
+                  setSelectedCareerCompany(null);
+                  setActiveTab('blog', slug);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onBackHome={() => handleNavigate('inicio')}
+                onExploreJobs={() => handleNavigate('vagas')}
+                onOpenResume={() => handleNavigate('curriculos')}
+                isCompanyOnly={isCompanyOnly}
+              />
+            )}
+
+            {activeTab === 'sobre' && (
+              <AboutView
+                onBack={() => handleNavigate('inicio')}
+                onNavigate={handleNavigate}
+                openJobsCount={activePublicJobs.length}
+                companiesCount={companies.length}
+              />
+            )}
+
             {activeTab === 'privacidade' && (
               <PrivacyPolicyView onBack={() => handleNavigate('vagas')} />
             )}
@@ -2199,6 +2275,7 @@ export default function App() {
               ))}
           </div>
         )}
+        </Suspense>
       </main>
 
       <NotificationToast
@@ -2214,8 +2291,15 @@ export default function App() {
       <Footer
         onNavigate={handleNavigate}
         onOpenRhAccess={handleOpenRhAccess}
+        onOpenCookiePreferences={() => setOpenCookiePreferences(true)}
         isCompanyOnly={isCompanyOnly}
         isCandidateOnly={isCandidateOnly}
+      />
+
+      <LgpdConsentBanner
+        forceOpen={openCookiePreferences}
+        onCloseForceOpen={() => setOpenCookiePreferences(false)}
+        onOpenPrivacy={() => handleNavigate('privacidade')}
       />
 
       <MobileBottomNav

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { BLOG_ARTICLES } from '../src/data/blogArticles';
 
 interface FirebaseAppletConfig {
   projectId: string;
@@ -175,10 +176,19 @@ export async function generateSitemapXml(baseUrl = CANONICAL_BASE_URL): Promise<
     { loc: `${cleanBase}/`, lastmod: today, changefreq: 'daily', priority: '1.0' },
     { loc: `${cleanBase}/vagas`, lastmod: today, changefreq: 'daily', priority: '0.9' },
     { loc: `${cleanBase}/empresas`, lastmod: today, changefreq: 'weekly', priority: '0.8' },
+    { loc: `${cleanBase}/blog`, lastmod: today, changefreq: 'weekly', priority: '0.8' },
+    { loc: `${cleanBase}/sobre`, lastmod: today, changefreq: 'monthly', priority: '0.7' },
     { loc: `${cleanBase}/fale-conosco`, changefreq: 'monthly', priority: '0.6' },
     { loc: `${cleanBase}/privacidade`, changefreq: 'monthly', priority: '0.4' },
     { loc: `${cleanBase}/termos`, changefreq: 'monthly', priority: '0.4' },
   ];
+
+  const blogEntries: SitemapEntry[] = BLOG_ARTICLES.map((article) => ({
+    loc: `${cleanBase}/blog/${encodeURIComponent(article.slug)}`,
+    lastmod: article.updatedAt || article.publishedAt,
+    changefreq: 'monthly',
+    priority: '0.7',
+  }));
 
   const { jobs, companies } = await fetchPublicSitemapEntities();
 
@@ -196,7 +206,7 @@ export async function generateSitemapXml(baseUrl = CANONICAL_BASE_URL): Promise<
     priority: '0.8',
   }));
 
-  const allEntries = [...staticEntries, ...companyEntries, ...jobEntries];
+  const allEntries = [...staticEntries, ...blogEntries, ...companyEntries, ...jobEntries];
   const urlNodes = allEntries
     .map((entry) => {
       const lines = [

@@ -39,7 +39,7 @@ export function ContactView({
   const [phone, setPhone] = useState(defaultPhone);
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
-  const [acceptedTerms, setAcceptedTerms] = useState(true);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
@@ -87,7 +87,7 @@ export function ContactView({
       setErrorMsg('Por favor, informe seu nome completo.');
       return;
     }
-    if (!email.trim().includes('@') || email.trim().length < 5) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setErrorMsg('Por favor, informe um endereço de e-mail válido.');
       return;
     }

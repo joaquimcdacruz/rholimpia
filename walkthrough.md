@@ -1,7 +1,7 @@
 # Security Summary
 
-**Reviewed Files**: 9 (`firestore.rules`, `firebase-blueprint.json`, `src/services/firestoreData.ts`, `src/services/notificationsClient.ts`, `src/App.tsx`, `src/components/EmployerAreaView.tsx`, `server/notifications.ts`, `server/apiApp.ts`, `server/auth.ts`)
-**Issues Resolved**: 7
+**Reviewed Files**: 14 (`firestore.rules`, `firebase-blueprint.json`, `src/services/firestoreData.ts`, `src/services/notificationsClient.ts`, `src/App.tsx`, `src/components/EmployerAreaView.tsx`, `src/components/ContactView.tsx`, `src/components/CompanyRegistrationModal.tsx`, `src/components/LgpdConsentBanner.tsx`, `server/notifications.ts`, `server/apiApp.ts`, `server/auth.ts`, `server/sitemap.ts`, `vite.config.ts`)
+**Issues Resolved**: 9
 
 ### Issues Resolved
 | Area | File | Line | What Was Happening | Impact | Status | How It Was Fixed |
@@ -13,6 +13,8 @@
 | Multi-Company & Delete Bypass | `firestore.rules` | 944 | A company could create extra `/employers` or `/publicCompanies` documents or delete its `/employers` doc leaving `/employerUsers/{uid}` orphaned. | Medium | Fixed | Restricted company creation to non-candidate, non-employer accounts (or site admin), linked `publicCompanies` creation to an owned `/employers` record, and restricted deletion to `isSiteAdmin()`. |
 | Unscoped Self-Notification | `firestore.rules` | 1104 | The candidate self-receipt branch on `notifications` creation did not verify a matching `relatedApplicationId`. | Low | Fixed | Required an existing `relatedApplicationId` owned by `request.auth.uid` on that branch. |
 | Server Email Verification | `server/notifications.ts` | 90 | `checkCallerIsRhAdmin()` validated `employerUsers/{uid}` without checking `caller.emailVerified` and `VALID_EVENT_TYPES` lacked `'admin_announcement'`. | Medium | Fixed | Enforced `if (!caller.emailVerified) return false;` in `checkCallerIsRhAdmin()` and synced `VALID_EVENT_TYPES`. |
+| Pre-Checked LGPD Consent | `src/components/ContactView.tsx`, `src/components/CompanyRegistrationModal.tsx` | 42, 43 | `ContactView` initialized `acceptedTerms` to `true`, and `CompanyRegistrationModal` had no explicit LGPD privacy/terms opt-in checkbox before account creation. | Medium | Fixed | Changed `ContactView` consent default to `false` with regex email check, and added explicit unchecked LGPD opt-in validation in `CompanyRegistrationModal`. |
+| Unused HTML Injection File | `src/components/JobsJsonLd.tsx` | — | Unused legacy file contained `dangerouslySetInnerHTML` and a duplicate `document.title` hook alongside active `src/utils/seoMetadata.ts`. | Low | Fixed | Deleted the orphaned component (`JobsJsonLd.tsx`); structured data updates safely via `script.textContent`. |
 
 ### Safeguards Verified
 | Area | File | How It's Protected |
@@ -22,51 +24,5 @@
 | Company-Scoped Applications & Triage | `firestore.rules` | Companies only read/update `/applications` where `jobOwnerUid == request.auth.uid` and can only notify applicants linked via `relatedApplicationId`. |
 | Schema & Quota Bounds | `firestore.rules` | Every document enforces `keys().hasAll(...)`, `keys().hasOnly(...)`, regex ID checks (`isValidId`), bounded string/list lengths, and `request.time` timestamp integrity. |
 | Webhook SSRF & Token Auth | `server/notifications.ts` | Verifies Firebase ID tokens server-side (`verifyIdToken`) and blocks localhost/private IP ranges in `isSafeWebhookUrl()`. |
-
-## PoC Verification
-
-### Orphaned Resume Creation & Role Escalation Bypass
-
-#### Summary
-| Field | Value |
-|---|---|
-| Issue Type | Missing Cross-Collection Role Binding |
-| Impact | High |
-| Affected File | `firestore.rules:813` |
-| Test Scenario | Authenticated non-admin user calls `setDoc(doc(db, 'resumes', 'res-test-1'), { ownerUid: uid, candidateId: uid, ... })` without having `/candidates/{uid}`, then calls `setDoc(doc(db, 'employers', 'emp-test-1'), ...)` |
-
-#### How It Was Fixed
-Non-admin creation and mutation of `/resumes/{resumeId}` now require `isCandidateAccount() && !isEmployerAccount()`, guaranteeing that any candidate holding a resume has a `/candidates/{uid}` profile that permanently blocks employer creation.
-
-#### Step-by-Step Trace
-| Step | What Happens in the Code | Outcome |
-|---|---|---|
-| 1 | Signed-in user without `/candidates/{uid}` submits `create` on `/resumes/res-test-1` | Request enters `match /resumes/{resumeId}` |
-| 2 | Rule evaluates `isCandidateAccount()` at `firestore.rules:50` (`exists(/databases/$(database)/documents/candidates/$(request.auth.uid))`) | Returns `false` |
-| 3 | `allow create` at `firestore.rules:813` resolves to `false` | **Handled Safely (`PERMISSION_DENIED`)** |
-
-#### Conclusion
-**Fix Verified** - A user can no longer create resumes without a `/candidates/{uid}` marker, closing cross-role escalation between candidate and company accounts.
-
-### Cross-Company Resume Triage & Foreign Job Linking
-
-#### Summary
-| Field | Value |
-|---|---|
-| Issue Type | Missing Reference & Ownership Check |
-| Impact | Medium |
-| Affected File | `firestore.rules:992` |
-| Test Scenario | Company A attempts to create `employerResumeControls/{controlId}` citing an application owned by Company A (`applicationId`) paired with an arbitrary `resumeId` or Company B's `linkedJobId` |
-
-#### How It Was Fixed
-Added `isControlMatchingApplication()` and `isOwnedJob()` helpers in `firestore.rules` to verify that `resumeId` matches the referenced application and that `linkedJobId` (on create and update) points to a job created by `request.auth.uid`.
-
-#### Step-by-Step Trace
-| Step | What Happens in the Code | Outcome |
-|---|---|---|
-| 1 | Company A submits `create` or `update` on `/employerResumeControls/{id}` with Company B's `linkedJobId` | Request enters `match /employerResumeControls/{controlId}` |
-| 2 | Rule invokes `isOwnedJob(incoming().linkedJobId, request.auth.uid)` at `firestore.rules:74` | Checks `get(/jobs/{linkedJobId}).data.createdByUid == request.auth.uid` |
-| 3 | Ownership mismatch causes condition to return `false` | **Handled Safely (`PERMISSION_DENIED`)** |
-
-#### Conclusion
-**Fix Verified** - Companies cannot attach triage records to unrelated resumes or jobs owned by other companies.
+| Cookie & Privacy Consent | `src/components/LgpdConsentBanner.tsx` | Provides opt-in controls (`Aceitar todos` / `Apenas essenciais`) persisted in `localStorage` and reopenable via the footer. |
+| Dependency Advisories | `bun.lock` | `bun audit` notes 6 transitive advisories in upstream `firebase`/`vite-plugin-pwa`/`eslint` trees (`@grpc/grpc-js`, `glob`, `minimatch`) outside active runtime forms; tracked for routine upstream upgrades. |

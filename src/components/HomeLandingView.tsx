@@ -12,6 +12,8 @@ import {
   Star,
   Users,
 } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
+import { BLOG_ARTICLES } from '../data/blogArticles';
 import { PORTAL_BRAND } from '../data/iquegamiStores';
 import { CompanyRegistrationModal } from './CompanyRegistrationModal';
 import { PartnerCompaniesSection } from './PartnerCompaniesSection';
@@ -19,7 +21,18 @@ import { RecommendationsBanner } from './RecommendationsBanner';
 import type { CompanySummary, EmployerAccount, PublicCompany } from '../types';
 
 interface HomeLandingViewProps {
-  onNavigate: (tab: 'vagas' | 'empresas' | 'curriculos' | 'candidato' | 'empresa' | 'rh-login') => void;
+  onNavigate: (
+    tab:
+      | 'vagas'
+      | 'empresas'
+      | 'blog'
+      | 'sobre'
+      | 'curriculos'
+      | 'candidato'
+      | 'empresa'
+      | 'rh-login'
+  ) => void;
+  onOpenBlogArticle?: (slug: string) => void;
   onAuthEmployer: (payload: {
     companyName: string;
     cnpj?: string;
@@ -47,6 +60,7 @@ interface HomeLandingViewProps {
 
 export function HomeLandingView({
   onNavigate,
+  onOpenBlogArticle,
   onAuthEmployer,
   employers,
   publicCompanies = [],
@@ -222,6 +236,93 @@ export function HomeLandingView({
       {/* Recomendações para usuários */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <RecommendationsBanner />
+      </section>
+
+      {/* Editorial Guides Preview for Career Content & AdSense Richness */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-1.5 max-w-2xl">
+            <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-teal-800">
+              <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Conteúdo Editorial · Blog RH Olímpia</span>
+            </p>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">
+              Guias de Carreira e Mercado em Olímpia e Região
+            </h2>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <a
+              href="/sobre"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('sobre');
+              }}
+              className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition-colors"
+            >
+              Sobre o Portal
+            </a>
+            <a
+              href="/blog"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('blog');
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition-colors"
+            >
+              <span>Ver todos os artigos</span>
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {BLOG_ARTICLES.slice(0, 3).map((article) => (
+            <article
+              key={article.slug}
+              className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between gap-4 hover:border-teal-600 transition-colors"
+            >
+              <div className="space-y-2.5">
+                <p className="text-xs font-semibold text-teal-800">
+                  {article.category} · {article.readingTime}
+                </p>
+                <h3 className="font-display text-lg font-bold text-slate-900 leading-snug">
+                  <a
+                    href={`/blog/${article.slug}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      if (onOpenBlogArticle) {
+                        onOpenBlogArticle(article.slug);
+                      } else {
+                        onNavigate('blog');
+                      }
+                    }}
+                    className="hover:text-teal-800 transition-colors"
+                  >
+                    {article.title}
+                  </a>
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed line-clamp-3">
+                  {article.excerpt}
+                </p>
+              </div>
+              <a
+                href={`/blog/${article.slug}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (onOpenBlogArticle) {
+                    onOpenBlogArticle(article.slug);
+                  } else {
+                    onNavigate('blog');
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-800 hover:text-teal-950"
+              >
+                <span>Ler guia completo</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </a>
+            </article>
+          ))}
+        </div>
       </section>
 
       {/* Employer Registration / Login Section */}

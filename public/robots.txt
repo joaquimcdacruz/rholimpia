@@ -1,5 +1,13 @@
 User-agent: *
 Allow: /
+Allow: /vagas
+Allow: /empresas
+Allow: /blog
+Allow: /sobre
+Allow: /fale-conosco
+Allow: /privacidade
+Allow: /termos
+Allow: /ads.txt
 Disallow: /api/
 Disallow: /candidato
 Disallow: /curriculos

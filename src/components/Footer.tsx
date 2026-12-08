@@ -6,6 +6,7 @@ import type { ActiveTab } from './Header';
 interface FooterProps {
   onNavigate: (tab: ActiveTab) => void;
   onOpenRhAccess: () => void;
+  onOpenCookiePreferences?: () => void;
   isCompanyOnly?: boolean;
   isCandidateOnly?: boolean;
 }
@@ -13,6 +14,7 @@ interface FooterProps {
 export function Footer({
   onNavigate,
   onOpenRhAccess,
+  onOpenCookiePreferences,
   isCompanyOnly = false,
   isCandidateOnly = false,
 }: FooterProps) {
@@ -103,6 +105,18 @@ export function Footer({
                   </li>
                 </>
               )}
+              <li>
+                <a
+                  href="/blog"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('blog');
+                  }}
+                  className="hover:text-teal-700 transition-colors cursor-pointer"
+                >
+                  Blog e Guias de Carreira
+                </a>
+              </li>
             </ul>
           </div>
 
@@ -131,6 +145,18 @@ export function Footer({
                   className="hover:text-teal-700 transition-colors cursor-pointer"
                 >
                   Guia de Empresas
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/sobre"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('sobre');
+                  }}
+                  className="hover:text-teal-700 transition-colors cursor-pointer"
+                >
+                  Sobre o RH Olímpia
                 </a>
               </li>
               <li>
@@ -218,6 +244,18 @@ export function Footer({
             >
               Sitemap
             </a>
+            {onOpenCookiePreferences && (
+              <>
+                <span className="text-slate-300">|</span>
+                <button
+                  type="button"
+                  onClick={onOpenCookiePreferences}
+                  className="hover:text-slate-900 transition-colors cursor-pointer font-medium"
+                >
+                  Preferências de Cookies
+                </button>
+              </>
+            )}
           </div>
           {!isCandidateOnly && (
             <button

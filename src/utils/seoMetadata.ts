@@ -1,3 +1,4 @@
+import { findBlogArticleBySlug } from '../data/blogArticles';
 import { PORTAL_BRAND } from '../data/iquegamiStores';
 import type { ActiveTab } from '../components/Header';
 import type { Job, PublicCompany } from '../types';
@@ -7,6 +8,7 @@ interface SeoConfigInput {
   activeTab: ActiveTab;
   selectedCareerCompany: string | null;
   deepLinkJobId: string | null;
+  selectedBlogSlug?: string | null;
   jobs: Job[];
   publicCompanies: PublicCompany[];
 }
@@ -28,6 +30,16 @@ const TAB_META: Record<ActiveTab, { title: string; description: string }> = {
     title: 'Empresas Contratantes em Olímpia — RH Olímpia',
     description:
       'Conheça as empresas que contratam em Olímpia e região, explore páginas de carreiras e veja todas as oportunidades abertas.',
+  },
+  blog: {
+    title: 'Blog e Guias de Carreira — RH Olímpia',
+    description:
+      'Artigos práticos sobre como montar currículo, entrevistas de emprego, mercado de trabalho em Olímpia e região e direitos trabalhistas.',
+  },
+  sobre: {
+    title: 'Sobre Nós e Compromisso Regional — RH Olímpia',
+    description:
+      'Conheça o RH Olímpia, nossa missão de conectar candidatos e empresas em Olímpia e região de forma gratuita, transparente e segura.',
   },
   candidato: {
     title: 'Área do Candidato — RH Olímpia',
@@ -188,6 +200,7 @@ export function syncSeoMetadata({
   activeTab,
   selectedCareerCompany,
   deepLinkJobId,
+  selectedBlogSlug = null,
   jobs,
   publicCompanies,
 }: SeoConfigInput): void {
@@ -195,6 +208,8 @@ export function syncSeoMetadata({
 
   const base = PORTAL_BRAND.website.replace(/\/+$/, '');
   const activeJob = deepLinkJobId ? jobs.find((j) => j.id === deepLinkJobId) ?? null : null;
+  const activeArticle =
+    activeTab === 'blog' && selectedBlogSlug ? findBlogArticleBySlug(selectedBlogSlug) : null;
   const companyProfile = selectedCareerCompany
     ? publicCompanies.find(
         (c) => c.companyName.trim().toLowerCase() === selectedCareerCompany.trim().toLowerCase()
@@ -219,6 +234,10 @@ export function syncSeoMetadata({
       companyProfile?.city || 'Olímpia'
     } e região pelo portal RH Olímpia.`.slice(0, 160);
     canonicalHref = `${base}/?empresa=${encodeURIComponent(slugifyCompany(selectedCareerCompany))}`;
+  } else if (activeArticle) {
+    title = `${activeArticle.title} — Blog RH Olímpia`;
+    description = activeArticle.excerpt.slice(0, 160);
+    canonicalHref = `${base}/blog/${encodeURIComponent(activeArticle.slug)}`;
   }
 
   document.title = title;
@@ -230,6 +249,7 @@ export function syncSeoMetadata({
       ? 'noindex, nofollow'
       : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
   );
+  upsertMetaByProperty('og:type', activeArticle ? 'article' : 'website');
   upsertMetaByProperty('og:url', canonicalHref);
   upsertMetaByProperty('og:title', title);
   upsertMetaByProperty('og:description', description);
@@ -256,6 +276,11 @@ export function syncSeoMetadata({
         { '@type': 'ListItem', position: 2, name: 'Empresas', item: `${base}/empresas` },
         { '@type': 'ListItem', position: 3, name: selectedCareerCompany, item: canonicalHref }
       );
+    } else if (activeArticle) {
+      breadcrumbItems.push(
+        { '@type': 'ListItem', position: 2, name: 'Blog', item: `${base}/blog` },
+        { '@type': 'ListItem', position: 3, name: activeArticle.title, item: canonicalHref }
+      );
     } else if (activeTab !== 'inicio') {
       breadcrumbItems.push({
         '@type': 'ListItem',
@@ -272,10 +297,39 @@ export function syncSeoMetadata({
 
     if (activeJob) {
       graph.push(buildJobPostingSchema(activeJob, base));
+    } else if (activeArticle) {
+      graph.push({
+        '@type': 'BlogPosting',
+        headline: activeArticle.title,
+        description: activeArticle.excerpt,
+        datePublished: activeArticle.publishedAt,
+        dateModified: activeArticle.updatedAt,
+        articleSection: activeArticle.category,
+        keywords: activeArticle.keywords.join(', '),
+        inLanguage: 'pt-BR',
+        author: {
+          '@type': 'Organization',
+          name: activeArticle.author,
+        },
+        publisher: {
+          '@id': `${base}/#organization`,
+        },
+        mainEntityOfPage: {
+          '@type': 'WebPage',
+          '@id': canonicalHref,
+        },
+      });
     } else if (activeTab === 'vagas') {
       for (const job of jobs.slice(0, 10)) {
         graph.push(buildJobPostingSchema(job, base));
       }
+    } else if (activeTab === 'sobre') {
+      graph.push({
+        '@type': 'AboutPage',
+        name: title,
+        url: canonicalHref,
+        description,
+      });
     } else if (activeTab === 'fale-conosco') {
       graph.push({
         '@type': 'ContactPage',
@@ -283,7 +337,7 @@ export function syncSeoMetadata({
         url: canonicalHref,
         description,
       });
-    } else if (activeTab === 'empresas' || selectedCareerCompany) {
+    } else if (activeTab === 'empresas' || activeTab === 'blog' || selectedCareerCompany) {
       graph.push({
         '@type': 'CollectionPage',
         name: title,

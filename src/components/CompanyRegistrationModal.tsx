@@ -40,6 +40,7 @@ export function CompanyRegistrationModal({
   const [logoUrl, setLogoUrl] = useState('');
   const [profilePhotoUrl, setProfilePhotoUrl] = useState('');
   const [uploadingImage, setUploadingImage] = useState<'logo' | 'profile' | null>(null);
+  const [acceptedLgpd, setAcceptedLgpd] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formFeedback, setFormFeedback] = useState<{
     type: 'success' | 'error';
@@ -82,10 +83,17 @@ export function CompanyRegistrationModal({
 
   const handleRegisterCompany = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!companyName.trim() || !contactEmail.trim()) {
+    if (!companyName.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim())) {
       setFormFeedback({
         type: 'error',
-        text: 'Preencha o nome da empresa e o e-mail de contato.',
+        text: 'Preencha o nome da empresa e um e-mail de contato válido.',
+      });
+      return;
+    }
+    if (!acceptedLgpd) {
+      setFormFeedback({
+        type: 'error',
+        text: 'Confirme a ciência sobre a Política de Privacidade e os Termos de Uso antes de prosseguir.',
       });
       return;
     }
@@ -370,6 +378,37 @@ export function CompanyRegistrationModal({
               className="w-full px-3.5 py-2.5 text-xs border border-slate-300 rounded-xl focus:outline-none focus:border-red-600"
             />
           </div>
+
+          <label className="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer select-none pt-1">
+            <input
+              type="checkbox"
+              checked={acceptedLgpd}
+              onChange={(e) => setAcceptedLgpd(e.target.checked)}
+              className="mt-0.5 rounded border-slate-300 text-teal-700 focus:ring-teal-600"
+            />
+            <span>
+              Declaro que estou autorizado(a) a representar a empresa informada e concordo com o
+              tratamento dos dados cadastrais conforme a{' '}
+              <a
+                href="/privacidade"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-teal-700 font-semibold underline hover:text-teal-900"
+              >
+                Política de Privacidade (LGPD)
+              </a>{' '}
+              e os{' '}
+              <a
+                href="/termos"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-teal-700 font-semibold underline hover:text-teal-900"
+              >
+                Termos de Uso
+              </a>
+              .
+            </span>
+          </label>
 
           <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
             <button

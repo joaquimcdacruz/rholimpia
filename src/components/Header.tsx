@@ -25,6 +25,8 @@ export type ActiveTab =
   | 'inicio'
   | 'vagas'
   | 'empresas'
+  | 'blog'
+  | 'sobre'
   | 'candidato'
   | 'curriculos'
   | 'empresa'
@@ -110,24 +112,28 @@ export function Header({
     ? [
         { id: 'inicio', label: 'Início' },
         { id: 'empresa', label: 'Área RH' },
-        { id: 'vagas', label: 'Ver Mural Público' },
-        { id: 'empresas', label: 'Guia de Empresas' },
-        { id: 'fale-conosco', label: 'Fale Conosco' },
+        { id: 'vagas', label: 'Vagas' },
+        { id: 'empresas', label: 'Empresas' },
+        { id: 'blog', label: 'Blog' },
+        { id: 'fale-conosco', label: 'Contato' },
       ]
     : isCompanyOnly
       ? [
           { id: 'inicio', label: 'Início' },
           { id: 'vagas', label: 'Vagas' },
-          { id: 'empresas', label: 'Guia de Empresas' },
-          { id: 'fale-conosco', label: 'Fale Conosco' },
+          { id: 'empresas', label: 'Empresas' },
+          { id: 'blog', label: 'Blog' },
+          { id: 'sobre', label: 'Sobre' },
+          { id: 'fale-conosco', label: 'Contato' },
         ]
       : [
           { id: 'inicio', label: 'Início' },
           { id: 'vagas', label: 'Vagas' },
-          { id: 'empresas', label: 'Guia de Empresas' },
-          { id: 'curriculos', label: 'Meu Currículo' },
-          { id: 'candidato', label: 'Minhas Candidaturas' },
-          { id: 'fale-conosco', label: 'Fale Conosco' },
+          { id: 'empresas', label: 'Empresas' },
+          { id: 'blog', label: 'Blog' },
+          { id: 'sobre', label: 'Sobre' },
+          { id: 'curriculos', label: 'Currículo' },
+          { id: 'fale-conosco', label: 'Contato' },
         ];
 
   const handleNav = (id: ActiveTab) => {
