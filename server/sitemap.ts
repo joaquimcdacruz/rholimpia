@@ -496,6 +496,19 @@ export async function fetchPublicPortalCatalog(forceRefresh = false): Promise<Pu
           author: String(fields.author || 'Equipe Editorial RH Olímpia'),
           keywords: Array.isArray(fields.keywords) ? fields.keywords.map(String) : [],
           sections: Array.isArray(fields.sections) ? fields.sections : [],
+          faq: Array.isArray(fields.faq)
+            ? fields.faq
+                .filter(
+                  (item): item is Record<string, unknown> =>
+                    Boolean(item && typeof item === 'object')
+                )
+                .map((item) => ({
+                  question: String(item.question || '').trim(),
+                  answer: String(item.answer || '').trim(),
+                }))
+                .filter((item) => item.question.length > 0 && item.answer.length > 0)
+                .slice(0, 15)
+            : [],
           published: fields.published !== false,
           isCloudSaved: true,
         });

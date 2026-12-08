@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
   Briefcase,
   CheckCircle2,
+  ChevronDown,
   FileText,
+  HelpCircle,
   Pencil,
 } from 'lucide-react';
 import {
@@ -51,11 +53,22 @@ export function BlogView({
   const [selectedCategory, setSelectedCategory] = useState<'Todos' | BlogArticle['category']>(
     'Todos'
   );
+  const [openFaqIndices, setOpenFaqIndices] = useState<number[]>([0]);
 
   const activeArticle = useMemo(
     () => findBlogArticleBySlug(selectedSlug, articles),
     [selectedSlug, articles]
   );
+
+  useEffect(() => {
+    setOpenFaqIndices([0]);
+  }, [activeArticle?.slug]);
+
+  const toggleFaqIndex = (idx: number) => {
+    setOpenFaqIndices((prev) =>
+      prev.includes(idx) ? prev.filter((item) => item !== idx) : [...prev, idx]
+    );
+  };
 
   const filteredArticles = useMemo(() => {
     if (selectedCategory === 'Todos') return articles;
@@ -172,6 +185,57 @@ export function BlogView({
                   )}
                 </section>
               ))}
+
+              {activeArticle.faq && activeArticle.faq.length > 0 && (
+                <section
+                  aria-labelledby="blog-faq-heading"
+                  className="pt-6 border-t border-slate-100 space-y-4"
+                >
+                  <div className="flex items-center gap-2">
+                    <HelpCircle className="w-5 h-5 text-teal-700 shrink-0" aria-hidden="true" />
+                    <h2
+                      id="blog-faq-heading"
+                      className="font-display text-xl sm:text-2xl font-bold text-slate-900"
+                    >
+                      Perguntas frequentes (FAQ)
+                    </h2>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    {activeArticle.faq.map((faqItem, idx) => {
+                      const isOpen = openFaqIndices.includes(idx);
+                      return (
+                        <div
+                          key={`${idx}-${faqItem.question}`}
+                          className="border border-slate-200 rounded-xl bg-slate-50/70 overflow-hidden"
+                        >
+                          <button
+                            type="button"
+                            aria-expanded={isOpen}
+                            onClick={() => toggleFaqIndex(idx)}
+                            className="w-full px-4 sm:px-5 py-3.5 text-left flex items-center justify-between gap-3 hover:bg-slate-100/80 transition-colors cursor-pointer"
+                          >
+                            <span className="font-display text-sm sm:text-base font-bold text-slate-900 leading-snug">
+                              {faqItem.question}
+                            </span>
+                            <ChevronDown
+                              className={`w-4 h-4 text-slate-500 shrink-0 transition-transform duration-200 ${
+                                isOpen ? 'rotate-180 text-teal-700' : ''
+                              }`}
+                              aria-hidden="true"
+                            />
+                          </button>
+                          {isOpen && (
+                            <div className="px-4 sm:px-5 pb-4 pt-1 text-sm sm:text-base text-slate-700 leading-relaxed whitespace-pre-line border-t border-slate-200/70 bg-white">
+                              {faqItem.answer}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
 
               <aside className="mt-8 p-6 bg-slate-50 border border-slate-200 rounded-xl space-y-4">
                 <div className="space-y-1">

@@ -1079,6 +1079,9 @@
         "sections": {
           "type": "array"
         },
+        "faq": {
+          "type": "array"
+        },
         "published": {
           "type": "boolean"
         },

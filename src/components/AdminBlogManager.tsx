@@ -8,6 +8,7 @@ import {
   Eye,
   EyeOff,
   Globe,
+  HelpCircle,
   Pencil,
   Plus,
   PlusCircle,
@@ -28,6 +29,12 @@ interface SectionDraft {
   heading: string;
   paragraphsText: string;
   bulletsText: string;
+}
+
+interface FaqDraft {
+  id: string;
+  question: string;
+  answer: string;
 }
 
 interface AdminBlogManagerProps {
@@ -52,6 +59,14 @@ function makeSectionDraft(
     heading,
     paragraphsText: paragraphs.join('\n\n'),
     bulletsText: bullets.join('\n'),
+  };
+}
+
+function makeFaqDraft(question = '', answer = ''): FaqDraft {
+  return {
+    id: `faq-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    question,
+    answer,
   };
 }
 
@@ -99,6 +114,7 @@ export function AdminBlogManager({
   const [excerpt, setExcerpt] = useState('');
   const [keywordsText, setKeywordsText] = useState('');
   const [sections, setSections] = useState<SectionDraft[]>([makeSectionDraft()]);
+  const [faqItems, setFaqItems] = useState<FaqDraft[]>([]);
 
   const [saving, setSaving] = useState(false);
   const [togglingSlug, setTogglingSlug] = useState<string | null>(null);
@@ -147,6 +163,7 @@ export function AdminBlogManager({
       makeSectionDraft('Introdução', [''], []),
       makeSectionDraft('Orientações práticas', [''], []),
     ]);
+    setFaqItems([]);
     setFeedback(null);
     setIsFormOpen(true);
   };
@@ -168,6 +185,7 @@ export function AdminBlogManager({
         ? art.sections.map((s) => makeSectionDraft(s.heading, s.paragraphs, s.bullets || []))
         : [makeSectionDraft()]
     );
+    setFaqItems((art.faq || []).map((item) => makeFaqDraft(item.question, item.answer)));
     setFeedback(null);
     setIsFormOpen(true);
   };
@@ -217,6 +235,33 @@ export function AdminBlogManager({
     setSections((prev) => [...prev, makeSectionDraft('', [''], [])]);
   };
 
+  const handleUpdateFaqItem = (
+    id: string,
+    patch: Partial<Pick<FaqDraft, 'question' | 'answer'>>
+  ) => {
+    setFaqItems((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+  };
+
+  const handleMoveFaqItem = (index: number, direction: -1 | 1) => {
+    setFaqItems((prev) => {
+      const target = index + direction;
+      if (target < 0 || target >= prev.length) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(index, 1);
+      next.splice(target, 0, moved);
+      return next;
+    });
+  };
+
+  const handleRemoveFaqItem = (id: string) => {
+    setFaqItems((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const handleAddFaqItem = () => {
+    if (faqItems.length >= 15) return;
+    setFaqItems((prev) => [...prev, makeFaqDraft('', '')]);
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!onSaveBlogPost) return;
@@ -259,6 +304,28 @@ export function AdminBlogManager({
       return;
     }
 
+    const hasPartialFaq = faqItems.some((item) => {
+      const q = item.question.trim();
+      const a = item.answer.trim();
+      return (q.length > 0 && a.length === 0) || (q.length === 0 && a.length > 0);
+    });
+
+    if (hasPartialFaq) {
+      setFeedback({
+        type: 'error',
+        text: 'Preencha a pergunta e a resposta em todos os itens da FAQ (ou remova o item incompleto).',
+      });
+      return;
+    }
+
+    const builtFaq = faqItems
+      .map((item) => ({
+        question: item.question.trim().slice(0, 240),
+        answer: item.answer.trim().slice(0, 1500),
+      }))
+      .filter((item) => item.question.length > 0 && item.answer.length > 0)
+      .slice(0, 15);
+
     const keywords = keywordsText
       .split(',')
       .map((k) => k.trim())
@@ -278,6 +345,7 @@ export function AdminBlogManager({
       updatedAt: new Date().toISOString().slice(0, 10),
       keywords,
       sections: builtSections,
+      faq: builtFaq,
       published,
     });
     setSaving(false);
@@ -316,6 +384,7 @@ export function AdminBlogManager({
       updatedAt: new Date().toISOString().slice(0, 10),
       keywords: art.keywords,
       sections: art.sections,
+      faq: art.faq || [],
       published: nextPublished,
     });
     setTogglingSlug(null);
@@ -653,6 +722,126 @@ export function AdminBlogManager({
             </div>
           </div>
 
+          {/* FAQ Builder */}
+          <div className="pt-2 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="font-display text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                  <HelpCircle className="w-4 h-4 text-teal-700" aria-hidden="true" />
+                  <span>Perguntas e Respostas — FAQ ({faqItems.length}/15)</span>
+                </h4>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Exibida ao final do artigo com marcação estruturada (Schema.org FAQPage) para o Google.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={faqItems.length >= 15}
+                onClick={handleAddFaqItem}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg disabled:opacity-50 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Adicionar pergunta</span>
+              </button>
+            </div>
+
+            {faqItems.length === 0 ? (
+              <div className="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-4 text-center space-y-1.5">
+                <p className="text-xs font-medium text-slate-600">
+                  Nenhuma pergunta adicionada neste artigo ainda.
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  Clique em “Adicionar pergunta” para incluir dúvidas frequentes e respostas objetivas.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {faqItems.map((item, idx) => (
+                  <div
+                    key={item.id}
+                    className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-bold text-slate-600 tabular-nums">
+                        Pergunta {idx + 1}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => handleMoveFaqItem(idx, -1)}
+                          aria-label="Mover pergunta para cima"
+                          className="p-1.5 text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === faqItems.length - 1}
+                          onClick={() => handleMoveFaqItem(idx, 1)}
+                          aria-label="Mover pergunta para baixo"
+                          className="p-1.5 text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveFaqItem(item.id)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-red-700 bg-white hover:bg-red-50 border border-red-200 rounded-lg cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Remover</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="block text-xs font-semibold text-slate-700">
+                          Pergunta *
+                        </label>
+                        <span className="text-[11px] font-mono tabular-nums text-slate-400">
+                          {item.question.length}/240
+                        </span>
+                      </div>
+                      <input
+                        type="text"
+                        maxLength={240}
+                        value={item.question}
+                        onChange={(e) =>
+                          handleUpdateFaqItem(item.id, { question: e.target.value })
+                        }
+                        placeholder="Ex.: Preciso colocar foto no currículo para vagas em Olímpia?"
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700"
+                      />
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="block text-xs font-semibold text-slate-700">
+                          Resposta *
+                        </label>
+                        <span className="text-[11px] font-mono tabular-nums text-slate-400">
+                          {item.answer.length}/1500
+                        </span>
+                      </div>
+                      <textarea
+                        rows={3}
+                        maxLength={1500}
+                        value={item.answer}
+                        onChange={(e) =>
+                          handleUpdateFaqItem(item.id, { answer: e.target.value })
+                        }
+                        placeholder="Escreva uma resposta clara e direta para o leitor..."
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2.5">
             <button
               type="button"
@@ -796,6 +985,14 @@ export function AdminBlogManager({
                       <span>{formatShortDate(art.publishedAt)}</span>
                       <span>·</span>
                       <span>{art.sections.length} seções</span>
+                      {art.faq && art.faq.length > 0 && (
+                        <>
+                          <span>·</span>
+                          <span className="text-teal-700 font-medium">
+                            {art.faq.length} FAQ
+                          </span>
+                        </>
+                      )}
                     </div>
 
                     <h4 className="font-display text-sm font-bold text-slate-900 leading-snug">

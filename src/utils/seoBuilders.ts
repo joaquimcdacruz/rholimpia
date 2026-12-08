@@ -385,6 +385,60 @@ export function buildBlogPostSeoPayload(
   const title = `${article.title} — Blog RH Olímpia`;
   const description = cleanSnippet(article.excerpt, 160);
 
+  const validFaq = (article.faq || [])
+    .map((item) => ({
+      question: (item.question || '').trim(),
+      answer: (item.answer || '').trim(),
+    }))
+    .filter((item) => item.question.length > 0 && item.answer.length > 0)
+    .slice(0, 15);
+
+  const jsonLdGraph: Record<string, unknown>[] = [
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Início', item: `${cleanBase}/` },
+        { '@type': 'ListItem', position: 2, name: 'Blog', item: `${cleanBase}/blog` },
+        { '@type': 'ListItem', position: 3, name: article.title, item: canonicalHref },
+      ],
+    },
+    {
+      '@type': 'BlogPosting',
+      headline: article.title,
+      description: article.excerpt,
+      datePublished: article.publishedAt,
+      dateModified: article.updatedAt || article.publishedAt,
+      articleSection: article.category,
+      keywords: article.keywords.join(', '),
+      inLanguage: 'pt-BR',
+      author: {
+        '@type': 'Organization',
+        name: article.author,
+      },
+      publisher: {
+        '@id': `${cleanBase}/#organization`,
+      },
+      mainEntityOfPage: {
+        '@type': 'WebPage',
+        '@id': canonicalHref,
+      },
+    },
+  ];
+
+  if (validFaq.length > 0) {
+    jsonLdGraph.push({
+      '@type': 'FAQPage',
+      mainEntity: validFaq.map((item) => ({
+        '@type': 'Question',
+        name: item.question,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: item.answer,
+        },
+      })),
+    });
+  }
+
   return {
     title,
     description,
@@ -393,37 +447,7 @@ export function buildBlogPostSeoPayload(
     imageUrl: resolvePublicImageUrl(undefined, cleanBase),
     ogType: 'article',
     robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
-    jsonLdGraph: [
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Início', item: `${cleanBase}/` },
-          { '@type': 'ListItem', position: 2, name: 'Blog', item: `${cleanBase}/blog` },
-          { '@type': 'ListItem', position: 3, name: article.title, item: canonicalHref },
-        ],
-      },
-      {
-        '@type': 'BlogPosting',
-        headline: article.title,
-        description: article.excerpt,
-        datePublished: article.publishedAt,
-        dateModified: article.updatedAt || article.publishedAt,
-        articleSection: article.category,
-        keywords: article.keywords.join(', '),
-        inLanguage: 'pt-BR',
-        author: {
-          '@type': 'Organization',
-          name: article.author,
-        },
-        publisher: {
-          '@id': `${cleanBase}/#organization`,
-        },
-        mainEntityOfPage: {
-          '@type': 'WebPage',
-          '@id': canonicalHref,
-        },
-      },
-    ],
+    jsonLdGraph,
   };
 }
 

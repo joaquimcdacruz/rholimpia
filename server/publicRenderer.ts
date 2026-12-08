@@ -411,6 +411,23 @@ export async function renderPublicPageHtml(
               </section>`
             )
             .join('')}
+          ${
+            article.faq && article.faq.length > 0
+              ? `<section class="space-y-3 pt-4 border-t border-slate-200">
+                  <h2 class="text-lg font-bold text-slate-900">Perguntas frequentes (FAQ)</h2>
+                  <div class="space-y-2.5">
+                    ${article.faq
+                      .map(
+                        (item) => `<details class="border border-slate-200 rounded-xl p-4 bg-slate-50" open>
+                          <summary class="font-bold text-sm text-slate-900 cursor-pointer">${escapeHtml(item.question)}</summary>
+                          <p class="text-sm text-slate-700 mt-2 whitespace-pre-line">${escapeHtml(item.answer)}</p>
+                        </details>`
+                      )
+                      .join('')}
+                  </div>
+                </section>`
+              : ''
+          }
         </article>
       `);
       return {

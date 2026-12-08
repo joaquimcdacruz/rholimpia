@@ -19,6 +19,7 @@ import {
   slugifyBlogTitle,
   type BlogArticle,
   type BlogCategory,
+  type BlogFaqItem,
   type BlogSection,
 } from '../data/blogArticles';
 
@@ -1459,6 +1460,20 @@ function normalizeBlogSections(raw: unknown): BlogSection[] {
   return cleaned;
 }
 
+function normalizeBlogFaq(raw: unknown): BlogFaqItem[] {
+  if (!Array.isArray(raw)) return [];
+  const cleaned: BlogFaqItem[] = [];
+  for (const item of raw.slice(0, 15)) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    const question = clampString(obj.question, 240).trim();
+    const answer = clampString(obj.answer, 1500).trim();
+    if (!question || !answer) continue;
+    cleaned.push({ question, answer });
+  }
+  return cleaned;
+}
+
 export function mapBlogPostDoc(id: string, data: any): BlogArticle {
   return {
     slug: clampString(data.slug || id, 128),
@@ -1471,6 +1486,7 @@ export function mapBlogPostDoc(id: string, data: any): BlogArticle {
     updatedAt: clampString(data.updatedAt || new Date().toISOString().slice(0, 10), 30),
     keywords: clampStringArray(data.keywords, 15, 80),
     sections: normalizeBlogSections(data.sections),
+    faq: normalizeBlogFaq(data.faq),
     published: data.published !== false,
     isCloudSaved: true,
   };
@@ -1491,6 +1507,7 @@ export async function saveBlogPostDoc(
   const updatedAt = clampString(todayIso, 30);
   const keywords = clampStringArray(payload.keywords, 15, 80);
   const sections = normalizeBlogSections(payload.sections);
+  const faq = normalizeBlogFaq(payload.faq);
   const published = payload.published !== false;
 
   const ref = doc(db, 'blogPosts', cleanSlug);
@@ -1511,6 +1528,7 @@ export async function saveBlogPostDoc(
           updatedAt,
           keywords,
           sections,
+          faq,
           published,
           createdByUid: actorUid,
           createdTimestamp: serverTimestamp(),
@@ -1530,6 +1548,7 @@ export async function saveBlogPostDoc(
           updatedAt,
           keywords,
           sections,
+          faq,
           published,
           updatedTimestamp: serverTimestamp(),
         })
@@ -1556,6 +1575,7 @@ export async function saveBlogPostDoc(
     updatedAt,
     keywords,
     sections,
+    faq,
     published,
     isCloudSaved: true,
   };

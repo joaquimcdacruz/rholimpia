@@ -549,7 +549,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'slug', 'title', 'excerpt', 'category', 'author', 'readingTime',
-          'publishedAt', 'updatedAt', 'keywords', 'sections', 'published',
+          'publishedAt', 'updatedAt', 'keywords', 'sections', 'faq', 'published',
           'createdByUid', 'createdTimestamp', 'updatedTimestamp'
         ])
         && isValidId(data.slug)
@@ -569,6 +569,7 @@ service cloud.firestore {
         && isStringBounded(data.updatedAt, 8, 30)
         && isStringListBounded(data.keywords, 15)
         && isMapListBounded(data.sections, 15)
+        && (!('faq' in data) || isMapListBounded(data.faq, 15))
         && data.published is bool
         && isValidId(data.createdByUid)
         && data.createdTimestamp is timestamp
@@ -1222,7 +1223,7 @@ service cloud.firestore {
         && incoming().updatedTimestamp == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'title', 'excerpt', 'category', 'author', 'readingTime',
-          'publishedAt', 'updatedAt', 'keywords', 'sections', 'published',
+          'publishedAt', 'updatedAt', 'keywords', 'sections', 'faq', 'published',
           'updatedTimestamp'
         ]);
       allow delete: if isSiteAdmin() && isValidId(postId);
