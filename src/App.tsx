@@ -171,8 +171,9 @@ export default function App() {
   const [selectedBlogSlug, setSelectedBlogSlug] = useState<string | null>(getBlogSlugFromLocation);
   const [openCookiePreferences, setOpenCookiePreferences] = useState(false);
   const [employerInitialMode, setEmployerInitialMode] = useState<
-    'manage' | 'post' | 'curriculos' | 'notificacoes'
+    'manage' | 'post' | 'curriculos' | 'notificacoes' | 'blog'
   >('manage');
+  const [pendingBlogEditSlug, setPendingBlogEditSlug] = useState<string | null>(null);
   const [candidateInitialSubTab, setCandidateInitialSubTab] = useState<
     'candidaturas' | 'salvas' | 'notificacoes' | 'preferencias'
   >('candidaturas');
@@ -2246,6 +2247,19 @@ export default function App() {
                 onExploreJobs={() => handleNavigate('vagas')}
                 onOpenResume={() => handleNavigate('curriculos')}
                 isCompanyOnly={isCompanyOnly}
+                isSiteAdmin={portalRole.isSiteAdmin}
+                onManageBlog={() => {
+                  setPendingBlogEditSlug(null);
+                  setEmployerInitialMode('blog');
+                  setActiveTab('empresa');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onEditArticle={(slug) => {
+                  setPendingBlogEditSlug(slug);
+                  setEmployerInitialMode('blog');
+                  setActiveTab('empresa');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
               />
             )}
 
@@ -2365,6 +2379,8 @@ export default function App() {
                   }
                   onSendManualWhatsappNotification={handleSendManualWhatsappNotification}
                   blogArticles={portalRole.isSiteAdmin ? adminBlogArticles : publicBlogArticles}
+                  initialBlogEditSlug={pendingBlogEditSlug}
+                  onClearInitialBlogEditSlug={() => setPendingBlogEditSlug(null)}
                   onSaveBlogPost={portalRole.isSiteAdmin ? handleSaveBlogPost : undefined}
                   onDeleteBlogPost={portalRole.isSiteAdmin ? handleDeleteBlogPost : undefined}
                   onPreviewBlogArticle={(slug) => {

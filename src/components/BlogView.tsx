@@ -6,6 +6,7 @@ import {
   Briefcase,
   CheckCircle2,
   FileText,
+  Pencil,
 } from 'lucide-react';
 import {
   BLOG_ARTICLES,
@@ -22,6 +23,9 @@ interface BlogViewProps {
   onExploreJobs: () => void;
   onOpenResume: () => void;
   isCompanyOnly?: boolean;
+  isSiteAdmin?: boolean;
+  onManageBlog?: () => void;
+  onEditArticle?: (slug: string) => void;
 }
 
 const CATEGORIES: Array<'Todos' | BlogArticle['category']> = ['Todos', ...BLOG_CATEGORIES];
@@ -40,6 +44,9 @@ export function BlogView({
   onExploreJobs,
   onOpenResume,
   isCompanyOnly = false,
+  isSiteAdmin = false,
+  onManageBlog,
+  onEditArticle,
 }: BlogViewProps) {
   const [selectedCategory, setSelectedCategory] = useState<'Todos' | BlogArticle['category']>(
     'Todos'
@@ -96,14 +103,26 @@ export function BlogView({
               </span>
             </div>
 
-            <button
-              type="button"
-              onClick={() => onSelectArticle(null)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Todos os artigos</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {isSiteAdmin && onEditArticle && (
+                <button
+                  type="button"
+                  onClick={() => onEditArticle(activeArticle.slug)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg transition-colors cursor-pointer"
+                >
+                  <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Editar este artigo</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onSelectArticle(null)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Todos os artigos</span>
+              </button>
+            </div>
           </nav>
 
           <article className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
@@ -247,9 +266,21 @@ export function BlogView({
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>Voltar ao Portal</span>
           </button>
-          <p className="text-xs font-medium text-slate-500">
-            Conteúdo Editorial · Carreira e Mercado em Olímpia e Região
-          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            {isSiteAdmin && onManageBlog && (
+              <button
+                type="button"
+                onClick={onManageBlog}
+                className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 px-4 py-2 rounded-xl shadow-xs transition-colors cursor-pointer"
+              >
+                <Pencil className="w-4 h-4" aria-hidden="true" />
+                <span>Gerenciar e Editar Artigos</span>
+              </button>
+            )}
+            <p className="text-xs font-medium text-slate-500">
+              Conteúdo Editorial · Carreira e Mercado em Olímpia e Região
+            </p>
+          </div>
         </div>
 
         <header className="bg-gradient-to-r from-slate-900 via-slate-800 to-teal-900 text-white rounded-2xl px-6 sm:px-10 py-9 sm:py-11 border border-slate-800 space-y-3">

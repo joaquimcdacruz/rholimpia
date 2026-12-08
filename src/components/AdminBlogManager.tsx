@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   ArrowDown,
   ArrowLeft,
@@ -33,6 +33,8 @@ interface SectionDraft {
 interface AdminBlogManagerProps {
   articles: BlogArticle[];
   searchQuery?: string;
+  initialEditSlug?: string | null;
+  onClearInitialEditSlug?: () => void;
   onSaveBlogPost?: (
     payload: Omit<BlogArticle, 'isCloudSaved'>
   ) => Promise<{ ok: boolean; article?: BlogArticle; error?: string }>;
@@ -74,6 +76,8 @@ const DEFAULT_BUILT_IN_SLUGS = new Set(BLOG_ARTICLES.map((a) => a.slug.toLowerCa
 export function AdminBlogManager({
   articles,
   searchQuery = '',
+  initialEditSlug = null,
+  onClearInitialEditSlug,
   onSaveBlogPost,
   onDeleteBlogPost,
   onPreviewArticle,
@@ -167,6 +171,17 @@ export function AdminBlogManager({
     setFeedback(null);
     setIsFormOpen(true);
   };
+
+  useEffect(() => {
+    if (!initialEditSlug) return;
+    const target = articles.find(
+      (a) => a.slug.toLowerCase() === initialEditSlug.trim().toLowerCase()
+    );
+    if (target) {
+      openEditForm(target);
+      onClearInitialEditSlug?.();
+    }
+  }, [initialEditSlug, articles, onClearInitialEditSlug]);
 
   const handleTitleChange = (nextTitle: string) => {
     setTitle(nextTitle);

@@ -89,11 +89,12 @@ export type EmployerSubTab =
   | 'post'
   | 'notificacoes'
   | 'perfil'
+  | 'blog'
   | 'admin'
   | 'diretorio';
 
 interface EmployerAreaViewProps {
-  initialMode: 'manage' | 'post' | 'curriculos' | 'notificacoes';
+  initialMode: 'manage' | 'post' | 'curriculos' | 'notificacoes' | 'blog';
   activeEmployer: EmployerAccount | null;
   employers: EmployerAccount[];
   companiesDirectory: CompanySummary[];
@@ -226,6 +227,8 @@ interface EmployerAreaViewProps {
     relatedApplicationId?: string;
   }) => Promise<{ ok: boolean; error?: string }>;
   blogArticles?: BlogArticle[];
+  initialBlogEditSlug?: string | null;
+  onClearInitialBlogEditSlug?: () => void;
   onSaveBlogPost?: (
     payload: Omit<BlogArticle, 'isCloudSaved'>
   ) => Promise<{ ok: boolean; article?: BlogArticle; error?: string }>;
@@ -283,6 +286,8 @@ export function EmployerAreaView({
   onMigrateConfidentialJobs,
   onSendManualWhatsappNotification,
   blogArticles = BLOG_ARTICLES,
+  initialBlogEditSlug = null,
+  onClearInitialBlogEditSlug,
   onSaveBlogPost,
   onDeleteBlogPost,
   onPreviewBlogArticle,
@@ -544,7 +549,7 @@ export function EmployerAreaView({
   }, [isSiteAdmin]);
 
   useEffect(() => {
-    if (subTab === 'admin' && !isSiteAdmin) {
+    if ((subTab === 'admin' || subTab === 'blog') && !isSiteAdmin) {
       setSubTab('curriculos');
     }
   }, [subTab, isSiteAdmin]);
@@ -1589,6 +1594,12 @@ export function EmployerAreaView({
     ...(isSiteAdmin
       ? [
           {
+            id: 'blog' as const,
+            label: 'Blog & Artigos',
+            count: blogArticles.length,
+            icon: BookOpen,
+          },
+          {
             id: 'admin' as const,
             label: 'Painel Admin',
             count: employers.length,
@@ -2104,6 +2115,20 @@ export function EmployerAreaView({
           >
             Anunciar Nova Vaga
           </button>
+          {isSiteAdmin && (
+            <button
+              type="button"
+              onClick={() => setSubTab('blog')}
+              className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] sm:min-h-0 sm:py-2 border text-xs sm:text-sm font-semibold rounded-xl sm:rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                subTab === 'blog'
+                  ? 'border-teal-600 bg-teal-50 text-teal-800'
+                  : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
+              }`}
+            >
+              <BookOpen className="w-4 h-4" aria-hidden="true" />
+              <span>Blog & Artigos ({blogArticles.length})</span>
+            </button>
+          )}
           {activeEmployer && isSiteAdmin && (
             <button
               type="button"
@@ -5760,6 +5785,20 @@ export function EmployerAreaView({
                   </div>
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* Sub-tab: Direct Blog & Articles Editor (Site Admin) */}
+          {subTab === 'blog' && isSiteAdmin && (
+            <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+              <AdminBlogManager
+                articles={blogArticles}
+                initialEditSlug={initialBlogEditSlug}
+                onClearInitialEditSlug={onClearInitialBlogEditSlug}
+                onSaveBlogPost={onSaveBlogPost}
+                onDeleteBlogPost={onDeleteBlogPost}
+                onPreviewArticle={onPreviewBlogArticle}
+              />
             </div>
           )}
 
