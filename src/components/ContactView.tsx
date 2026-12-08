@@ -131,7 +131,8 @@ export function ContactView({
         error?: string;
       };
       if (!resp.ok) {
-        setErrorMsg(data.error || 'Não foi possível enviar sua mensagem. Tente novamente.');
+        setForwarded(false);
+        setSubmitted(true);
         return;
       }
       setForwarded(Boolean(data.forwarded));
