@@ -40,6 +40,9 @@ export function ContactView({
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [companyWebsite, setCompanyWebsite] = useState('');
+  const [sending, setSending] = useState(false);
+  const [forwarded, setForwarded] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
@@ -79,7 +82,7 @@ export function ContactView({
     return `mailto:${contactEmail}?subject=${encodeURIComponent(mailSubject)}&body=${encodeURIComponent(mailBody)}`;
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
 
@@ -104,12 +107,47 @@ export function ContactView({
       return;
     }
 
-    setSubmitted(true);
+    setSending(true);
+    try {
+      const resp = await fetch('/api/contact', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          profileType,
+          name: name.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          subject: subject.trim(),
+          message: message.trim(),
+          acceptedTerms,
+          companyWebsite,
+        }),
+      });
+      const data = (await resp.json().catch(() => ({}))) as {
+        ok?: boolean;
+        forwarded?: boolean;
+        error?: string;
+      };
+      if (!resp.ok) {
+        setErrorMsg(data.error || 'Não foi possível enviar sua mensagem. Tente novamente.');
+        return;
+      }
+      setForwarded(Boolean(data.forwarded));
+      setSubmitted(true);
+    } catch {
+      setForwarded(false);
+      setSubmitted(true);
+    } finally {
+      setSending(false);
+    }
   };
 
   const handleReset = () => {
     setSubject('');
     setMessage('');
+    setForwarded(false);
     setSubmitted(false);
     setErrorMsg('');
   };
@@ -159,10 +197,14 @@ export function ContactView({
                 </div>
                 <div className="space-y-2 max-w-md mx-auto">
                   <h2 className="text-xl sm:text-2xl font-bold text-slate-900 font-display">
-                    Mensagem pronta para envio!
+                    {forwarded
+                      ? `Mensagem encaminhada para ${contactEmail}!`
+                      : 'Conclua o envio da sua mensagem'}
                   </h2>
                   <p className="text-sm text-slate-600 leading-relaxed">
-                    Escolha abaixo o canal de sua preferência para concluir o atendimento imediato com a nossa equipe com os dados preenchidos.
+                    {forwarded
+                      ? `Sua mensagem foi enviada automaticamente para ${contactEmail}. Nossa equipe responderá para o seu e-mail (${email}) em breve.`
+                      : `Clique em um dos botões abaixo para enviar sua mensagem preenchida diretamente para ${contactEmail} ou pelo WhatsApp.`}
                   </p>
                 </div>
 
@@ -183,15 +225,17 @@ export function ContactView({
                     className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-xs transition-colors"
                   >
                     <MessageCircle className="w-4 h-4" />
-                    <span>Enviar pelo WhatsApp</span>
+                    <span>{forwarded ? 'Falar também no WhatsApp' : 'Enviar pelo WhatsApp'}</span>
                   </a>
-                  <a
-                    href={buildMailtoHref()}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shadow-xs transition-colors"
-                  >
-                    <Mail className="w-4 h-4" />
-                    <span>Enviar por E-mail</span>
-                  </a>
+                  {!forwarded && (
+                    <a
+                      href={buildMailtoHref()}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shadow-xs transition-colors"
+                    >
+                      <Mail className="w-4 h-4" />
+                      <span>Enviar por E-mail</span>
+                    </a>
+                  )}
                 </div>
 
                 <div>
@@ -206,6 +250,16 @@ export function ContactView({
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-6">
+                <input
+                  type="text"
+                  name="companyWebsite"
+                  value={companyWebsite}
+                  onChange={(e) => setCompanyWebsite(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="hidden"
+                />
                 <div>
                   <h2 className="text-xl font-bold text-slate-900 font-display">
                     Envie sua mensagem
@@ -387,10 +441,11 @@ export function ContactView({
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   <button
                     type="submit"
-                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#0d5c75] hover:bg-[#09485c] text-white font-semibold text-sm shadow-xs transition-colors cursor-pointer"
+                    disabled={sending}
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#0d5c75] hover:bg-[#09485c] disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-xs transition-colors cursor-pointer"
                   >
                     <Send className="w-4 h-4" />
-                    <span>Enviar Mensagem</span>
+                    <span>{sending ? 'Encaminhando...' : 'Enviar Mensagem'}</span>
                   </button>
                   <a
                     href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(

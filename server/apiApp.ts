@@ -46,6 +46,7 @@ import {
 import { fetchLiveJobsFromMeEmprega } from './syncOlimpia.ts';
 import {
   checkCallerIsRhAdmin,
+  dispatchContactFormEmail,
   dispatchNotificationChannels,
   getNotificationChannelStatus,
   verifyFirebaseBearerToken,
@@ -275,6 +276,20 @@ export function createApiApp(): express.Express {
       return;
     }
     res.json(outcome.result);
+  });
+
+  // --- Public Contact Form Automatic Email Forwarding ---
+  app.post('/api/contact', async (req, res) => {
+    const body =
+      req.body && typeof req.body === 'object' && !Array.isArray(req.body)
+        ? (req.body as Record<string, unknown>)
+        : {};
+    const outcome = await dispatchContactFormEmail(body, req.ip || 'unknown');
+    if (outcome.error || !outcome.result) {
+      res.status(outcome.statusCode).json({ ok: false, error: outcome.error || 'Falha ao encaminhar mensagem.' });
+      return;
+    }
+    res.status(outcome.statusCode).json(outcome.result);
   });
 
   // --- RH Authentication & Bootstrap Setup ---

@@ -13,6 +13,17 @@ interface FirebaseAppletConfig {
 const ROOT_ADMIN_EMAILS = new Set(['joaquimcdacruz@gmail.com']);
 const VALID_ID_REGEX = /^[a-zA-Z0-9_-]{2,128}$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const CORPORATE_CONTACT_EMAIL =
+  process.env.CONTACT_FORWARD_EMAIL?.trim() || 'contato@rholimpia.com.br';
+const CONTACT_RATE_WINDOW_MS = 10 * 60 * 1000;
+const CONTACT_RATE_MAX = 5;
+const contactRateTracker = new Map<string, number[]>();
+const VALID_CONTACT_PROFILES = new Set([
+  'Candidato',
+  'Empresa / RH',
+  'Suporte / Dúvidas',
+  'Parcerias',
+]);
 
 const VALID_EVENT_TYPES: ReadonlySet<NotificationEventType> = new Set([
   'application_created',
@@ -221,34 +232,40 @@ function buildEmailHtml(params: {
   title: string;
   message: string;
   portalUrl: string;
+  badgeLabel?: string;
+  footerLabel?: string;
 }): string {
   const safeName = escapeHtml(params.recipientName || 'Olá');
   const safeTitle = escapeHtml(params.title);
   const safeMessage = escapeHtml(params.message).replaceAll('\n', '<br />');
   const safeUrl = escapeHtml(params.portalUrl);
+  const safeBadge = escapeHtml(params.badgeLabel || 'RH Olímpia · Portal de Empregos');
+  const safeFooter = escapeHtml(
+    params.footerLabel || 'Notificação automática · RH Olímpia (rholimpia.com.br)'
+  );
 
   return `<!DOCTYPE html>
 <html lang="pt-BR">
   <body style="margin:0;padding:24px;background-color:#f8fafc;font-family:Arial,Helvetica,sans-serif;color:#0f172a;">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
       <tr>
-        <td style="padding:18px 24px;background:#dc2626;color:#ffffff;font-weight:700;font-size:15px;">
-          Iquegami Supermercados · Portal de Carreiras
+        <td style="padding:18px 24px;background:#0d5c75;color:#ffffff;font-weight:700;font-size:15px;">
+          ${safeBadge}
         </td>
       </tr>
       <tr>
         <td style="padding:24px;font-size:14px;line-height:1.6;">
           <p style="margin:0 0 12px 0;color:#475569;">Olá, <strong style="color:#0f172a;">${safeName}</strong></p>
-          <h1 style="margin:0 0 12px 0;font-size:18px;line-height:1.3;color:#0f172a;">${safeTitle}</h1>
+          <h1 style="margin:0 0 12px 0;font-size:18px;line-height:1.35;color:#0f172a;">${safeTitle}</h1>
           <p style="margin:0 0 20px 0;color:#334155;">${safeMessage}</p>
-          <a href="${safeUrl}" style="display:inline-block;padding:10px 18px;background:#dc2626;color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;border-radius:6px;">
-            Abrir Portal Trabalhe Conosco
+          <a href="${safeUrl}" style="display:inline-block;padding:10px 18px;background:#0d5c75;color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;border-radius:8px;">
+            Acessar Portal RH Olímpia
           </a>
         </td>
       </tr>
       <tr>
         <td style="padding:14px 24px;background:#f8fafc;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;">
-          Notificação automática em tempo real · Iquegami Supermercados
+          ${safeFooter}
         </td>
       </tr>
     </table>
@@ -262,6 +279,9 @@ async function sendRealEmail(params: {
   title: string;
   message: string;
   portalUrl: string;
+  subject?: string;
+  replyTo?: string;
+  htmlOverride?: string;
 }): Promise<{ status: DeliveryChannelStatus; detail?: string }> {
   const provider = getEmailProvider();
   if (provider === 'none') {
@@ -271,32 +291,45 @@ async function sendRealEmail(params: {
     };
   }
 
-  const subject = `[Iquegami RH] ${params.title}`;
-  const text = `${params.title}\n\n${params.message}\n\nAcesse: ${params.portalUrl}`;
-  const html = buildEmailHtml({
-    recipientName: params.recipientName,
-    title: params.title,
-    message: params.message,
-    portalUrl: params.portalUrl,
-  });
+  const cleanSubject = (params.subject || `[RH Olímpia] ${params.title}`)
+    .replace(/[\r\n]+/g, ' ')
+    .trim()
+    .slice(0, 200);
+  const text = `${params.title}\n\n${params.message}\n\nPortal: ${params.portalUrl}`;
+  const html =
+    params.htmlOverride ||
+    buildEmailHtml({
+      recipientName: params.recipientName,
+      title: params.title,
+      message: params.message,
+      portalUrl: params.portalUrl,
+    });
+  const safeReplyTo =
+    params.replyTo && !/[\r\n]/.test(params.replyTo) && EMAIL_REGEX.test(params.replyTo)
+      ? params.replyTo.trim()
+      : undefined;
 
   if (provider === 'resend') {
     const apiKey = process.env.RESEND_API_KEY!.trim();
-    const from = process.env.EMAIL_FROM?.trim() || 'Iquegami RH <onboarding@resend.dev>';
+    const from = process.env.EMAIL_FROM?.trim() || 'RH Olímpia <onboarding@resend.dev>';
     try {
+      const resendPayload: Record<string, unknown> = {
+        from,
+        to: [params.to],
+        subject: cleanSubject,
+        text,
+        html,
+      };
+      if (safeReplyTo) {
+        resendPayload.reply_to = safeReplyTo;
+      }
       const resp = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          from,
-          to: [params.to],
-          subject,
-          text,
-          html,
-        }),
+        body: JSON.stringify(resendPayload),
       });
       if (!resp.ok) {
         const errBody = await resp.text().catch(() => '');
@@ -329,7 +362,8 @@ async function sendRealEmail(params: {
     await transporter.sendMail({
       from,
       to: params.to,
-      subject,
+      replyTo: safeReplyTo,
+      subject: cleanSubject,
       text,
       html,
     });
@@ -340,6 +374,195 @@ async function sendRealEmail(params: {
       detail: `Falha SMTP: ${err instanceof Error ? err.message : 'desconhecido'}`,
     };
   }
+}
+
+function isContactRateLimited(clientIp: string): boolean {
+  const key = (clientIp || 'unknown').slice(0, 80);
+  const now = Date.now();
+  const windowStart = now - CONTACT_RATE_WINDOW_MS;
+  const timestamps = (contactRateTracker.get(key) || []).filter((ts) => ts > windowStart);
+  if (timestamps.length >= CONTACT_RATE_MAX) {
+    contactRateTracker.set(key, timestamps);
+    return true;
+  }
+  timestamps.push(now);
+  contactRateTracker.set(key, timestamps);
+  if (contactRateTracker.size > 1000) {
+    for (const [k, list] of contactRateTracker.entries()) {
+      if (list.every((ts) => ts <= windowStart)) {
+        contactRateTracker.delete(k);
+      }
+    }
+  }
+  return false;
+}
+
+export async function dispatchContactFormEmail(
+  rawBody: Record<string, unknown>,
+  clientIp: string
+): Promise<{
+  statusCode: number;
+  error?: string;
+  result?: {
+    ok: boolean;
+    forwarded: boolean;
+    recipient: string;
+    deliveryStatus: DeliveryChannelStatus;
+    detail: string;
+  };
+}> {
+  if (typeof rawBody.companyWebsite === 'string' && rawBody.companyWebsite.trim().length > 0) {
+    return {
+      statusCode: 200,
+      result: {
+        ok: true,
+        forwarded: true,
+        recipient: CORPORATE_CONTACT_EMAIL,
+        deliveryStatus: 'enviado',
+        detail: 'Mensagem recebida.',
+      },
+    };
+  }
+
+  if (isContactRateLimited(clientIp)) {
+    return {
+      statusCode: 429,
+      error: 'Muitas mensagens enviadas em sequência. Aguarde alguns minutos e tente novamente.',
+    };
+  }
+
+  const profileRaw = typeof rawBody.profileType === 'string' ? rawBody.profileType.trim() : '';
+  const profileType = VALID_CONTACT_PROFILES.has(profileRaw) ? profileRaw : 'Suporte / Dúvidas';
+  const name = typeof rawBody.name === 'string' ? rawBody.name.replace(/[\r\n]+/g, ' ').trim().slice(0, 120) : '';
+  const email = typeof rawBody.email === 'string' ? rawBody.email.trim().slice(0, 160) : '';
+  const phone = typeof rawBody.phone === 'string' ? rawBody.phone.replace(/[\r\n]+/g, ' ').trim().slice(0, 30) : '';
+  const subject = typeof rawBody.subject === 'string' ? rawBody.subject.replace(/[\r\n]+/g, ' ').trim().slice(0, 160) : '';
+  const message = typeof rawBody.message === 'string' ? rawBody.message.trim().slice(0, 3000) : '';
+  const acceptedTerms = rawBody.acceptedTerms === true;
+
+  if (name.length < 2) {
+    return { statusCode: 400, error: 'Por favor, informe seu nome completo.' };
+  }
+  if (!email || /[\r\n]/.test(email) || !EMAIL_REGEX.test(email)) {
+    return { statusCode: 400, error: 'Por favor, informe um endereço de e-mail válido.' };
+  }
+  if (subject.length < 3) {
+    return { statusCode: 400, error: 'Por favor, informe o assunto do contato.' };
+  }
+  if (message.length < 10) {
+    return { statusCode: 400, error: 'Escreva uma mensagem com pelo menos 10 caracteres.' };
+  }
+  if (!acceptedTerms) {
+    return {
+      statusCode: 400,
+      error: 'É necessário concordar com a Política de Privacidade e Termos de Uso.',
+    };
+  }
+
+  const portalUrl = process.env.APP_URL?.trim() || 'https://rholimpia.com.br';
+  const formattedDate = new Intl.DateTimeFormat('pt-BR', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+    timeZone: 'America/Sao_Paulo',
+  }).format(new Date());
+
+  const plainBody = [
+    `Nova mensagem recebida pelo Fale Conosco do site RH Olímpia`,
+    `Perfil: ${profileType}`,
+    `Nome: ${name}`,
+    `E-mail: ${email}`,
+    phone ? `Telefone/WhatsApp: ${phone}` : '',
+    `Assunto: ${subject}`,
+    `Data/Hora: ${formattedDate}`,
+    '',
+    'Mensagem:',
+    message,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const safeProfile = escapeHtml(profileType);
+  const safeSenderName = escapeHtml(name);
+  const safeSenderEmail = escapeHtml(email);
+  const safePhone = escapeHtml(phone || 'Não informado');
+  const safeSubject = escapeHtml(subject);
+  const safeMessage = escapeHtml(message).replaceAll('\n', '<br />');
+  const safeDate = escapeHtml(formattedDate);
+  const safePortalUrl = escapeHtml(portalUrl);
+
+  const htmlOverride = `<!DOCTYPE html>
+<html lang="pt-BR">
+  <body style="margin:0;padding:24px;background-color:#f8fafc;font-family:Arial,Helvetica,sans-serif;color:#0f172a;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
+      <tr>
+        <td style="padding:18px 24px;background:#0d5c75;color:#ffffff;font-weight:700;font-size:15px;">
+          Fale Conosco · Portal RH Olímpia
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:24px;font-size:14px;line-height:1.6;">
+          <p style="margin:0 0 14px 0;color:#475569;">Nova mensagem enviada pelo formulário do site e encaminhada para <strong style="color:#0f172a;">${escapeHtml(CORPORATE_CONTACT_EMAIL)}</strong>.</p>
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:16px;">
+            <tr><td style="padding:12px 16px;font-size:13px;line-height:1.65;color:#334155;">
+              <strong>Perfil:</strong> ${safeProfile}<br />
+              <strong>Nome:</strong> ${safeSenderName}<br />
+              <strong>E-mail:</strong> ${safeSenderEmail}<br />
+              <strong>Telefone / WhatsApp:</strong> ${safePhone}<br />
+              <strong>Assunto:</strong> ${safeSubject}<br />
+              <strong>Recebido em:</strong> ${safeDate}
+            </td></tr>
+          </table>
+          <div style="padding:14px 16px;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;font-size:14px;color:#0f172a;line-height:1.65;">
+            ${safeMessage}
+          </div>
+          <p style="margin:16px 0 0 0;font-size:12px;color:#64748b;">
+            Responda diretamente a este e-mail para retornar para <strong>${safeSenderEmail}</strong>.
+          </p>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:14px 24px;background:#f8fafc;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;">
+          <a href="${safePortalUrl}" style="color:#0d5c75;text-decoration:none;font-weight:600;">${safePortalUrl}</a>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+
+  const outcome = await sendRealEmail({
+    to: CORPORATE_CONTACT_EMAIL,
+    recipientName: 'Equipe RH Olímpia',
+    title: `[Fale Conosco - ${profileType}] ${subject}`,
+    message: plainBody,
+    portalUrl,
+    subject: `[Fale Conosco · ${profileType}] ${subject}`,
+    replyTo: email,
+    htmlOverride,
+  });
+
+  if (outcome.status === 'enviado') {
+    return {
+      statusCode: 200,
+      result: {
+        ok: true,
+        forwarded: true,
+        recipient: CORPORATE_CONTACT_EMAIL,
+        deliveryStatus: 'enviado',
+        detail: outcome.detail || `Mensagem encaminhada automaticamente para ${CORPORATE_CONTACT_EMAIL}.`,
+      },
+    };
+  }
+
+  return {
+    statusCode: 202,
+    result: {
+      ok: true,
+      forwarded: false,
+      recipient: CORPORATE_CONTACT_EMAIL,
+      deliveryStatus: outcome.status,
+      detail: outcome.detail || 'Servidor de e-mail aguardando configuração de credenciais.',
+    },
+  };
 }
 
 async function sendRealWhatsApp(params: {
