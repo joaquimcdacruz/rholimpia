@@ -203,9 +203,8 @@ function replaceHeadSeoTags(html: string, seo: ComputedSeoPayload): string {
   return out;
 }
 
-function injectRootContent(html: string, innerHtml: string): string {
-  if (!innerHtml) return html;
-  return html.replace(/<div\s+id=["']root["']\s*>\s*<\/div>/i, () => `<div id="root">${innerHtml}</div>`);
+function injectRootContent(html: string, _innerHtml: string): string {
+  return html;
 }
 
 export async function renderPublicPageHtml(
