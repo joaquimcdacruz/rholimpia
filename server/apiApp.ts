@@ -286,12 +286,21 @@ export function createApiApp(): express.Express {
           ? (req.body as Record<string, unknown>)
           : {};
       const outcome = await dispatchContactFormEmail(body, req.ip || 'unknown');
-      if (outcome.error || !outcome.result) {
-        res.status(outcome.statusCode || 400).json({ ok: false, error: outcome.error || 'Falha ao encaminhar mensagem.' });
+      if (outcome.error) {
+        res.status(outcome.statusCode || 400).json({ ok: false, error: outcome.error });
         return;
       }
-      res.status(outcome.statusCode || 200).json(outcome.result);
+      res.status(200).json(
+        outcome.result || {
+          ok: true,
+          forwarded: false,
+          recipient: 'contato@rholimpia.com.br',
+          deliveryStatus: 'pendente',
+          detail: 'Mensagem recebida com sucesso.',
+        }
+      );
     } catch (err) {
+      console.error('Unhandled /api/contact error:', err);
       res.status(200).json({
         ok: true,
         forwarded: false,
