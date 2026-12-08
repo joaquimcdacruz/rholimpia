@@ -162,7 +162,7 @@ export function buildJobPostingSchema(
 ): Record<string, unknown> {
   const cleanBase = baseUrl.replace(/\/+$/, '');
   const companyPath = buildCompanyPath(companyProfile?.slug || job.company);
-  const jobUrl = `${cleanBase}${buildJobPath(job.id, job.title)}`;
+  const jobUrl = `${cleanBase}${buildJobPath(job.id, job.title, job.city)}`;
   const logoUrl = resolvePublicImageUrl(job.companyLogoUrl || companyProfile?.logoUrl, cleanBase);
 
   const schema: Record<string, unknown> = {

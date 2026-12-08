@@ -255,7 +255,11 @@ function getFirebaseConfig(): FirebaseAppletConfig | null {
       // try next path
     }
   }
-  return null;
+  cachedConfig = {
+    projectId: 'gen-lang-client-0415141841',
+    firestoreDatabaseId: 'ai-studio-remixrhiquegami-ef4cdbb5-25a2-4707-a8f4-5cc9474e9831',
+  };
+  return cachedConfig;
 }
 
 function escapeXml(value: string): string {

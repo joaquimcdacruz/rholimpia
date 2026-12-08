@@ -18,6 +18,7 @@ import {
   slugifyUrlSegment,
 } from '../src/utils/urlSlug.ts';
 import { fetchPublicPortalCatalog, FALLBACK_SEED_JOBS } from './sitemap.ts';
+import { DIST_HTML_SNAPSHOT } from './distHtmlSnapshot.ts';
 import type { Job } from '../src/types.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -30,14 +31,40 @@ export function getHtmlTemplate(): string {
 
   const candidatePaths = [
     path.resolve(process.cwd(), 'dist/index.html'),
-    path.resolve(process.cwd(), 'index.html'),
     path.resolve(__dirname, '../dist/index.html'),
     path.resolve(__dirname, '../../dist/index.html'),
+  ];
+
+  for (const p of candidatePaths) {
+    try {
+      if (fs.existsSync(p)) {
+        const content = fs.readFileSync(p, 'utf8');
+        if (content && content.includes('<html') && content.includes('id="root"')) {
+          cachedBaseHtmlTemplate = content;
+          return cachedBaseHtmlTemplate;
+        }
+      }
+    } catch {
+      // try next path
+    }
+  }
+
+  if (
+    DIST_HTML_SNAPSHOT &&
+    DIST_HTML_SNAPSHOT.includes('<html') &&
+    DIST_HTML_SNAPSHOT.includes('id="root"')
+  ) {
+    cachedBaseHtmlTemplate = DIST_HTML_SNAPSHOT;
+    return cachedBaseHtmlTemplate;
+  }
+
+  const devCandidatePaths = [
+    path.resolve(process.cwd(), 'index.html'),
     path.resolve(__dirname, '../index.html'),
     path.resolve(__dirname, '../../index.html'),
   ];
 
-  for (const p of candidatePaths) {
+  for (const p of devCandidatePaths) {
     try {
       if (fs.existsSync(p)) {
         const content = fs.readFileSync(p, 'utf8');
@@ -70,7 +97,6 @@ export function getHtmlTemplate(): string {
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6422764671520132" crossorigin="anonymous"></script>
-    <script type="module" crossorigin src="/src/main.tsx"></script>
   </head>
   <body class="bg-slate-50 text-slate-900 antialiased selection:bg-red-100 selection:text-red-900">
     <div id="root"></div>
@@ -123,11 +149,11 @@ function renderPortalShellHtml(bodyHtml: string): string {
 function replaceHeadSeoTags(html: string, seo: ComputedSeoPayload): string {
   let out = html;
 
-  out = out.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(seo.title)}</title>`);
-  out = out.replace(
-    /<link\s+rel=["']canonical["'][^>]*>/i,
-    `<link rel="canonical" href="${escapeHtml(seo.canonicalHref)}" />`
-  );
+  const titleTag = `<title>${escapeHtml(seo.title)}</title>`;
+  out = out.replace(/<title>[\s\S]*?<\/title>/i, () => titleTag);
+
+  const canonicalTag = `<link rel="canonical" href="${escapeHtml(seo.canonicalHref)}" />`;
+  out = out.replace(/<link\s+rel=["']canonical["'][^>]*>/i, () => canonicalTag);
 
   const metaNameReplacements: Array<[string, string]> = [
     ['description', seo.description],
@@ -142,9 +168,9 @@ function replaceHeadSeoTags(html: string, seo: ComputedSeoPayload): string {
     const regex = new RegExp(`<meta\\s+name=["']${name}["'][^>]*>`, 'i');
     const tag = `<meta name="${name}" content="${escapeHtml(content)}" />`;
     if (regex.test(out)) {
-      out = out.replace(regex, tag);
+      out = out.replace(regex, () => tag);
     } else {
-      out = out.replace('</head>', `    ${tag}\n  </head>`);
+      out = out.replace('</head>', () => `    ${tag}\n  </head>`);
     }
   }
 
@@ -160,9 +186,9 @@ function replaceHeadSeoTags(html: string, seo: ComputedSeoPayload): string {
     const regex = new RegExp(`<meta\\s+property=["']${prop}["'][^>]*>`, 'i');
     const tag = `<meta property="${prop}" content="${escapeHtml(content)}" />`;
     if (regex.test(out)) {
-      out = out.replace(regex, tag);
+      out = out.replace(regex, () => tag);
     } else {
-      out = out.replace('</head>', `    ${tag}\n  </head>`);
+      out = out.replace('</head>', () => `    ${tag}\n  </head>`);
     }
   }
 
@@ -171,7 +197,7 @@ function replaceHeadSeoTags(html: string, seo: ComputedSeoPayload): string {
       '@context': 'https://schema.org',
       '@graph': seo.jsonLdGraph,
     }).replace(/</g, '\\u003c')}</script>`;
-    out = out.replace('</head>', `    ${jsonLdTag}\n  </head>`);
+    out = out.replace('</head>', () => `    ${jsonLdTag}\n  </head>`);
   }
 
   return out;
@@ -179,7 +205,7 @@ function replaceHeadSeoTags(html: string, seo: ComputedSeoPayload): string {
 
 function injectRootContent(html: string, innerHtml: string): string {
   if (!innerHtml) return html;
-  return html.replace(/<div\s+id=["']root["']\s*>\s*<\/div>/i, `<div id="root">${innerHtml}</div>`);
+  return html.replace(/<div\s+id=["']root["']\s*>\s*<\/div>/i, () => `<div id="root">${innerHtml}</div>`);
 }
 
 export async function renderPublicPageHtml(

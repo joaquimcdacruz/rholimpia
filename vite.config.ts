@@ -113,6 +113,15 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
+          const distIndexHtmlPath = path.join(distDir, 'index.html');
+          if (fs.existsSync(distIndexHtmlPath)) {
+            const htmlContent = fs.readFileSync(distIndexHtmlPath, 'utf8');
+            const snapshotPath = path.resolve(__dirname, 'server/distHtmlSnapshot.ts');
+            const snapshotSource = `// Auto-generated during Vite build (closeBundle). Do not edit manually.\nexport const DIST_HTML_SNAPSHOT: string = ${JSON.stringify(
+              htmlContent
+            )};\n`;
+            fs.writeFileSync(snapshotPath, snapshotSource, 'utf8');
+          }
         },
       },
     ],

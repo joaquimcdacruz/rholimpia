@@ -3,7 +3,7 @@
   "outputDirectory": "dist",
   "functions": {
     "api/*.ts": {
-      "includeFiles": "{data/**,src/data/**,src/utils/**,dist/**,index.html,firebase-applet-config.json}"
+      "includeFiles": "{data/**,firebase-applet-config.json}"
     }
   },
   "rewrites": [
@@ -76,11 +76,24 @@
       "destination": "/api/index"
     },
     {
-      "source": "/((?!api/).*)",
+      "source": "/((?!api/|assets/|src/|ads\\.txt$|robots\\.txt$|.*\\.[a-zA-Z0-9]+$).*)",
       "destination": "/index.html"
     }
   ],
   "headers": [
+    {
+      "source": "/ads.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300"
+        }
+      ]
+    },
     {
       "source": "/(.*)",
       "headers": [
