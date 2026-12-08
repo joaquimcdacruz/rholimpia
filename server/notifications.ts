@@ -311,7 +311,10 @@ async function sendRealEmail(params: {
         : undefined;
 
     if (provider === 'resend') {
-      const apiKey = process.env.RESEND_API_KEY!.trim();
+      const apiKey = (process.env.RESEND_API_KEY || '').trim();
+      if (!apiKey) {
+        return { status: 'pendente', detail: 'RESEND_API_KEY não configurada.' };
+      }
       const from = process.env.EMAIL_FROM?.trim() || 'RH Olímpia <onboarding@resend.dev>';
       const resendPayload: Record<string, unknown> = {
         from,
@@ -342,13 +345,16 @@ async function sendRealEmail(params: {
     }
 
     const portNum = Number(process.env.SMTP_PORT || '587');
+    const smtpHost = (process.env.SMTP_HOST || '').trim();
+    const smtpUser = (process.env.SMTP_USER || '').trim();
+    const smtpPass = (process.env.SMTP_PASS || '').trim();
     const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST!.trim(),
+      host: smtpHost,
       port: Number.isFinite(portNum) ? portNum : 587,
       secure: portNum === 465,
       auth: {
-        user: process.env.SMTP_USER!.trim(),
-        pass: process.env.SMTP_PASS!.trim(),
+        user: smtpUser,
+        pass: smtpPass,
       },
       connectionTimeout: 10000,
       socketTimeout: 10000,
