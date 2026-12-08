@@ -369,6 +369,10 @@ export function BlogView({
         >
           {CATEGORIES.map((category) => {
             const active = selectedCategory === category;
+            const count =
+              category === 'Todos'
+                ? articles.length
+                : articles.filter((a) => a.category === category).length;
             return (
               <button
                 key={category}
@@ -382,7 +386,7 @@ export function BlogView({
                     : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                 }`}
               >
-                {category}
+                {category} ({count})
               </button>
             );
           })}
