@@ -1489,6 +1489,8 @@ export function mapBlogPostDoc(id: string, data: any): BlogArticle {
     faq: normalizeBlogFaq(data.faq),
     published: data.published !== false,
     isCloudSaved: true,
+    cloudUpdatedAt: data.updatedTimestamp ? toIso(data.updatedTimestamp) : undefined,
+    hasFaqField: Array.isArray(data.faq),
   };
 }
 
@@ -1578,6 +1580,8 @@ export async function saveBlogPostDoc(
     faq,
     published,
     isCloudSaved: true,
+    cloudUpdatedAt: new Date().toISOString(),
+    hasFaqField: true,
   };
 }
 

@@ -161,55 +161,79 @@ export function PartnerCompaniesSection({
         {dynamicCards.map((comp) => (
           <div
             key={comp.id}
-            className="bg-white border border-slate-200 hover:border-slate-300 rounded-2xl p-6 flex flex-col justify-between gap-5 transition-colors"
+            className="bg-white border border-slate-200 hover:border-slate-300 rounded-2xl overflow-hidden flex flex-col justify-between transition-all duration-200 hover:shadow-xs"
           >
-            <div className="space-y-4">
-              <div className="flex items-center justify-between gap-3 h-12">
-                {comp.logo ? (
-                  <img
-                    src={comp.logo}
-                    alt={`Logo de ${comp.name}`}
-                    referrerPolicy="no-referrer"
-                    className="h-10 max-w-[160px] w-auto object-contain"
-                  />
-                ) : (
-                  <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center font-bold text-slate-700 text-sm">
+            <div
+              className="h-1 w-full shrink-0"
+              style={{
+                backgroundColor: comp.name.toLowerCase().includes('iquegami')
+                  ? '#b91c1c'
+                  : '#0f766e',
+              }}
+              aria-hidden="true"
+            />
+            <div className="p-6 space-y-4 flex-1">
+              <div className="flex items-start justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onSelectCompany ? onSelectCompany(comp.name) : onFallbackExploreJobs()
+                  }
+                  className="w-14 h-14 rounded-xl bg-white border border-slate-200 p-2 flex items-center justify-center overflow-hidden shrink-0 hover:border-slate-300 transition-colors cursor-pointer"
+                >
+                  {comp.logo ? (
+                    <img
+                      src={comp.logo}
+                      alt={`Logo de ${comp.name}`}
+                      referrerPolicy="no-referrer"
+                      className="max-h-full max-w-full object-contain"
+                    />
+                  ) : (
                     <Building2 className="w-5 h-5 text-slate-500" aria-hidden="true" />
+                  )}
+                </button>
+                {typeof comp.openJobsCount === 'number' && comp.openJobsCount > 0 && (
+                  <div className="text-right shrink-0">
+                    <p className="font-mono text-base font-bold text-teal-700 tabular-nums leading-none">
+                      {comp.openJobsCount}
+                    </p>
+                    <p className="text-[11px] font-medium text-slate-500 mt-1">
+                      {comp.openJobsCount === 1 ? 'vaga' : 'vagas'}
+                    </p>
                   </div>
-                )}
-                {comp.profilePhoto && (
-                  <img
-                    src={comp.profilePhoto}
-                    alt={`Perfil de ${comp.name}`}
-                    referrerPolicy="no-referrer"
-                    className="w-11 h-11 rounded-full object-cover border border-slate-200 shrink-0"
-                  />
                 )}
               </div>
               <div>
-                <h3 className="font-display text-lg font-bold text-slate-900">{comp.name}</h3>
-                <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+                <h3 className="font-display text-lg font-bold text-slate-900">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onSelectCompany ? onSelectCompany(comp.name) : onFallbackExploreJobs()
+                    }
+                    className="text-left hover:text-teal-700 transition-colors cursor-pointer"
+                  >
+                    {comp.name}
+                  </button>
+                </h3>
+                <p className="text-xs text-slate-500 mt-1 tabular-nums">
                   {comp.sector} · {comp.city}, SP
                   {comp.storesCount > 0
-                    ? ` · ${comp.storesCount} ${comp.storesCount === 1 ? 'loja' : 'lojas'}`
-                    : ''}
-                  {comp.openJobsCount
-                    ? ` · ${comp.openJobsCount} ${comp.openJobsCount === 1 ? 'vaga' : 'vagas'}`
+                    ? ` · ${comp.storesCount} ${comp.storesCount === 1 ? 'unidade' : 'unidades'}`
                     : ''}
                 </p>
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
+              <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed line-clamp-3">
                 {comp.description}
               </p>
             </div>
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+            <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-between gap-3">
               {comp.verified ? (
                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
                   <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Empresa verificada</span>
+                  <span>Verificada</span>
                 </span>
               ) : (
-                <span className="text-xs font-medium text-slate-500">Cadastrada no portal</span>
+                <span className="text-xs font-medium text-slate-500">No guia</span>
               )}
               <button
                 type="button"
@@ -218,7 +242,7 @@ export function PartnerCompaniesSection({
                 }
                 className="text-xs font-bold text-teal-700 hover:text-teal-900 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                Ver vagas →
+                Acessar carreiras →
               </button>
             </div>
           </div>
@@ -226,13 +250,21 @@ export function PartnerCompaniesSection({
 
         {/* Invitation Card for New Companies */}
         {canRegisterCompany && (
-          <div className="bg-gradient-to-br from-slate-900 to-teal-950 border border-slate-800 rounded-2xl p-6 text-white flex flex-col justify-between gap-5">
-            <div className="space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-teal-500/20 text-teal-300 flex items-center justify-center">
+          <div className="relative overflow-hidden bg-[#071d2b] border border-slate-800 rounded-2xl p-6 text-white flex flex-col justify-between gap-5">
+            <div
+              className="absolute inset-0 pointer-events-none opacity-25"
+              style={{
+                backgroundImage:
+                  'radial-gradient(circle at 85% 15%, rgba(45, 212, 191, 0.35) 0%, transparent 55%)',
+              }}
+              aria-hidden="true"
+            />
+            <div className="relative space-y-3">
+              <div className="w-10 h-10 rounded-xl bg-teal-400/15 text-teal-300 flex items-center justify-center">
                 <PlusCircle className="w-5 h-5" aria-hidden="true" />
               </div>
               <h3 className="font-display text-lg font-bold">Cadastre sua Empresa</h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
+              <p className="text-xs sm:text-[13px] text-slate-300 leading-relaxed">
                 Anuncie suas vagas, acesse o banco de currículos regional, organize processos em Kanban
                 e envie mensagens pelo WhatsApp diretamente aos candidatos.
               </p>
@@ -240,7 +272,7 @@ export function PartnerCompaniesSection({
             <button
               type="button"
               onClick={onOpenRegisterModal}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold bg-teal-500 hover:bg-teal-400 text-slate-950 rounded-xl transition-colors cursor-pointer"
+              className="relative w-full inline-flex items-center justify-center gap-2 px-4 min-h-[42px] text-xs font-bold bg-teal-400 hover:bg-teal-300 text-slate-950 rounded-xl transition-colors cursor-pointer"
             >
               <Building2 className="w-4 h-4" aria-hidden="true" />
               <span>Cadastrar Agora Gratuitamente</span>

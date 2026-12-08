@@ -31,6 +31,8 @@ export interface BlogArticle {
   faq?: BlogFaqItem[];
   published?: boolean;
   isCloudSaved?: boolean;
+  cloudUpdatedAt?: string;
+  hasFaqField?: boolean;
 }
 
 export const BLOG_CATEGORIES: BlogCategory[] = [
@@ -566,7 +568,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     category: 'Para Empresas',
     publishedAt: '2026-03-31',
     updatedAt: '2026-12-08',
-    readingTime: '8 min de leitura',
+    readingTime: '9 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
       'anunciar vagas em Olímpia',
@@ -578,44 +580,58 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     ],
     sections: [
       {
-        heading: '1. Títulos objetivos e localização exata multiplicam candidaturas qualificadas',
+        heading: '1. Use títulos diretos, pesquisáveis e com localização exata',
         paragraphs: [
-          'Muitas empresas perdem ótimos profissionais porque publicam a vaga com códigos internos como "Assistente II", "Colaborador Geral" ou "Analista Pleno" sem especificar a área. Candidatos pesquisam no Google e no mural do portal pelo nome real do cargo.',
-          'Prefira títulos claros e diretos, como "Auxiliar Administrativo — Faturamento", "Operador de Caixa — Supermercado" ou "Recepcionista de Hotel — Turno Tarde". Informe também cidade e bairro de atuação no formulário do portal para que o candidato avalie a viabilidade de deslocamento antes mesmo de se inscrever.',
+          'O título é o primeiro filtro da vaga e o principal fator para que ela seja encontrada tanto dentro do mural do RH Olímpia quanto nas pesquisas do Google. Muitas empresas perdem ótimos profissionais porque publicam cargos com códigos internos como "Auxiliar II", "Operador Nível A" ou "Talento Comercial".',
+          'Prefira títulos claros com o nome real da função, área e nível de senioridade quando necessário — por exemplo: "Assistente Administrativo — Faturamento", "Recepcionista de Hotel — Turno Noturno" ou "Técnico de Manutenção Industrial". Informe também cidade, bairro e unidade de trabalho para que o candidato avalie o deslocamento antes de se inscrever.',
         ],
         bullets: [
-          'Evite termos vagos como "Vaga urgente venha conferir" no título — isso reduz a confiança e prejudica buscas orgânicas.',
-          'Se a empresa atuar em mais de uma loja ou unidade em Olímpia ou cidades vizinhas, selecione a unidade correta ou especifique no texto.',
+          'Evite termos genéricos ou chamativos demais no título (como "Vaga urgente venha conferir") — eles reduzem a confiança e prejudicam as buscas.',
+          'Indique quando a vaga for para Estágio, Jovem Aprendiz, Júnior, Pleno ou Liderança para evitar candidaturas desalinhadas.',
+          'Se a empresa tiver mais de uma loja ou filial em Olímpia e região, selecione a unidade correta no cadastro.',
         ],
       },
       {
-        heading: '2. Separe requisitos obrigatórios de diferenciais desejáveis',
+        heading: '2. Apresente a empresa e descreva a rotina real do cargo',
         paragraphs: [
-          'Quando o anúncio mistura exigências eliminatórias com conhecimentos que seriam apenas um bônus, acontecem dois problemas opostos: candidatos muito bons deixam de se aplicar por não terem um item secundário, ou candidatos sem o básico se inscrevem lotando a caixa de entrada.',
-          'Divida claramente em dois blocos: "O que é indispensável" (ex.: CNH B definitiva, disponibilidade para escala 6x1, Ensino Médio completo) e "Diferenciais que valorizamos" (ex.: experiência em hotelaria, noções de Excel, residência próxima ao centro).',
+          'Em mercados regionais como Olímpia, Severínia, Guaraci, Cajobi e Bebedouro, os candidatos valorizam conhecer o ambiente onde vão trabalhar e entender exatamente como será o dia a dia antes de enviar o currículo. Um breve parágrafo contextualizando o ramo da empresa e o objetivo da área aumenta o interesse de perfis qualificados.',
+          'Em seguida, liste de 4 a 6 atividades concretas da rotina diária. Em vez de frases vagas como "auxiliar nas rotinas do setor", especifique ações reais: "emitir notas fiscais, conferir pedidos de compra, atender clientes no balcão/WhatsApp e alimentar planilhas de controle".',
         ],
         bullets: [
-          'Descreva de 4 a 6 atividades reais da rotina diária para alinhar expectativas e evitar pedidos de demissão na primeira semana.',
-          'Informe com clareza se a vaga aceita pessoas sem experiência prévia ou em busca do primeiro emprego.',
+          'Deixe explícito se há atendimento direto ao público, trabalho em equipe ou operação de equipamentos/sistemas.',
+          'Alinhar a rotina real no anúncio evita desistências na entrevista e pedidos de demissão na primeira semana.',
         ],
       },
       {
-        heading: '3. Transparência sobre faixa salarial, jornada e benefícios reduz faltas',
+        heading: '3. Separe requisitos indispensáveis de diferenciais desejáveis',
         paragraphs: [
-          'Anúncios sem horário de trabalho definido e sem menção a benefícios geram alto volume de perguntas repetidas e desmarques de última hora na entrevista quando o candidato descobre a escala real.',
-          'Sempre que possível, informe a faixa salarial exata (ou piso da categoria) junto com benefícios como vale-alimentação, vale-transporte, comissões, convênio médico, refeição no local ou bonificações por metas. Transparência atrai profissionais realmente comprometidos com as condições da vaga.',
+          'Um dos erros mais comuns em anúncios de emprego é misturar exigências obrigatórias com conhecimentos desejáveis. Quando a lista parece uma "carta de desejos" inalcançável, excelentes candidatos deixam de se candidatar, enquanto perfis sem o básico continuam enviando currículos.',
+          'Divida claramente em dois blocos: "Requisitos obrigatórios" (o que realmente impede a contratação, como CNH B definitiva, Ensino Médio completo ou disponibilidade para escala 6x1) e "Diferenciais que valorizamos" (como experiência em hotelaria, noções de Excel ou residência próxima).',
+        ],
+        bullets: [
+          'Informe sempre se a oportunidade aceita profissionais em busca do primeiro emprego ou sem experiência prévia.',
+          'Evite exigir anos de experiência ou cursos complexos para funções operacionais simples com treinamento interno.',
         ],
       },
       {
-        heading: '4. Agilidade na triagem e comunicação respeitosa pelo painel',
+        heading: '4. Transparência sobre faixa salarial, jornada e benefícios reduz faltas',
         paragraphs: [
-          'No mercado regional, bons profissionais costumam estar participando de 2 ou 3 seleções ao mesmo tempo. Empresas que analisam os currículos recebidos nos primeiros 2 a 3 dias e agendam conversa rápida pelo WhatsApp fecham contratações muito mais rápido.',
-          'Pelo Painel da Empresa no RH Olímpia, você visualiza todos os candidatos ordenados por vaga, movimenta cada perfil entre as etapas do funil (Novo, Em análise, Entrevista, Contratado ou Não selecionado), registra observações internas da equipe e envia convites pelo WhatsApp mantendo um histórico organizado.',
+          'Anúncios sem definição de horário de trabalho, escala e pacote de benefícios geram alto volume de dúvidas repetidas no WhatsApp e faltas de última hora na entrevista quando o candidato descobre a condição real.',
+          'Sempre que possível, informe o salário ou faixa salarial (ou indique claramente "A combinar" com piso da categoria) junto aos benefícios praticados: vale-alimentação, vale-transporte, refeição no local, comissões, convênio médico ou prêmios por metas.',
+        ],
+      },
+      {
+        heading: '5. Agilidade na triagem, retorno respeitoso e checklist antes de publicar',
+        paragraphs: [
+          'No mercado local, bons profissionais costumam participar de vários processos ao mesmo tempo. Empresas que analisam os currículos recebidos nos primeiros dias pelo Painel da Empresa do RH Olímpia — movimentando candidatos entre Novo, Em análise, Entrevista e Contratado — fecham vagas muito mais rápido.',
+          'Antes de colocar seu anúncio no ar, faça uma revisão rápida garantindo que todos os pontos essenciais estejam claros para o candidato.',
         ],
         bullets: [
-          'Mantenha o status das vagas sempre atualizado: pause ou encerre a vaga assim que a contratação for concluída para evitar frustração dos candidatos.',
-          'Complete a página pública da sua empresa com logotipo, foto de capa, ramo de atuação e breve descrição — perfis completos passam muito mais credibilidade.',
-          'Dê retorno aos candidatos entrevistados mesmo em caso de negativa; isso fortalece a marca empregadora da sua empresa na cidade.',
+          '1. O título descreve exatamente o cargo que o profissional procura no mercado?',
+          '2. As atividades do dia a dia estão explicadas em linguagem simples e objetiva?',
+          '3. Os requisitos obrigatórios estão separados dos diferenciais desejáveis?',
+          '4. O horário, a escala, a cidade/bairro e os benefícios estão claros?',
+          '5. Há um responsável definido para acompanhar as candidaturas e pausar/encerrar a vaga assim que preencher?',
         ],
       },
     ],
@@ -1689,6 +1705,8 @@ export function slugifyBlogTitle(input: string): string {
   return clean.length >= 2 ? clean : `artigo-${Date.now()}`;
 }
 
+const BUILTIN_ARTICLE_CUTOFF_ISO = '2026-12-08T18:16:00.000Z';
+
 export function mergeBlogArticles(
   cloudArticles: BlogArticle[],
   includeDrafts = false
@@ -1704,7 +1722,19 @@ export function mergeBlogArticles(
   }
 
   for (const cloud of cloudArticles) {
-    bySlug.set(cloud.slug.toLowerCase(), {
+    const slugKey = cloud.slug.toLowerCase();
+    const existingBase = bySlug.get(slugKey);
+    const isLegacyPreRewriteOverride =
+      Boolean(existingBase) &&
+      cloud.published !== false &&
+      (!cloud.hasFaqField ||
+        (Boolean(cloud.cloudUpdatedAt) && cloud.cloudUpdatedAt! < BUILTIN_ARTICLE_CUTOFF_ISO));
+
+    if (isLegacyPreRewriteOverride) {
+      continue;
+    }
+
+    bySlug.set(slugKey, {
       ...cloud,
       published: cloud.published !== false,
       isCloudSaved: true,

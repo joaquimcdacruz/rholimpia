@@ -6,6 +6,7 @@ import {
   Building2,
   Check,
   MapPin,
+  MessageCircle,
   PlusCircle,
   Search,
   Share2,
@@ -77,12 +78,14 @@ function resolveBrandAccentHex(raw?: string): string {
   return '#0f766e';
 }
 
-function CompanyLogoBox({
+function CompanyLogoLockup({
   name,
   logoUrl,
+  size = 'md',
 }: {
   name: string;
   logoUrl: string | null;
+  size?: 'md' | 'lg';
 }) {
   const [imgError, setImgError] = useState(false);
 
@@ -106,7 +109,11 @@ function CompanyLogoBox({
     .join('');
 
   return (
-    <span className="font-display text-sm font-bold text-slate-700 tracking-tight">
+    <span
+      className={`font-display font-bold text-slate-700 tracking-tight ${
+        size === 'lg' ? 'text-base' : 'text-sm'
+      }`}
+    >
       {initials || <Building2 className="w-5 h-5 text-slate-500" aria-hidden="true" />}
     </span>
   );
@@ -210,7 +217,10 @@ export function CompaniesDirectoryView({
         city: job.city,
         neighborhood: job.neighborhood,
         verified: true,
-        logoUrl: targetCompany === 'RH Olímpia' ? '/assets/aistudio/Logo_RH_Portal_Ol_mpia_em_Azul_e_Teal_a2d57807.png' : job.companyLogoUrl,
+        logoUrl:
+          targetCompany === 'RH Olímpia'
+            ? '/assets/aistudio/Logo_RH_Portal_Ol_mpia_em_Azul_e_Teal_a2d57807.png'
+            : job.companyLogoUrl,
         profilePhotoUrl: job.companyProfilePhotoUrl,
       });
       entry.openJobs.push(job);
@@ -263,8 +273,6 @@ export function CompaniesDirectoryView({
     [directoryCompanies]
   );
 
-  // If the user hasn't explicitly toggled and there are companies with active jobs, show them first;
-  // if there are 0 active jobs right now, show all registered companies so the guide is still informative.
   const effectiveAvailability =
     companiesWithOpenJobs.length === 0 ? 'all' : availabilityFilter;
 
@@ -315,6 +323,8 @@ export function CompaniesDirectoryView({
     [companiesWithOpenJobs]
   );
 
+  const citiesServedCount = Math.max(availableCities.length - 1, 1);
+
   const hasActiveFilters =
     searchQuery.trim().length > 0 || selectedCity !== 'Todas' || selectedSector !== 'Todos';
 
@@ -335,65 +345,317 @@ export function CompaniesDirectoryView({
     }
   };
 
-  return (
-    <div className="min-h-screen bg-slate-50 pb-20">
-      {/* Editorial Directory Header */}
-      <section className="bg-gradient-to-br from-[#071d2b] via-[#0d3b52] to-[#0a2336] text-white border-b border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="space-y-3 max-w-2xl">
-              <p className="text-xs font-semibold tracking-wide text-[#38bdf8]">
-                Guia de Empresas · Olímpia e Região
-              </p>
-              <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight text-balance">
-                Empresas que anunciam vagas no portal
-              </h1>
-              <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
-                Conheça as empresas contratando em Olímpia e região, veja quantas vagas cada uma
-                possui em aberto e acesse a página de carreiras para enviar seu currículo.
-              </p>
-              <p className="text-xs sm:text-sm text-slate-300 pt-1 tabular-nums">
-                <strong className="text-white font-semibold">{companiesWithOpenJobs.length}</strong>{' '}
-                {companiesWithOpenJobs.length === 1
-                  ? 'empresa com vagas abertas'
-                  : 'empresas com vagas abertas'}{' '}
-                · <strong className="text-white font-semibold">{totalOpenJobs}</strong>{' '}
-                {totalOpenJobs === 1 ? 'oportunidade ativa' : 'oportunidades ativas'} ·{' '}
-                <strong className="text-white font-semibold">
-                  {Math.max(availableCities.length - 1, 1)}
-                </strong>{' '}
-                {availableCities.length - 1 === 1 ? 'cidade' : 'cidades'}
-              </p>
+  const renderCompanyCard = (comp: DirectoryCompany, isSingleLayout = false) => {
+    const jobsCount = comp.openJobs.length;
+    const previewJobs = comp.openJobs.slice(0, isSingleLayout ? 4 : 3);
+    const extraJobsCount = Math.max(jobsCount - previewJobs.length, 0);
+    const isCopied = copiedCompanyKey === comp.key;
+
+    return (
+      <article
+        key={comp.key}
+        className={`group relative bg-white border border-slate-200 hover:border-slate-300 rounded-2xl overflow-hidden flex flex-col justify-between transition-all duration-200 hover:shadow-sm ${
+          isSingleLayout ? 'lg:flex-row' : ''
+        }`}
+      >
+        {/* Top Brand Accent Hairline */}
+        <div
+          className="h-1 w-full shrink-0 lg:hidden"
+          style={{ backgroundColor: comp.accentColor }}
+          aria-hidden="true"
+        />
+        {!isSingleLayout && (
+          <div
+            className="hidden lg:block h-1 w-full shrink-0"
+            style={{ backgroundColor: comp.accentColor }}
+            aria-hidden="true"
+          />
+        )}
+
+        <div className={`flex-1 flex flex-col justify-between ${isSingleLayout ? 'lg:flex-row' : ''}`}>
+          {/* Primary Company Identity & Overview */}
+          <div className={`p-5 sm:p-6 flex-1 min-w-0 ${isSingleLayout ? 'lg:pr-8' : ''}`}>
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-start gap-3.5 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => onSelectCompany(comp.name)}
+                  aria-label={`Abrir página de carreiras de ${comp.name}`}
+                  className="w-14 h-14 rounded-xl bg-white border border-slate-200 p-2 flex items-center justify-center overflow-hidden shrink-0 hover:border-slate-300 transition-colors cursor-pointer"
+                >
+                  <CompanyLogoLockup name={comp.name} logoUrl={comp.logoUrl} />
+                </button>
+
+                <div className="min-w-0 pt-0.5">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <h2 className="font-display text-lg font-bold text-slate-900 leading-snug truncate">
+                      <button
+                        type="button"
+                        onClick={() => onSelectCompany(comp.name)}
+                        className="text-left hover:text-teal-700 transition-colors cursor-pointer truncate block max-w-full"
+                      >
+                        {comp.name}
+                      </button>
+                    </h2>
+                    {comp.verified && (
+                      <ShieldCheck
+                        className="w-4 h-4 text-emerald-600 shrink-0"
+                        aria-label="Empresa verificada"
+                      />
+                    )}
+                  </div>
+
+                  <p className="text-xs text-slate-500 mt-1 leading-relaxed truncate">
+                    {comp.sector}
+                  </p>
+                </div>
+              </div>
+
+              <div className="text-right shrink-0 pl-2">
+                <p
+                  className={`font-mono text-base font-bold tabular-nums leading-none ${
+                    jobsCount > 0 ? 'text-teal-700' : 'text-slate-400'
+                  }`}
+                >
+                  {jobsCount}
+                </p>
+                <p className="text-[11px] font-medium text-slate-500 mt-1 whitespace-nowrap">
+                  {jobsCount === 1 ? 'vaga' : 'vagas'}
+                </p>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
+            {/* Unboxed Metadata Line */}
+            <div className="mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500 tabular-nums">
+              <span className="inline-flex items-center gap-1 text-slate-600 font-medium">
+                <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                <span>
+                  {comp.cities.length > 1
+                    ? `${comp.city} e +${comp.cities.length - 1} cidades`
+                    : `${comp.city}, SP`}
+                </span>
+              </span>
+              {comp.storesCount > 0 && (
+                <>
+                  <span className="text-slate-300" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Store className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                    <span>
+                      {comp.storesCount} {comp.storesCount === 1 ? 'unidade' : 'unidades'}
+                    </span>
+                  </span>
+                </>
+              )}
+              {comp.verified && (
+                <>
+                  <span className="text-slate-300" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="text-emerald-700 font-medium">Verificada</span>
+                </>
+              )}
+            </div>
+
+            <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed line-clamp-2 mt-3">
+              {comp.description}
+            </p>
+
+            {/* Open Positions List — Clean Hairline Rows */}
+            {previewJobs.length > 0 ? (
+              <div className="mt-4 pt-3 border-t border-slate-100">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    Vagas abertas
+                  </span>
+                  {extraJobsCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => onSelectCompany(comp.name)}
+                      className="text-[11px] font-semibold text-teal-700 hover:text-teal-900 cursor-pointer tabular-nums"
+                    >
+                      +{extraJobsCount} {extraJobsCount === 1 ? 'vaga' : 'vagas'}
+                    </button>
+                  )}
+                </div>
+                <ul className="divide-y divide-slate-100">
+                  {previewJobs.map((job) => (
+                    <li key={job.id}>
+                      <button
+                        type="button"
+                        onClick={() => onSelectJob(job)}
+                        className="w-full text-left flex items-center justify-between gap-3 py-2 -mx-2 px-2 rounded-lg hover:bg-slate-50 transition-colors group/job cursor-pointer"
+                      >
+                        <span className="text-xs font-medium text-slate-800 group-hover/job:text-teal-800 truncate">
+                          {job.title}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 whitespace-nowrap shrink-0 tabular-nums">
+                          <span>{job.city}</span>
+                          <span className="text-slate-300" aria-hidden="true">
+                            ·
+                          </span>
+                          <span>{job.contractType}</span>
+                          <ArrowUpRight
+                            className="w-3 h-3 text-slate-300 group-hover/job:text-teal-700 transition-colors"
+                            aria-hidden="true"
+                          />
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <div className="mt-4 pt-3 border-t border-slate-100">
+                <p className="text-xs text-slate-500 leading-relaxed">
+                  Página institucional ativa. Acompanhe novas seleções pelo perfil da empresa.
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Card Footer Actions */}
+          <div
+            className={`px-5 sm:px-6 py-3.5 border-t border-slate-100 flex items-center justify-between gap-2 ${
+              isSingleLayout ? 'lg:border-t-0 lg:border-l lg:w-72 lg:flex-col lg:justify-center lg:items-stretch lg:bg-slate-50/60 shrink-0' : ''
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => onSelectCompany(comp.name)}
+              className="flex-1 lg:flex-none inline-flex items-center justify-center gap-1.5 px-4 min-h-[40px] text-xs font-bold text-white bg-slate-900 hover:bg-teal-800 rounded-xl transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <span>{jobsCount > 0 ? 'Ver página e vagas' : 'Página da empresa'}</span>
+              <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+
+            <div className={`flex items-center gap-2 ${isSingleLayout ? 'lg:justify-between' : ''}`}>
               <button
                 type="button"
-                onClick={onNavigateBoard}
-                className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] text-xs sm:text-sm font-semibold bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                onClick={() => void handleCopyCompanyLink(comp)}
+                title={`Copiar link da empresa ${comp.name}`}
+                aria-label={`Copiar link da página de ${comp.name}`}
+                className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[40px] rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 text-xs font-medium transition-colors shrink-0 cursor-pointer"
               >
-                <Briefcase className="w-4 h-4" aria-hidden="true" />
-                <span>Ver Mural de Vagas</span>
+                {isCopied ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+                ) : (
+                  <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                <span className={isSingleLayout ? '' : 'sr-only'}>
+                  {isCopied ? 'Copiado' : 'Copiar link'}
+                </span>
               </button>
-              {canRegisterCompany ? (
+
+              <a
+                href={buildCompanyWhatsAppShareUrl(comp.name, comp.city)}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={`Compartilhar ${comp.name} no WhatsApp`}
+                aria-label={`Compartilhar ${comp.name} no WhatsApp`}
+                className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[40px] rounded-xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+              >
+                <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>WhatsApp</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </article>
+    );
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 pb-20">
+      {/* Architectural Editorial Directory Header */}
+      <section className="relative bg-[#071d2b] text-white border-b border-slate-800 overflow-hidden">
+        <div
+          className="absolute inset-0 pointer-events-none opacity-30"
+          style={{
+            backgroundImage:
+              'radial-gradient(circle at 14% 20%, rgba(13, 148, 136, 0.35) 0%, transparent 45%), radial-gradient(circle at 86% 75%, rgba(56, 189, 248, 0.22) 0%, transparent 42%), linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px)',
+            backgroundSize: '100% 100%, 100% 100%, 48px 48px, 48px 48px',
+          }}
+          aria-hidden="true"
+        />
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-end">
+            <div className="lg:col-span-7 space-y-4">
+              <p className="text-xs font-semibold tracking-wider uppercase text-teal-300">
+                Guia de Empresas · Olímpia e Região
+              </p>
+              <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.65rem] font-extrabold tracking-tight leading-[1.12] text-balance">
+                Empresas que contratam em Olímpia e região
+              </h1>
+              <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
+                Explore páginas oficiais de carreiras, conheça os setores que mais geram empregos e
+                acompanhe vagas abertas para candidatura direta sem intermediários.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                {canRegisterCompany ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowRegisterModal(true)}
+                    className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] text-xs sm:text-sm font-bold bg-teal-400 hover:bg-teal-300 text-slate-950 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <PlusCircle className="w-4 h-4" aria-hidden="true" />
+                    <span>Anunciar Minha Empresa</span>
+                  </button>
+                ) : isCompanyOnly ? (
+                  <button
+                    type="button"
+                    onClick={onNavigateRh}
+                    className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] text-xs sm:text-sm font-bold bg-teal-400 hover:bg-teal-300 text-slate-950 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Building2 className="w-4 h-4" aria-hidden="true" />
+                    <span>Acessar Área da Empresa</span>
+                  </button>
+                ) : null}
+
                 <button
                   type="button"
-                  onClick={() => setShowRegisterModal(true)}
-                  className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] text-xs sm:text-sm font-bold bg-[#38bdf8] hover:bg-[#0284c7] text-slate-950 hover:text-white rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-md"
+                  onClick={onNavigateBoard}
+                  className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] text-xs sm:text-sm font-semibold bg-white/10 hover:bg-white/15 border border-white/20 text-white rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <PlusCircle className="w-4 h-4" aria-hidden="true" />
-                  <span>Anunciar Minha Empresa</span>
+                  <Briefcase className="w-4 h-4" aria-hidden="true" />
+                  <span>Ver Mural de Vagas</span>
                 </button>
-              ) : isCompanyOnly ? (
-                <button
-                  type="button"
-                  onClick={onNavigateRh}
-                  className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] text-xs sm:text-sm font-bold bg-[#38bdf8] hover:bg-[#0284c7] text-slate-950 hover:text-white rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-md"
-                >
-                  <Building2 className="w-4 h-4" aria-hidden="true" />
-                  <span>Acessar Área da Empresa</span>
-                </button>
-              ) : null}
+              </div>
+            </div>
+
+            {/* Structured 3-Metric Editorial Panel */}
+            <div className="lg:col-span-5">
+              <div className="grid grid-cols-3 rounded-2xl border border-white/15 bg-white/[0.04] backdrop-blur-xs divide-x divide-white/10">
+                <div className="p-4 sm:p-5">
+                  <p className="font-mono text-2xl sm:text-3xl font-bold text-white tabular-nums">
+                    {companiesWithOpenJobs.length}
+                  </p>
+                  <p className="text-[11px] sm:text-xs text-slate-300 mt-1.5 leading-snug">
+                    {companiesWithOpenJobs.length === 1
+                      ? 'Empresa com vagas'
+                      : 'Empresas com vagas'}
+                  </p>
+                </div>
+                <div className="p-4 sm:p-5">
+                  <p className="font-mono text-2xl sm:text-3xl font-bold text-teal-300 tabular-nums">
+                    {totalOpenJobs}
+                  </p>
+                  <p className="text-[11px] sm:text-xs text-slate-300 mt-1.5 leading-snug">
+                    {totalOpenJobs === 1 ? 'Vaga ativa' : 'Vagas ativas'}
+                  </p>
+                </div>
+                <div className="p-4 sm:p-5">
+                  <p className="font-mono text-2xl sm:text-3xl font-bold text-white tabular-nums">
+                    {citiesServedCount}
+                  </p>
+                  <p className="text-[11px] sm:text-xs text-slate-300 mt-1.5 leading-snug">
+                    {citiesServedCount === 1 ? 'Cidade atendida' : 'Cidades atendidas'}
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -401,7 +663,7 @@ export function CompaniesDirectoryView({
 
       {/* Main Directory Container */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        {/* Search & Filters Bar */}
+        {/* Unified Search & Filters Toolbar */}
         <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
             <div className="md:col-span-6 relative">
@@ -450,13 +712,13 @@ export function CompaniesDirectoryView({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-100">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
             <div className="inline-flex items-center rounded-xl bg-slate-100 p-1 gap-1">
               <button
                 type="button"
                 onClick={() => setAvailabilityFilter('with_jobs')}
                 disabled={companiesWithOpenJobs.length === 0}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums disabled:opacity-50 disabled:cursor-not-allowed ${
+                className={`px-3.5 py-1.5 min-h-[34px] rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums disabled:opacity-50 disabled:cursor-not-allowed ${
                   effectiveAvailability === 'with_jobs'
                     ? 'bg-white text-slate-900 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -467,7 +729,7 @@ export function CompaniesDirectoryView({
               <button
                 type="button"
                 onClick={() => setAvailabilityFilter('all')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
+                className={`px-3.5 py-1.5 min-h-[34px] rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
                   effectiveAvailability === 'all'
                     ? 'bg-white text-slate-900 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -504,10 +766,15 @@ export function CompaniesDirectoryView({
                 key={idx}
                 className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 animate-pulse"
               >
-                <div className="h-16 bg-slate-100 rounded-xl" />
-                <div className="h-5 w-2/3 bg-slate-100 rounded" />
-                <div className="h-3 w-1/2 bg-slate-100 rounded" />
-                <div className="h-12 bg-slate-100 rounded-lg" />
+                <div className="flex items-center gap-3.5">
+                  <div className="w-14 h-14 bg-slate-100 rounded-xl shrink-0" />
+                  <div className="space-y-2 flex-1">
+                    <div className="h-4 w-3/4 bg-slate-100 rounded" />
+                    <div className="h-3 w-1/2 bg-slate-100 rounded" />
+                  </div>
+                </div>
+                <div className="h-10 bg-slate-100 rounded-lg" />
+                <div className="h-16 bg-slate-100 rounded-lg" />
               </div>
             ))}
           </div>
@@ -543,219 +810,47 @@ export function CompaniesDirectoryView({
               )}
             </div>
           </div>
+        ) : filteredCompanies.length === 1 ? (
+          <div>{renderCompanyCard(filteredCompanies[0], true)}</div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredCompanies.map((comp) => {
-              const jobsCount = comp.openJobs.length;
-              const previewJobs = comp.openJobs.slice(0, 3);
-              const extraJobsCount = Math.max(jobsCount - previewJobs.length, 0);
-              const isCopied = copiedCompanyKey === comp.key;
-
-              return (
-                <article
-                  key={comp.key}
-                  className="bg-white border border-slate-200 hover:border-slate-300 rounded-2xl overflow-hidden flex flex-col justify-between transition-colors"
-                >
-                  <div>
-                    {/* Brand cover strip */}
-                    <div className="relative h-20 bg-slate-900 overflow-hidden">
-                      {comp.bannerUrl ? (
-                        <img
-                          src={comp.bannerUrl}
-                          alt={`Capa de ${comp.name}`}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover opacity-70"
-                        />
-                      ) : (
-                        <div
-                          className="w-full h-full"
-                          style={{
-                            backgroundImage: `radial-gradient(circle at 20% 25%, ${comp.accentColor}66 0%, transparent 60%), linear-gradient(135deg, #0b1625 0%, #0f172a 60%, #1e293b 100%)`,
-                          }}
-                        />
-                      )}
-                      <div
-                        className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent"
-                        aria-hidden="true"
-                      />
-                    </div>
-
-                    <div className="px-5 pb-5">
-                      {/* Overlapping logo & profile photo */}
-                      <div className="-mt-7 mb-3 flex items-end justify-between gap-3 relative z-10">
-                        <div className="w-16 h-16 rounded-xl bg-white border border-slate-200 p-2 flex items-center justify-center overflow-hidden shadow-xs">
-                          <CompanyLogoBox name={comp.name} logoUrl={comp.logoUrl} />
-                        </div>
-
-                        {comp.profilePhotoUrl && (
-                          <img
-                            src={comp.profilePhotoUrl}
-                            alt={`Equipe ${comp.name}`}
-                            referrerPolicy="no-referrer"
-                            className="w-11 h-11 rounded-full object-cover border-2 border-white shadow-xs shrink-0"
-                          />
-                        )}
-                      </div>
-
-                      {/* Company identity & unboxed metadata */}
-                      <div className="space-y-1.5">
-                        <div className="flex items-start justify-between gap-2">
-                          <h2 className="font-display text-lg font-bold text-slate-900 leading-snug">
-                            <button
-                              type="button"
-                              onClick={() => onSelectCompany(comp.name)}
-                              className="text-left hover:text-teal-700 transition-colors cursor-pointer"
-                            >
-                              {comp.name}
-                            </button>
-                          </h2>
-                        </div>
-
-                        <p className="text-xs text-slate-500 leading-relaxed tabular-nums">
-                          <span>{comp.sector}</span>
-                          <span aria-hidden="true"> · </span>
-                          <span className="inline-flex items-center gap-1">
-                            <MapPin className="w-3 h-3 text-slate-400 inline" aria-hidden="true" />
-                            {comp.cities.length > 1
-                              ? `${comp.city} e +${comp.cities.length - 1} cidades`
-                              : `${comp.city}, SP`}
-                          </span>
-                          {comp.storesCount > 0 && (
-                            <>
-                              <span aria-hidden="true"> · </span>
-                              <span className="inline-flex items-center gap-1">
-                                <Store className="w-3 h-3 text-slate-400 inline" aria-hidden="true" />
-                                {comp.storesCount} {comp.storesCount === 1 ? 'unidade' : 'unidades'}
-                              </span>
-                            </>
-                          )}
-                        </p>
-
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs pt-0.5 tabular-nums">
-                          {comp.verified && (
-                            <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
-                              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                              <span>Verificada</span>
-                            </span>
-                          )}
-                          {comp.verified && <span className="text-slate-300" aria-hidden="true">·</span>}
-                          <span
-                            className={`font-semibold ${
-                              jobsCount > 0 ? 'text-teal-700' : 'text-slate-500'
-                            }`}
-                          >
-                            {jobsCount > 0
-                              ? `${jobsCount} ${jobsCount === 1 ? 'vaga aberta' : 'vagas abertas'}`
-                              : 'Sem vagas abertas no momento'}
-                          </span>
-                        </div>
-                      </div>
-
-                      <p className="text-xs text-slate-600 leading-relaxed line-clamp-2 mt-3">
-                        {comp.description}
-                      </p>
-
-                      {/* Preview of Open Jobs advertised by this company */}
-                      {previewJobs.length > 0 && (
-                        <div className="mt-4 pt-3.5 border-t border-slate-100 space-y-1.5">
-                          <p className="text-[11px] font-semibold text-slate-500">
-                            Oportunidades anunciadas
-                          </p>
-                          <ul className="space-y-1">
-                            {previewJobs.map((job) => (
-                              <li key={job.id}>
-                                <button
-                                  type="button"
-                                  onClick={() => onSelectJob(job)}
-                                  className="w-full text-left flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-teal-50/70 text-xs transition-colors group cursor-pointer"
-                                >
-                                  <span className="font-medium text-slate-800 group-hover:text-teal-900 truncate">
-                                    {job.title}
-                                  </span>
-                                  <span className="text-[11px] text-slate-500 whitespace-nowrap shrink-0">
-                                    {job.city} · {job.contractType}
-                                  </span>
-                                </button>
-                              </li>
-                            ))}
-                          </ul>
-                          {extraJobsCount > 0 && (
-                            <button
-                              type="button"
-                              onClick={() => onSelectCompany(comp.name)}
-                              className="text-[11px] font-semibold text-teal-700 hover:text-teal-900 pt-0.5 cursor-pointer"
-                            >
-                              + Ver mais {extraJobsCount}{' '}
-                              {extraJobsCount === 1 ? 'vaga aberta' : 'vagas abertas'}
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Card Footer Actions */}
-                  <div className="px-5 py-3.5 border-t border-slate-100 bg-slate-50/60 flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onSelectCompany(comp.name)}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[40px] text-xs font-bold text-white bg-slate-900 hover:bg-teal-800 rounded-xl transition-colors whitespace-nowrap cursor-pointer"
-                    >
-                      <span>
-                        {jobsCount > 0 ? 'Ver página e vagas' : 'Ver página da empresa'}
-                      </span>
-                      <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => void handleCopyCompanyLink(comp)}
-                      title={`Copiar link da empresa ${comp.name}`}
-                      aria-label={`Copiar link da página de ${comp.name}`}
-                      className="inline-flex items-center justify-center w-10 h-10 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition-colors shrink-0 cursor-pointer"
-                    >
-                      {isCopied ? (
-                        <Check className="w-4 h-4 text-emerald-700" aria-hidden="true" />
-                      ) : (
-                        <Share2 className="w-4 h-4" aria-hidden="true" />
-                      )}
-                    </button>
-
-                    <a
-                      href={buildCompanyWhatsAppShareUrl(comp.name, comp.city)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title={`Compartilhar ${comp.name} no WhatsApp`}
-                      aria-label={`Compartilhar ${comp.name} no WhatsApp`}
-                      className="inline-flex items-center justify-center px-3 h-10 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
-                    >
-                      WhatsApp
-                    </a>
-                  </div>
-                </article>
-              );
-            })}
+          <div
+            className={`grid grid-cols-1 md:grid-cols-2 ${
+              filteredCompanies.length >= 3 ? 'lg:grid-cols-3' : ''
+            } gap-6`}
+          >
+            {filteredCompanies.map((comp) => renderCompanyCard(comp, false))}
           </div>
         )}
 
         {/* Employer Recruitment Callout */}
         {(canRegisterCompany || showRhAccess) && (
-          <section className="bg-gradient-to-r from-slate-900 via-[#0a2336] to-[#071d2b] rounded-2xl p-6 sm:p-8 text-white flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-2 max-w-2xl">
-              <h2 className="font-display text-xl sm:text-2xl font-bold">
+          <section className="relative overflow-hidden bg-[#071d2b] border border-slate-800 rounded-2xl p-6 sm:p-8 text-white flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div
+              className="absolute inset-0 pointer-events-none opacity-25"
+              style={{
+                backgroundImage:
+                  'radial-gradient(circle at 90% 20%, rgba(45, 212, 191, 0.35) 0%, transparent 50%)',
+              }}
+              aria-hidden="true"
+            />
+            <div className="relative space-y-2 max-w-2xl">
+              <p className="text-xs font-semibold uppercase tracking-wider text-teal-300">
+                Para empresas e recrutadores
+              </p>
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-balance">
                 Sua empresa também contrata em Olímpia e região?
               </h2>
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                Cadastre sua empresa gratuitamente para aparecer no Guia de Empresas, publicar suas
-                vagas com página exclusiva de carreiras e receber currículos organizados em Kanban.
+                Cadastre sua empresa gratuitamente para aparecer no Guia de Empresas, publicar vagas
+                com página exclusiva de carreiras e triar candidatos em painel Kanban.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <div className="relative flex flex-wrap items-center gap-3 shrink-0">
               {canRegisterCompany && (
                 <button
                   type="button"
                   onClick={() => setShowRegisterModal(true)}
-                  className="inline-flex items-center gap-2 px-5 min-h-[44px] text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 min-h-[44px] text-xs sm:text-sm font-bold bg-teal-400 hover:bg-teal-300 text-slate-950 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <PlusCircle className="w-4 h-4" aria-hidden="true" />
                   <span>Cadastrar Empresa</span>
@@ -765,7 +860,7 @@ export function CompaniesDirectoryView({
                 <button
                   type="button"
                   onClick={onNavigateRh}
-                  className="inline-flex items-center gap-2 px-5 min-h-[44px] text-xs sm:text-sm font-bold bg-white hover:bg-slate-100 text-slate-900 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 min-h-[44px] text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Building2 className="w-4 h-4" aria-hidden="true" />
                   <span>Acessar Área RH</span>

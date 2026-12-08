@@ -511,6 +511,8 @@ export async function fetchPublicPortalCatalog(forceRefresh = false): Promise<Pu
             : [],
           published: fields.published !== false,
           isCloudSaved: true,
+          cloudUpdatedAt: d.updateTime ? String(d.updateTime) : undefined,
+          hasFaqField: Array.isArray(fields.faq),
         });
       }
     }
