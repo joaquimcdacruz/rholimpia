@@ -1692,6 +1692,1265 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       },
     ],
   },
+  {
+    slug: 'palavras-chave-curriculo-filtros-ats-olimpia',
+    title: 'Palavras-chave no currículo: como passar pelos filtros e triagens automáticas das empresas em Olímpia',
+    excerpt:
+      'Entenda como os recrutadores e sistemas de seleção filtram currículos por termos técnicos, habilidades e ferramentas, e como incluir as palavras certas para seu perfil ser encontrado rapidamente.',
+    category: 'Currículo',
+    publishedAt: '2026-04-12',
+    updatedAt: '2026-12-08',
+    readingTime: '7 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'palavras-chave currículo',
+      'filtros de currículo Olímpia',
+      'triagem automática ATS',
+      'habilidades currículo',
+      'como passar na triagem de vagas',
+      'termos técnicos currículo',
+    ],
+    sections: [
+      {
+        heading: '1. O que são palavras-chave e por que os recrutadores buscam termos específicos',
+        paragraphs: [
+          'Quando uma rede hoteleira, supermercado ou indústria de Olímpia abre uma vaga e recebe centenas de candidaturas, a equipe de RH precisa de filtros para identificar rapidamente quem possui os requisitos mínimos. Palavras-chave são substantivos, verbos e siglas que definem funções, softwares, rotinas e certificados exigidos para o cargo.',
+          'Se a vaga pede "fechamento de caixa, sistema PDV e conciliação de cartões" e no seu currículo consta apenas "trabalhei no comércio", o sistema ou o analista de triagem pode deixar seu perfil de lado simplesmente porque o termo específico não foi encontrado no texto.',
+        ],
+        bullets: [
+          'Analise a descrição da vaga anunciada e destaque as expressões que se repetem com frequência.',
+          'Inclua termos técnicos específicos do seu segmento (ex.: conferência de nota fiscal, inventário, boas práticas alimentares).',
+          'Evite sinônimos rebuscados que ninguém pesquisa; use a nomenclatura adotada no dia a dia da profissão.',
+        ],
+      },
+      {
+        heading: '2. Onde posicionar as palavras-chave no documento sem poluir a leitura',
+        paragraphs: [
+          'As palavras-chave devem aparecer de forma natural em três seções estratégicas do currículo: no resumo profissional, na lista de competências técnicas e nas descrições de atividades das experiências anteriores.',
+          'Nunca tente criar uma lista solta de palavras desconexas no rodapé ou esconder termos em letras brancas — recrutadores experientes e ferramentas modernas detectam essa prática e desclassificam o candidato por tentativa de manipulação.',
+        ],
+        bullets: [
+          'No resumo: "Profissional com 4 anos de experiência em atendimento ao cliente, controle de estoque e reposição em supermercados de Olímpia."',
+          'Nas competências: liste ferramentas reais (ex.: Pacote Office, Excel Básico, Sistema Totvs, Máquinas de Cartão, ERP).',
+          'Nas experiências: utilize verbos de ação vinculados aos resultados (ex.: "Operação de caixa registradora e atendimento a mais de 120 clientes diários").',
+        ],
+      },
+      {
+        heading: '3. Exemplos práticos de palavras-chave por segmento em Olímpia e região',
+        paragraphs: [
+          'Cada setor econômico da nossa microrregião valoriza termos distintos. No turismo e hotelaria, palavras ligadas à hospitalidade e idiomas contam pontos; no comércio e varejo, atendimento ágil e matemática básica; na indústria e logística, segurança e conferência.',
+          'Adaptar essas palavras de acordo com a vaga desejada aumenta em até quatro vezes as chances de o seu currículo ser lido com atenção na primeira triagem.',
+        ],
+        bullets: [
+          'Hotelaria e Resorts: check-in, check-out, governança, camareira, atendimento bilíngue, recreação, manipulação de alimentos.',
+          'Comércio e Varejo: operador de caixa, repositor, precificação, inventário rotativo, vendas consultivas, pós-venda, fidelização.',
+          'Administrativo e Financeiro: contas a pagar e receber, faturamento, emissão de NFe, Excel intermediário, rotinas de departamento pessoal.',
+          'Logística e Indústria: expedição, conferência de carga, separação de pedidos (picking), paletização, NR-11, empilhadeira.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Colocar muitas palavras-chave pode prejudicar meu currículo?',
+        answer:
+          'Apenas se elas forem forçadas ou se você não tiver o conhecimento real. Use palavras que você consiga justificar com tranquilidade na entrevista.',
+      },
+      {
+        question: 'O portal RH Olímpia utiliza filtros por palavras-chave?',
+        answer:
+          'Sim. As empresas que contratam pelo portal pesquisam candidatos por cargo desejado, habilidades cadastradas, cidade e cursos concluídos.',
+      },
+    ],
+  },
+  {
+    slug: 'curriculo-profissionais-acima-40-50-anos-olimpia',
+    title: 'Currículo para profissionais com mais de 40 e 50 anos: valorizando maturidade, estabilidade e resultados',
+    excerpt:
+      'Estratégias práticas para estruturar histórico de carreira, atualizar termos tecnológicos e destacar comprometimento e inteligência emocional em processos seletivos da região.',
+    category: 'Currículo',
+    publishedAt: '2026-04-18',
+    updatedAt: '2026-12-08',
+    readingTime: '8 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'currículo acima de 40 anos',
+      'emprego 50 mais Olímpia',
+      'recolocação profissional maturidade',
+      'experiência no currículo',
+      'vagas comércio interior',
+      'estabilidade profissional',
+    ],
+    sections: [
+      {
+        heading: '1. O valor da maturidade profissional no mercado de trabalho regional',
+        paragraphs: [
+          'Empresas de Olímpia, Barretos, Bebedouro e cidades vizinhas valorizam cada vez mais profissionais maduros por atributos que costumam faltar em equipes inexperientes: pontualidade rigorosa, inteligência emocional para lidar com clientes difíceis, responsabilidade com horários e baixa rotatividade.',
+          'Em setores como hotelaria, comércio, recepção clínica e logística, o perfil sênior traz estabilidade às equipes. O desafio de quem tem mais de 40 ou 50 anos não é a falta de capacidade, mas saber apresentar seu histórico sem parecer desatualizado.',
+        ],
+        bullets: [
+          'Destaque sua facilidade para resolver conflitos e manter a calma sob pressão de atendimento.',
+          'Mostre histórico de fidelidade e estabilidade em empregos anteriores, um ponto muito valorizado por gestores locais.',
+          'Evite frases que transmitam apego excessivo a métodos antigos; demonstre abertura e curiosidade para aprender.',
+        ],
+      },
+      {
+        heading: '2. Como resumir uma trajetória longa sem sobrecarregar as páginas',
+        paragraphs: [
+          'Quem trabalhou 20 ou 30 anos não deve transformar o currículo em um livro de memórias. Um documento profissional moderno deve ter no máximo duas páginas, focando nas experiências dos últimos 10 a 15 anos ou naquelas diretamente conectadas com a vaga atual.',
+          'Experiências muito antigas de funções que não têm mais relação com o cargo desejado podem ser agrupadas em um único tópico sumarizado ou omitidas sem prejuízo.',
+        ],
+        bullets: [
+          'Concentre o detalhamento nas três ou quatro últimas empresas onde você construiu resultados palpáveis.',
+          'Se teve empresa própria ou atuou como autônomo, liste esse período como gestão comercial ou prestação de serviços.',
+          'Remova datas de conclusão de cursos do ensino médio ou certificações que deixaram de existir há mais de duas décadas.',
+        ],
+      },
+      {
+        heading: '3. Demonstre familiaridade com ferramentas digitais e rotinas modernas',
+        paragraphs: [
+          'Um dos maiores preconceitos velados na triagem de profissionais maduros é a suposição de que eles têm aversão à tecnologia. Derrube esse mito logo na primeira leitura incluindo habilidades cotidianas como WhatsApp Business, planilhas eletrônicas, e-mail corporativo e sistemas de gestão.',
+          'Fazer cursos rápidos e gratuitos em plataformas online do Senac, Sebrae ou Fundação Bradesco demonstra proatividade contínua e atualização com as exigências contemporâneas.',
+        ],
+        bullets: [
+          'Mencione softwares e aplicativos que você utiliza no dia a dia com segurança.',
+          'Adicione cursos recentes realizados nos últimos 12 a 24 meses.',
+          'Mantenha seu currículo digital sempre atualizado em plataformas como o portal RH Olímpia.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Devo colocar minha data de nascimento ou idade no currículo?',
+        answer:
+          'Pelas boas práticas de contratação e diretrizes anti-discriminação, não é obrigatório informar idade nem data de nascimento. Deixe que suas competências falem primeiro.',
+      },
+      {
+        question: 'Empresas de Olímpia contratam pessoas acima de 50 anos?',
+        answer:
+          'Sim. Resorts, supermercados, lojas tradicionais e empresas de serviços contratam frequentemente profissionais maduros pelo alto comprometimento e postura ética.',
+      },
+    ],
+  },
+  {
+    slug: 'carta-apresentacao-mensagem-whatsapp-candidatura',
+    title: 'Carta de apresentação e mensagem de WhatsApp para candidatura: modelos prontos que abrem portas',
+    excerpt:
+      'O que escrever ao enviar seu currículo por WhatsApp, e-mail ou formulário para o RH, transmitindo profissionalismo e educação sem parecer informal demais.',
+    category: 'Currículo',
+    publishedAt: '2026-04-25',
+    updatedAt: '2026-12-08',
+    readingTime: '7 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'mensagem candidatura whatsapp',
+      'carta de apresentação modelo',
+      'texto para enviar currículo',
+      'como falar com recrutador whatsapp',
+      'apresentação profissional',
+      'mensagem primeiro contato RH',
+    ],
+    sections: [
+      {
+        heading: '1. O erro de enviar o currículo sem nenhuma mensagem de contexto',
+        paragraphs: [
+          'Enviar um arquivo em PDF no WhatsApp do recrutador com apenas "segue currículo" ou, pior, encaminhar o arquivo sem nenhuma palavra, transmite desinteresse e falta de traquejo profissional. O recrutador recebe dezenas de mensagens diárias e precisa saber quem é você e para qual vaga você está se apresentando.',
+          'Uma mensagem inicial educada, objetiva e bem redigida funciona como um aperto de mão virtual e aumenta significativamente a probabilidade de o seu documento ser aberto com atenção.',
+        ],
+        bullets: [
+          'Nunca envie apenas o arquivo solto ou áudios longos na primeira interação.',
+          'Identifique-se com nome, sobrenome e a vaga específica que despertou seu interesse.',
+          'Revise a ortografia e a pontuação antes de pressionar enviar.',
+        ],
+      },
+      {
+        heading: '2. Modelos prontos de mensagem de apresentação para WhatsApp',
+        paragraphs: [
+          'A mensagem no WhatsApp precisa ser direta, clara e não deve ultrapassar dois ou três parágrafos curtos. Use um tom cordial e profissional, adequado ao ambiente corporativo.',
+          'Adapte o modelo abaixo com os seus dados reais antes de enviar ao contato de RH indicado no anúncio.',
+        ],
+        bullets: [
+          'Modelo para vaga aberta: "Olá! Tudo bem? Me chamo [Seu Nome], resido em Olímpia e gostaria de me candidatar à vaga de [Nome da Vaga] anunciada no portal RH Olímpia. Tenho experiência em [Área/Atividade] e segue em anexo meu currículo atualizado. Agradeço a atenção e estou à disposição para conversar!"',
+          'Modelo para banco de talentos: "Olá, equipe de RH! Meu nome é [Seu Nome], moro no bairro [Seu Bairro] em Olímpia e gostaria de deixar meu currículo à disposição para futuras oportunidades na área de [Sua Área]. Segue meu documento em anexo. Muito obrigado!"',
+          'Modelo primeiro emprego: "Olá! Sou [Seu Nome], tenho 18 anos, resido em Olímpia e procuro minha primeira oportunidade como Jovem Aprendiz ou Auxiliar de Atendimento. Segue meu currículo com minhas qualificações e cursos. Desde já, agradeço pela oportunidade!"',
+        ],
+      },
+      {
+        heading: '3. Cuidados essenciais ao se comunicar com recrutadores',
+        paragraphs: [
+          'Lembre-se de que a foto de perfil do seu WhatsApp é o primeiro contato visual do recrutador com você. Utilize uma imagem nítida, com boa iluminação e semblante profissional, evitando fotos em trajes de banho, bebidas ou memes.',
+          'Respeite o horário comercial: evite enviar mensagens de candidatura após as 19h ou durante os fins de semana, a menos que a empresa tenha plantão divulgado expressamente.',
+        ],
+        bullets: [
+          'Configure seu WhatsApp com foto de perfil e recado profissionais.',
+          'Envie o currículo em formato PDF com nome limpo (ex.: Curriculo-Mariana-Silva.pdf).',
+          'Aguarde o retorno com paciência; não cobre respostas a cada poucas horas.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Posso mandar áudio no WhatsApp ao me candidatar?',
+        answer:
+          'Não é recomendável. No primeiro contato, envie sempre mensagem de texto clara para que o recrutador possa ler rapidamente sem precisar colocar fones de ouvido.',
+      },
+      {
+        question: 'É necessário enviar carta de apresentação impressa?',
+        answer:
+          'Hoje quase todas as empresas preferem mensagens digitais curtas. A carta longa em papel só é usada em casos muito específicos ou quando solicitada expressamente.',
+      },
+    ],
+  },
+  {
+    slug: 'trabalho-temporario-alta-temporada-olimpia-turismo',
+    title: 'Trabalho temporário na alta temporada de Olímpia: como se planejar para feriados, férias e virar efetivo',
+    excerpt:
+      'O ciclo de contratações do turismo olímpiense nos períodos de julho, dezembro e janeiro: funções mais buscadas, rotinas de trabalho e o que fazer para garantir contratação definitiva.',
+    category: 'Mercado Regional',
+    publishedAt: '2026-05-02',
+    updatedAt: '2026-12-08',
+    readingTime: '9 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'trabalho temporário Olímpia',
+      'alta temporada turismo Olímpia',
+      'vagas temporárias resorts',
+      'efetivação temporário',
+      'emprego férias Olímpia',
+      'hotelaria e parques aquáticos',
+    ],
+    sections: [
+      {
+        heading: '1. O calendário das contratações temporárias em Olímpia',
+        paragraphs: [
+          'Olímpia é um dos maiores polos turísticos do Brasil e recebe mais de 4 milhões de turistas ao ano. Essa vocação gera dois grandes picos anuais de contratações temporárias: a temporada de inverno (junho e julho) e o superpico de verão (novembro a fevereiro), além dos feriados nacionais prolongados.',
+          'Os processos seletivos para a alta temporada começam de 30 a 60 dias antes dos períodos de pico. Quem aguarda as férias escolares começarem para procurar emprego geralmente encontra as vagas de resorts e parques já preenchidas.',
+        ],
+        bullets: [
+          'Temporada de Inverno (Julho): envie seu currículo entre o início de maio e meados de junho.',
+          'Temporada de Verão (Dezembro/Janeiro): processos seletivos aceleram em outubro e início de novembro.',
+          'Feriados de Carnaval, Páscoa e 12 de Outubro: demandam equipes de reforço contratadas com 2 a 3 semanas de antecedência.',
+        ],
+      },
+      {
+        heading: '2. Quais são os cargos temporários com maior volume de vagas',
+        paragraphs: [
+          'Durante a alta temporada, a hotelaria e a gastronomia absorvem centenas de trabalhadores temporários. São funções com forte interação humana, exigência de pontualidade e ritmo acelerado de trabalho.',
+          'Muitas vagas não exigem experiência profunda, sendo portas de entrada excelentes para quem deseja ingressar no mercado de trabalho e obter registro na carteira de trabalho.',
+        ],
+        bullets: [
+          'Hotelaria: camareira, auxiliar de limpeza, garçom, cumim, recepcionista e recreador infantil.',
+          'Parques e Atrações: atendente de bilheteria, operador de atrações, salva-vidas com certificação e monitores de fluxo.',
+          'Alimentação: atendente de lanchonete, chapeiro, auxiliar de cozinha e estoquista de alimentos e bebidas.',
+          'Comércio local: balconista de conveniência, operador de caixa e repositor em supermercados centrais.',
+        ],
+      },
+      {
+        heading: '3. A fórmula comprovada para ser efetivado após a temporada',
+        paragraphs: [
+          'Cerca de 25% a 40% dos colaboradores temporários que demonstram alta dedicação, pontualidade britânica e facilidade para trabalhar em equipe são convidados a permanecer como efetivos ao término do contrato.',
+          'Os gestores de resorts e restaurantes observam principalmente a postura nos dias mais cheios: quem mantém o sorriso no rosto, ajuda os colegas sem esperar ordem e nunca falta nos dias críticos se destaca naturalmente.',
+        ],
+        bullets: [
+          'Seja pontual em todos os turnos, especialmente nos fins de semana e feriados com casa cheia.',
+          'Trate o turista com carinho e gentileza — avaliações positivas de hóspedes com seu nome pesam muito na efetivação.',
+          'Avise seu líder no último mês do contrato sobre seu interesse em continuar na empresa como colaborador efetivo.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'O trabalho temporário dá direito a benefícios e registro?',
+        answer:
+          'Sim. O contrato de trabalho temporário regido pela Lei 6.019/74 garante registro em carteira, remuneração equivalente à dos efetivos, FGTS, repouso semanal e adicionais devidos.',
+      },
+      {
+        question: 'Moradores de cidades vizinhas como Severínia e Cajobi podem se candidatar?',
+        answer:
+          'Com certeza. Vários empreendimentos hoteleiros e parques de Olímpia oferecem transporte fretado ou auxílio-transporte para colaboradores de cidades do entorno.',
+      },
+    ],
+  },
+  {
+    slug: 'vagas-comercio-supermercados-olimpia-severinia-cajobi',
+    title: 'Oportunidades no comércio e supermercados em Olímpia, Severínia e Cajobi: rotinas, setores e vagas',
+    excerpt:
+      'Guia sobre o mercado varejista da microrregião: vagas em frente de caixa, reposição, padaria, açougue, depósito e atendimento, com dicas de recrutamento local.',
+    category: 'Mercado Regional',
+    publishedAt: '2026-05-10',
+    updatedAt: '2026-12-08',
+    readingTime: '8 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'vagas supermercado Olímpia',
+      'comércio Severínia empregos',
+      'trabalhar em supermercado Cajobi',
+      'repositor operador caixa',
+      'varejo regional',
+      'supermercados interior SP',
+    ],
+    sections: [
+      {
+        heading: '1. O peso do varejo supermercadista e do comércio na geração de empregos',
+        paragraphs: [
+          'Além do turismo, o setor de comércio e supermercados é o maior empregador contínuo da região de Olímpia, Severínia, Cajobi e Guaraci. Redes de supermercados e hipermercados mantêm operações de grande porte com centenas de postos de trabalho que não dependem da sazonalidade turística.',
+          'O setor oferece oportunidades constantes tanto para primeiro emprego quanto para profissionais experientes, com planos de carreira claros que permitem a um empacotador ou repositor ascender a encarregado, líder de setor ou gerente.',
+        ],
+        bullets: [
+          'Empregos estáveis ao longo de todo o ano, com carteira assinada e cesta de benefícios.',
+          'Possibilidade de trabalhar perto de casa em lojas de bairro ou unidades centrais.',
+          'Oportunidades para diferentes níveis de escolaridade e faixas etárias.',
+        ],
+      },
+      {
+        heading: '2. Setores internos e o que é exigido em cada função',
+        paragraphs: [
+          'Um supermercado moderno abriga dezenas de especialidades diferentes. Conhecer as atribuições de cada setor ajuda você a direcionar seu currículo para onde tem mais afinidade.',
+          'Se você tem perfil comunicativo e ágil, a frente de caixa e o balcão de frios são ideais; se prefere organização física, a reposição e o depósito são excelentes caminhos.',
+        ],
+        bullets: [
+          'Frente de Caixa: operador(a) de caixa, fiscal de caixa e empacotador — foco em simpatia, agilidade e exatidão nas contas.',
+          'Mercearia e Reposição: repositor de gôndola e promotor — organização visual, conferência de validade e controle de perdas.',
+          'Perecíveis: açougueiro, desossador, padeiro, confeiteiro e atendente de padaria — higiene rigorosa e manuseio seguro.',
+          'Logística e Retaguarda: conferente, estoquista e auxiliar de depósito — conferência de notas fiscais e recebimento de mercadorias.',
+        ],
+      },
+      {
+        heading: '3. Dicas práticas para se candidatar às redes da região',
+        paragraphs: [
+          'Para concorrer a vagas no varejo local, mantenha seu currículo cadastrado no portal RH Olímpia e verifique periodicamente as aberturas de lojas ou ampliações de turnos.',
+          'Durante a entrevista com o encarregado ou gerente de loja, destaque sua disposição para trabalhar em escala 6x1 (inclusive aos sábados, domingos e feriados alternados), pois a flexibilidade de horário é um dos critérios eliminatórios mais importantes do setor.',
+        ],
+        bullets: [
+          'Esteja preparado para responder sobre sua disponibilidade para turnos da manhã ou da tarde/noite.',
+          'Demonstre facilidade para trabalhar em equipe e atender clientes com cordialidade.',
+          'Cursos básicos de atendimento e informática agregam valor imediato à sua ficha.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'É muito difícil crescer de cargo dentro de um supermercado?',
+        answer:
+          'Pelo contrário: o varejo alimentar é um dos setores que mais promove colaboradores internamente. Quem tem assiduidade, responsabilidade e proatividade costuma ser promovido em menos de um ano.',
+      },
+      {
+        question: 'Preciso ter experiência prévia para ser repositor ou caixa?',
+        answer:
+          'Não obrigatoriamente. A maioria das grandes redes treina o funcionário no próprio sistema da loja durante o período de experiência.',
+      },
+    ],
+  },
+  {
+    slug: 'trabalho-remoto-home-office-morando-em-olimpia',
+    title: 'Trabalho remoto morando em Olímpia: como encontrar vagas de home office e híbridas na região e grandes capitais',
+    excerpt:
+      'Como profissionais de Olímpia e cidades vizinhas podem trabalhar à distância em áreas de atendimento, tecnologia, vendas e finanças para empresas de todo o Brasil.',
+    category: 'Mercado Regional',
+    publishedAt: '2026-05-18',
+    updatedAt: '2026-12-08',
+    readingTime: '8 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'home office Olímpia',
+      'trabalho remoto interior SP',
+      'vagas remotas atendimento',
+      'tecnologia remoto Olímpia',
+      'teletrabalho',
+      'vagas híbridas interior',
+    ],
+    sections: [
+      {
+        heading: '1. O crescimento do trabalho à distância no interior paulista',
+        paragraphs: [
+          'A consolidação da internet de fibra óptica de alta velocidade em Olímpia, Severínia e região permitiu que centenas de profissionais locais prestem serviços remotos para empresas sediadas em São Paulo, Campinas, Curitiba ou até no exterior, usufruindo da qualidade de vida e do custo menor do interior.',
+          'O trabalho remoto não se restringe a programadores de software: áreas como atendimento ao cliente (SAC/helpdesk), suporte técnico, vendas internas (inside sales), redação, contabilidade e design contratam colaboradores em regime 100% home office.',
+        ],
+        bullets: [
+          'Qualidade de vida com ganhos financeiros alinhados a polos maiores.',
+          'Economia de tempo e custos com transporte diário.',
+          'Necessidade de autodisciplina e espaço reservado para concentração.',
+        ],
+      },
+      {
+        heading: '2. Equipamentos mínimos e preparação do ambiente de trabalho',
+        paragraphs: [
+          'Para conquistar uma vaga remota, a empresa contratante exigirá que você comprove condições técnicas para exercer suas funções sem interrupções constantes.',
+          'Muitas empresas fornecem computador corporativo e headset, mas exigem conexão de internet estável e um local silencioso para realização de chamadas e reuniões virtuais.',
+        ],
+        bullets: [
+          'Conexão de internet fibra óptica com pelo menos 100 Mbps e boa taxa de upload.',
+          'Mesa e cadeira ergonômica que permitam trabalhar de forma confortável por 8 horas diárias.',
+          'Ambiente fechado sem ruídos domésticos durante o horário de expediente.',
+          'Familiaridade básica com ferramentas de comunicação como Google Meet, Zoom, Slack e Microsoft Teams.',
+        ],
+      },
+      {
+        heading: '3. Onde buscar e como adaptar o currículo para vagas remotas',
+        paragraphs: [
+          'Ao se candidatar a vagas remotas, evidencie competências comportamentais essenciais para o trabalho sem supervisão física direta: organização pessoal, comunicação escrita clara, autonomia e pontualidade na entrega de prazos.',
+          'No portal RH Olímpia e em redes profissionais, filtre vagas marcadas como "Remoto" ou "Híbrido" e mencione no cabeçalho sua disponibilidade imediata para teletrabalho.',
+        ],
+        bullets: [
+          'Adicione no objetivo: "Disponível para trabalho 100% remoto ou híbrido na região".',
+          'Cite experiências em que você gerenciou prazos por conta própria ou atendeu clientes por canais digitais.',
+          'Participe de entrevistas em vídeo com câmera ligada, boa iluminação frontal e pontualidade absoluta.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Trabalhador em home office tem os mesmos direitos da CLT?',
+        answer:
+          'Sim. A legislação trabalhista brasileira (artigo 75 da CLT) assegura os mesmos direitos fundamentais aos empregados em teletrabalho, incluindo férias, 13º salário e FGTS.',
+      },
+      {
+        question: 'A empresa é obrigada a fornecer o computador?',
+        answer:
+          'Isso depende do contrato de trabalho firmado entre as partes. Quando a empresa não fornece os equipamentos, ela geralmente paga uma ajuda de custo mensal para compensar despesas de internet e luz.',
+      },
+    ],
+  },
+  {
+    slug: 'como-falar-pretensao-salarial-beneficios-entrevista',
+    title: 'Como falar sobre pretensão salarial e benefícios na entrevista de emprego sem medo de errar',
+    excerpt:
+      'Aprenda a pesquisar a faixa salarial média da região, responder quando o recrutador pergunta quanto você quer ganhar e avaliar o pacote total de benefícios oferecidos.',
+    category: 'Entrevistas',
+    publishedAt: '2026-05-24',
+    updatedAt: '2026-12-08',
+    readingTime: '8 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'pretensão salarial entrevista',
+      'como negociar salário',
+      'benefícios CLT interior',
+      'quanto pedir de salário',
+      'perguntas entrevista RH',
+      'pesquisa salarial Olímpia',
+    ],
+    sections: [
+      {
+        heading: '1. Por que os recrutadores perguntam sobre pretensão salarial',
+        paragraphs: [
+          'A pergunta "Qual é a sua pretensão salarial?" não é uma armadilha para desqualificar você imediatamente, mas uma checagem de alinhamento financeiro. Toda empresa tem uma tabela orçamentária pré-aprovada para cada vaga; o objetivo do RH é checar se o que você espera receber é compatível com a faixa daquela função.',
+          'Responder "Qualquer valor está bom" demonstra insegurança e desvaloriza sua qualificação. Da mesma forma, chutar um número muito acima da média local sem justificativa pode fechar portas antes do teste prático.',
+        ],
+        bullets: [
+          'Pesquise pisos salariais da categoria comercial ou hoteleira da região de Olímpia e Barretos antes da entrevista.',
+          'Calcule o custo de deslocamento, alimentação e despesas essenciais para saber seu piso mínimo aceitável.',
+          'Trabalhe sempre com uma faixa salarial (ex.: entre R$ 1.800 e R$ 2.200) em vez de cravar um valor rígido.',
+        ],
+      },
+      {
+        heading: '2. Três formas inteligentes de responder durante a conversa',
+        paragraphs: [
+          'A melhor estratégia ao responder sobre salário é conectar o valor pretendido às suas competências reais e demonstrar flexibilidade para avaliar o pacote completo de benefícios.',
+          'Você também pode devolver a pergunta educadamente para entender a proposta da empresa antes de fechar um número definitivo.',
+        ],
+        bullets: [
+          'Opção com faixa salarial: "Com base na minha experiência na área e no mercado local, minha pretensão está na faixa de R$ 2.000 a R$ 2.400, mas estou totalmente aberto(a) a entender a proposta da empresa e os benefícios oferecidos."',
+          'Opção devolvedora elegante: "Gostaria de entender melhor a complexidade da rotina e o pacote de benefícios da vaga. Vocês já têm uma faixa salarial planejada para esse cargo?"',
+          'Opção primeiro emprego / transição: "Como estou ingressando na área, meu foco principal é aprender e me desenvolver. Busco remuneração alinhada ao piso da função praticado pela empresa."',
+        ],
+      },
+      {
+        heading: '3. Avalie o pacote de benefícios: salário não é tudo',
+        paragraphs: [
+          'Muitas vezes, uma vaga com salário nominal ligeiramente menor oferece vantagens financeiras indiretas que superam outra proposta: vale-alimentação generoso, plano de saúde e odontológico, transporte gratuito, premiação por metas ou refeição completa no local.',
+          'Coloque na ponta do lápis quanto você economizará por mês com esses benefícios antes de recusar uma proposta por conta do salário bruto.',
+        ],
+        bullets: [
+          'Refeição no local pode significar uma economia real de R$ 400 a R$ 600 por mês no seu orçamento.',
+          'Convênio médico e odontológico familiar evita despesas emergenciais significativas.',
+          'Considere também a distância da sua casa e o tempo economizado no trajeto diário.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Posso negociar salário no período de experiência?',
+        answer:
+          'Dificilmente. O salário do período de experiência é aquele acordado no contrato. O momento mais adequado para negociar aumentos é após 6 meses a 1 ano de trabalho, comprovando resultados consistentes.',
+      },
+      {
+        question: 'O que fazer se o valor oferecido for menor que meu emprego anterior?',
+        answer:
+          'Avalie se a nova empresa oferece plano de carreira mais acelerado, ambiente de trabalho melhor ou benefícios superiores que compensem a diferença temporária.',
+      },
+    ],
+  },
+  {
+    slug: 'linguagem-corporal-postura-entrevista-emprego',
+    title: 'Linguagem corporal e postura na entrevista: o que o recrutador percebe antes de você falar a primeira frase',
+    excerpt:
+      'Contato visual, aperto de mão, tom de voz, posição das mãos e expressão facial: pequenos detalhes de postura que geram confiança imediata no avaliador.',
+    category: 'Entrevistas',
+    publishedAt: '2026-06-02',
+    updatedAt: '2026-12-08',
+    readingTime: '7 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'linguagem corporal entrevista',
+      'postura entrevista de emprego',
+      'confiança no recrutamento',
+      'como se portar entrevista',
+      'dicas de entrevista presencial',
+      'comunicação não verbal RH',
+    ],
+    sections: [
+      {
+        heading: '1. O poder da comunicação não verbal nos primeiros segundos',
+        paragraphs: [
+          'Estudos clássicos de psicologia comportamental mostram que mais da metade da impressão inicial transmitida em uma interação humana provém de sinais não verbais: postura corporal, expressão do rosto e contato visual. Em processos seletivos para o atendimento, recepção e vendas, essa percepção é decisiva.',
+          'Mesmo antes de responder à primeira pergunta, o modo como você caminha até a sala de entrevistas, senta-se na cadeira e cumprimenta os presentes comunica se você está seguro, interessado ou desanimado.',
+        ],
+        bullets: [
+          'Chegue à empresa com postura ereta e cabeça erguida desde a portaria ou recepção.',
+          'Cumprimente o recepcionista e os demais candidatos com educação e um sorriso cordial.',
+          'Desligue o celular ou coloque no silencioso antes de ser chamado para a entrevista.',
+        ],
+      },
+      {
+        heading: '2. Como manter contato visual e postura sem parecer artificial',
+        paragraphs: [
+          'Evitar o olhar do entrevistador olhando para o chão ou para os cantos da sala passa a sensação de timidez excessiva ou falta de transparência. Por outro lado, encarar fixamente sem piscar pode parecer agressivo. O equilíbrio ideal é manter o contato visual natural na maior parte do tempo em que você estiver ouvindo e respondendo.',
+          'Ao sentar-se, evite cruzar os braços com força ou afundar na cadeira de forma desleixada. Mantenha as costas retas apoiadas no encosto e as mãos repousadas suavemente sobre as pernas ou sobre a mesa.',
+        ],
+        bullets: [
+          'Mantenha contato visual sereno, acenando levemente com a cabeça para indicar que está compreendendo o que o recrutador fala.',
+          'Evite balançar as pernas sem parar ou mexer compulsivamente em canetas, anéis ou cabelos.',
+          'Gesticule com moderação para enfatizar pontos importantes, mantendo as palmas das mãos abertas.',
+        ],
+      },
+      {
+        heading: '3. Tom de voz, respiração e controle da ansiedade',
+        paragraphs: [
+          'Sentir nervosismo antes de uma entrevista é perfeitamente natural e esperado pelo recrutador. O segredo para não deixar o nervosismo dominar é focar na respiração diafragmática antes de entrar na sala e falar pausadamente.',
+          'Falar muito rápido e em tom baixo transmite afobação; responder de forma clara, em volume médio e com pausas breves demonstra reflexão e maturidade emocional.',
+        ],
+        bullets: [
+          'Faça três respirações profundas inspirando pelo nariz e soltando o ar devagar pela boca antes de ser chamado.',
+          'Se não entender uma pergunta, diga com tranquilidade: "Você poderia repetir, por favor?" em vez de adivinhar.',
+          'Finalize a entrevista com um aperto de mão firme (ou cumprimento cortês) e um agradecimento sincero pelo tempo dedicado.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'E se eu for uma pessoa extremamente tímida?',
+        answer:
+          'Não há problema em ser tímido. Os recrutadores valorizam pessoas compenetradas e atentas. Foque em ouvir com atenção e responder com sinceridade; a simpatia natural supera a timidez.',
+      },
+      {
+        question: 'A postura em entrevistas online por vídeo precisa ser a mesma?',
+        answer:
+          'Sim. Em chamadas de vídeo, olhe para a lente da câmera (e não para a tela) quando estiver falando, mantenha a postura ereta e cuide para que o enquadramento mostre seu rosto e ombros com boa luz.',
+      },
+    ],
+  },
+  {
+    slug: 'o-que-perguntar-ao-recrutador-final-entrevista',
+    title: 'O que perguntar ao recrutador no final da entrevista: 7 perguntas estratégicas que causam excelente impressão',
+    excerpt:
+      'Quando o entrevistador diz "Você tem alguma dúvida?", ficar em silêncio é perder oportunidade. Conheça perguntas inteligentes que mostram interesse genuíno e visão profissional.',
+    category: 'Entrevistas',
+    publishedAt: '2026-06-08',
+    updatedAt: '2026-12-08',
+    readingTime: '7 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'perguntas para fazer ao recrutador',
+      'final da entrevista dúvidas',
+      'como se destacar entrevista',
+      'interesse na vaga',
+      'perguntas inteligentes RH',
+      'técnicas de entrevista',
+    ],
+    sections: [
+      {
+        heading: '1. O final da entrevista como oportunidade de ouro para se destacar',
+        paragraphs: [
+          'Quase todas as entrevistas estruturadas terminam com o recrutador abrindo espaço para o candidato: "Tem alguma dúvida sobre a vaga ou sobre a empresa?". Muitos respondem apressadamente: "Não, acho que você já explicou tudo". Essa resposta encerra o contato de maneira morna e desperdiça uma chance valiosa.',
+          'Fazer uma ou duas perguntas bem formuladas demonstra que você não está apenas buscando qualquer emprego desesperadamente, mas sim interessado em entender o ambiente de trabalho e contribuir com resultados concretos.',
+        ],
+        bullets: [
+          'Demonstra pensamento crítico, preparação e interesse autêntico pela rotina da empresa.',
+          'Permite que você descubra detalhes cruciais sobre a cultura da equipe antes de aceitar a vaga.',
+          'Deixa uma última lembrança positiva e memorável na mente do recrutador.',
+        ],
+      },
+      {
+        heading: '2. As 7 perguntas mais inteligentes para fazer ao entrevistador',
+        paragraphs: [
+          'Escolha duas ou três perguntas da lista abaixo que façam sentido para a função e o porte da empresa contratante.',
+          'Preste atenção genuína na resposta do recrutador e agradeça a clareza da explicação.',
+        ],
+        bullets: [
+          '1. "Como é o dia a dia típico dessa função e quais são as principais prioridades do setor nos primeiros 90 dias?"',
+          '2. "Quais competências ou atitudes diferenciam os colaboradores mais bem-sucedidos nessa equipe?"',
+          '3. "Essa vaga é de abertura de novo posto por expansão ou de substituição?"',
+          '4. "Como a empresa costuma apoiar o treinamento e o desenvolvimento contínuo dos funcionários?"',
+          '5. "Quais são os maiores desafios que quem assumir essa vaga precisará superar no início?"',
+          '6. "Como a equipe de trabalho está estruturada e a quem essa função responde diretamente?"',
+          '7. "Quais são os próximos passos do processo seletivo e qual é a previsão para retorno aos candidatos?"',
+        ],
+      },
+      {
+        heading: '3. Quais perguntas você NUNCA deve fazer nesse momento',
+        paragraphs: [
+          'Embora perguntar seja altamente positivo, existem temas que devem ser evitados na primeira rodada de entrevistas, a menos que o recrutador tenha puxado o assunto antes.',
+          'Perguntas que transmitam pressa para folgar, sair mais cedo ou insinuações de descompromisso devem ser rigorosamente evitadas.',
+        ],
+        bullets: [
+          'Evite perguntar: "Quanto tempo demora para eu tirar férias?" ou "Se eu precisar faltar vocês descontam?".',
+          'Evite focar exclusivamente em tolerância para atrasos ou uso liberado de redes sociais no expediente.',
+          'Não pergunte coisas óbvias que estão no próprio site da empresa (ex.: "O que é que essa empresa vende mesmo?").',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Posso levar as perguntas anotadas em um caderno pequeno?',
+        answer:
+          'Sim! Ter um bloco de notas discreto e limpo com duas ou três dúvidas anotadas transmite organização, capricho e alto grau de profissionalismo.',
+      },
+      {
+        question: 'E se o recrutador realmente já tiver explicado todos esses pontos?',
+        answer:
+          'Diga com simpatia: "Minhas dúvidas principais sobre a rotina e as prioridades já foram muito bem explicadas por você ao longo da conversa. Minha única dúvida final é sobre a previsão para os próximos passos do processo".',
+      },
+    ],
+  },
+  {
+    slug: 'curriculo-sem-experiencia-projetos-voluntariado',
+    title: 'Como valorizar trabalhos voluntários, cursos livres e projetos escolares no currículo para o primeiro emprego',
+    excerpt:
+      'Descubra como transformar gincanas escolares, trabalhos na comunidade, organização de eventos e pequenas iniciativas em provas reais de responsabilidade e liderança.',
+    category: 'Primeiro Emprego',
+    publishedAt: '2026-06-15',
+    updatedAt: '2026-12-08',
+    readingTime: '7 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'currículo sem experiência',
+      'voluntariado no currículo',
+      'primeiro emprego jovem',
+      'habilidades para primeiro emprego',
+      'projetos escolares',
+      'Jovem Aprendiz currículo',
+    ],
+    sections: [
+      {
+        heading: '1. O mito da folha em branco: você tem mais experiência do que imagina',
+        paragraphs: [
+          'O maior obstáculo de quem busca o primeiro emprego aos 16, 18 ou 20 anos é a crença de que, por nunca ter trabalhado com carteira assinada, o currículo deve ficar vazio. Recrutadores que contratam para vagas de entrada e programas de aprendizagem sabem disso e não esperam histórico corporativo longo.',
+          'O que o avaliador busca são indícios de responsabilidade, energia, pontualidade e convivência em grupo. Toda atividade em que você assumiu compromissos com outras pessoas conta como prova comportamental.',
+        ],
+        bullets: [
+          'Trabalhos em feiras de ciências, grêmios estudantis ou comissões de formatura demonstram organização e liderança.',
+          'Apoio em eventos da paróquia, centros comunitários ou ONGs locais comprova espírito solidário e facilidade de lidar com público.',
+          'Ajuda no comércio da família ou venda de doces e artesanato demonstra iniciativa comercial e contato com dinheiro.',
+        ],
+      },
+      {
+        heading: '2. Como descrever atividades extracurriculares de forma profissional',
+        paragraphs: [
+          'Em vez de apenas listar o nome da escola ou do projeto, use a mesma estrutura de uma experiência profissional: indique o período, a instituição ou grupo e duas a três linhas explicando sua contribuição.',
+          'Foque no que você realizou e nas habilidades desenvolvidas, como controle de prazos, trabalho em equipe e comunicação com pessoas diferentes.',
+        ],
+        bullets: [
+          'Exemplo escolar: "Monitoria de Matemática — E.E. Capitão Narciso Bertolino (2025): auxílio a colegas do 9º ano em reforço escolar, com melhora no rendimento da turma."',
+          'Exemplo comunitário: "Voluntário na Ação Solidária de Natal — Olímpia/SP (2024-2025): recepção de doações, conferência de mantimentos e organização de cestas básicas."',
+          'Exemplo esportivo/cultural: "Capitão do time de vôlei escolar: liderança de equipe, disciplina com treinos diários e resolução de conflitos em quadra."',
+        ],
+      },
+      {
+        heading: '3. A importância dos cursos livres e certificados digitais gratuitos',
+        paragraphs: [
+          'Fazer cursos livres online em plataformas conceituadas como Senac, Sebrae, Fundação Bradesco ou Escola do Trabalhador 4.0 mostra aos selecionadores que você não ficou parado esperando o emprego cair do céu.',
+          'Priorize formações rápidas em atendimento ao cliente, redação profissional, noções de secretariado e informática prática (Word e Excel básico).',
+        ],
+        bullets: [
+          'Insira o nome exato do curso, a instituição certificadora, o ano de conclusão e a carga horária em horas.',
+          'Mencione certificados digitais que você possa apresentar caso solicitado na entrevista.',
+          'Conecte o aprendizado dos cursos à vaga que você está disputando.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Devo inventar experiências informais para encher o currículo?',
+        answer:
+          'Nunca invente dados. Os recrutadores fazem perguntas específicas na entrevista e percebem contradições rapidamente. A honestidade sobre suas primeiras iniciativas tem muito mais valor.',
+      },
+      {
+        question: 'Quantos cursos livres devo colocar no máximo?',
+        answer:
+          'Selecione entre 3 e 5 cursos que tenham ligação direta com o cargo pretendido. Uma lista muito extensa de temas desconexos dispersa a atenção do avaliador.',
+      },
+    ],
+  },
+  {
+    slug: 'comportamento-postura-primeiro-emprego-etiqueta-profissional',
+    title: 'Postura, pontualidade e convivência no primeiro emprego: guia de etiqueta profissional para iniciantes',
+    excerpt:
+      'Como usar o celular com moderação, respeitar hierarquias, pedir ajuda quando errar e construir uma reputação sólida logo no início da sua carreira no mercado formal.',
+    category: 'Primeiro Emprego',
+    publishedAt: '2026-06-22',
+    updatedAt: '2026-12-08',
+    readingTime: '8 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'etiqueta profissional primeiro emprego',
+      'postura no trabalho',
+      'como agir no primeiro emprego',
+      'convivência corporativa',
+      'dicas para jovens profissionais',
+      'primeiro emprego sucesso',
+    ],
+    sections: [
+      {
+        heading: '1. O choque da transição da escola para o ambiente corporativo',
+        paragraphs: [
+          'Conquistar o primeiro emprego é uma vitória enorme, mas os primeiros 30 dias exigem rápida adaptação. Enquanto na escola atrasos e conversas paralelas são tolerados com advertências leves, em uma empresa cada colaborador faz parte de uma engrenagem que depende do seu cumprimento de horários e metas.',
+          'Entender o código de conduta do ambiente de trabalho evita demissões precoces no período de experiência e estabelece as bases para promoções futuras.',
+        ],
+        bullets: [
+          'Chegue de 10 a 15 minutos antes do início do expediente para trocar de roupa, bater o ponto e se preparar com calma.',
+          'Trate todos os colegas com respeito, desde a equipe de limpeza até a diretoria da empresa.',
+          'Observe as regras de vestimenta (dress code) e use o uniforme sempre limpo e bem passado.',
+        ],
+      },
+      {
+        heading: '2. O uso inteligente e moderado do celular durante o expediente',
+        paragraphs: [
+          'O uso indevido de smartphones é a principal causa de advertências e demissões de jovens colaboradores em comércios, hotéis e indústrias de Olímpia. Ficar conferindo redes sociais, mandando mensagens no WhatsApp ou tirando fotos em áreas operacionais é inaceitável durante o horário de trabalho.',
+          'Mantenha o aparelho guardado no armário ou na bolsa no modo silencioso e utilize-o exclusivamente nos intervalos de descanso e almoço, a menos que o aparelho seja uma ferramenta de trabalho autorizada pela chefia.',
+        ],
+        bullets: [
+          'Nunca atenda chamadas particulares ou grave vídeos em áreas de atendimento a clientes ou cozinhas industriais.',
+          'Avise seus familiares sobre seus horários de expediente e passe o telefone fixo da empresa apenas para emergências reais.',
+          'Se precisar resolver uma emergência pessoal urgente, peça licença prévia ao seu supervisor imediato.',
+        ],
+      },
+      {
+        heading: '3. Como lidar com erros e pedir ajuda com humildade e iniciativa',
+        paragraphs: [
+          'Ninguém espera que um jovem em início de carreira saiba fazer tudo perfeitamente no primeiro mês. O erro é tolerado e esperado; o que não é tolerado é esconder o erro ou fingir que sabe executar uma tarefa sem ter certeza.',
+          'Se você tiver dúvida sobre como operar um equipamento, preencher uma planilha ou atender a uma solicitação fora do padrão, pergunte ao colega mais experiente ou ao seu líder. Fazer perguntas inteligentes demonstra maturidade e previne prejuízos.',
+        ],
+        bullets: [
+          'Tenha sempre um bloquinho de notas no bolso para anotar orientações de rotina e não precisar perguntar a mesma coisa várias vezes.',
+          'Se errar em alguma tarefa, comunique seu líder imediatamente e apresente uma proposta de correção.',
+          'Agradeça os feedbacks recebidos sem ficar na defensiva ou levar as correções para o lado pessoal.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Posso levar fones de ouvido para ouvir música enquanto trabalho?',
+        answer:
+          'Apenas se a política interna da empresa autorizar expressamente. Em funções de atendimento, comércio e áreas operacionais com máquinas, fones são proibidos por motivos de segurança e atenção ao cliente.',
+      },
+      {
+        question: 'Como lidar com fofocas e panelinhas no trabalho?',
+        answer:
+          'Mantenha postura neutra e profissional. Ouça com discrição, não repasse boatos e foque na entrega das suas tarefas. Quem se mantém longe de intrigas constrói reputação de confiança.',
+      },
+    ],
+  },
+  {
+    slug: 'estagio-ensino-medio-tecnico-olimpia-regiao',
+    title: 'Estágio para Ensino Médio e cursos técnicos em Olímpia e região: como funciona e onde encontrar vagas',
+    excerpt:
+      'Direitos da Lei do Estágio (bolsa-auxílio, carga horária de 4h ou 6h, recesso remunerado) e como conciliar a sala de aula com a rotina de aprendizagem prática nas empresas.',
+    category: 'Primeiro Emprego',
+    publishedAt: '2026-06-29',
+    updatedAt: '2026-12-08',
+    readingTime: '8 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'estágio ensino médio Olímpia',
+      'vagas estágio técnico',
+      'lei do estágio direitos',
+      'bolsa estágio interior',
+      'primeiro emprego estudante',
+      'estágio não obrigatório',
+    ],
+    sections: [
+      {
+        heading: '1. O que diz a Lei do Estágio (Lei 11.788/2008)',
+        paragraphs: [
+          'O estágio não é um contrato de trabalho comum da CLT, mas um ato educativo supervisionado que visa preparar o estudante para a vida profissional. Podem estagiar alunos regularmente matriculados no Ensino Médio regular, no Ensino Técnico (como os oferecidos por Etecs e Senac) e no Ensino Superior.',
+          'A legislação estabelece limites claros para que o estágio não prejudique o rendimento escolar, com jornadas reduzidas e acompanhamento obrigatório da instituição de ensino.',
+        ],
+        bullets: [
+          'Carga horária máxima de 4 horas diárias (20h semanais) para alunos de educação especial ou anos finais do fundamental.',
+          'Carga horária máxima de 6 horas diárias (30h semanais) para estudantes de Ensino Médio e cursos técnicos.',
+          'Redução da carga horária pela metade nos dias de avaliações e provas escolares previamente informados.',
+        ],
+      },
+      {
+        heading: '2. Direitos garantidos ao estagiário remunerado',
+        paragraphs: [
+          'No estágio não obrigatório (aquele que você busca por conta própria para ganhar remuneração e experiência), a empresa é obrigada a pagar bolsa-auxílio mensal e auxílio-transporte.',
+          'Além disso, o estagiário tem direito a seguro de acidentes pessoais custeado pela empresa e recesso remunerado (férias de 30 dias proporcionais) a cada 12 meses estagiados.',
+        ],
+        bullets: [
+          'Bolsa-auxílio mensal de valor acordado entre estudante e empresa.',
+          'Auxílio-transporte para cobrir o deslocamento entre casa, escola e local de estágio.',
+          'Recesso remunerado de 30 dias após 1 ano ou proporcional ao período estagiado.',
+          'Duração máxima de até 2 anos de estágio na mesma empresa (exceto para pessoas com deficiência).',
+        ],
+      },
+      {
+        heading: '3. Onde surgem as oportunidades em Olímpia e cidades próximas',
+        paragraphs: [
+          'Na microrregião de Olímpia, empresas de serviços, escritórios contábeis, redes de farmácias, clínicas médicas e departamentos administrativos de resorts contratam estagiários de Ensino Médio e cursos técnicos em Administração, Contabilidade, Informática e Logística.',
+          'Cadastrar seu currículo no portal RH Olímpia com a informação exata da sua escola, série e turno de estudos é o primeiro passo para ser contatado quando as vagas abrirem.',
+        ],
+        bullets: [
+          'Informe claramente no currículo: "Estudante do 2º ano do Ensino Médio — período noturno (disponível para estágio de 6h matutino/vespertino)".',
+          'Mantenha contato com a secretaria da sua escola para autorização rápida do Termo de Compromisso de Estágio (TCE).',
+          'Estágios técnicos em hotelaria e gastronomia são muito procurados nas épocas de eventos regionais.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'O estágio assina a carteira de trabalho tradicional?',
+        answer:
+          'Não. O estágio é formalizado por Termo de Compromisso de Estágio (TCE) assinado pelo estudante, pela empresa e pela escola. O registro é anotado na carteira digital na aba de estágio, sem descontos de INSS.',
+      },
+      {
+        question: 'O estagiário pode ser efetivado antes do fim do curso?',
+        answer:
+          'Sim. Se a empresa tiver interesse e o estudante completar 18 anos (ou terminar o curso), o contrato de estágio pode ser rescindido amigavelmente para contratação imediata via CLT.',
+      },
+    ],
+  },
+  {
+    slug: 'periodo-de-experiencia-clt-regras-rescisao',
+    title: 'Contrato de experiência na CLT: prazos, prorrogações, direitos e o que acontece nos primeiros 90 dias',
+    excerpt:
+      'Entenda como funciona o período de prova de até 90 dias (45+45 ou 30+60), quando há multa rescisória e quais direitos o trabalhador tem se for dispensado antes do prazo.',
+    category: 'Direitos e Contratos',
+    publishedAt: '2026-07-06',
+    updatedAt: '2026-12-08',
+    readingTime: '8 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'contrato de experiência CLT',
+      'período de experiência 90 dias',
+      'rescisão contrato experiência',
+      'direitos trabalhistas experiência',
+      'demissão no período de prova',
+      'multa rescisória experiência',
+    ],
+    sections: [
+      {
+        heading: '1. O que é o contrato de experiência e qual o prazo máximo legal',
+        paragraphs: [
+          'O contrato de experiência é uma modalidade especial de contrato por prazo determinado prevista no artigo 443 da CLT. Sua finalidade principal é permitir que empresa e colaborador avaliem mutuamente a adaptação à função, ao ambiente de trabalho e à cultura organizacional antes de firmar um vínculo por tempo indeterminado.',
+          'Pela lei brasileira, o prazo total do contrato de experiência nunca pode ultrapassar 90 dias corridos, podendo ser prorrogado uma única vez dentro desse limite máximo.',
+        ],
+        bullets: [
+          'Formato mais comum: 45 dias iniciais + prorrogação por mais 45 dias (totalizando 90 dias).',
+          'Outro formato usual: 30 dias iniciais + prorrogação por 60 dias.',
+          'Se a empresa prorrogar o contrato mais de uma vez ou ultrapassar os 90 dias por um único dia, o contrato converte-se automaticamente em prazo indeterminado.',
+        ],
+      },
+      {
+        heading: '2. Direitos garantidos durante o período de experiência',
+        paragraphs: [
+          'Muitos trabalhadores acreditam erroneamente que durante a experiência têm menos direitos que os demais funcionários. Na realidade, a carteira de trabalho deve ser anotada desde o primeiro dia de trabalho (prazo de até 5 dias úteis) e os benefícios e salários devem ser rigorosamente os mesmos da função.',
+          'O empregado tem direito a FGTS mensal depositado pela empresa (8%), contagem de tempo para previdência social, repouso semanal remunerado, adicionais noturno e de insalubridade (quando aplicáveis) e vale-transporte.',
+        ],
+        bullets: [
+          'Anotação obrigatória na Carteira de Trabalho Digital desde o 1º dia útil de atividade.',
+          'Depósito regular de 8% de FGTS na conta vinculada da Caixa Econômica.',
+          'Direito a atendimento médico e proteção contra acidentes de trabalho com emissão de CAT.',
+        ],
+      },
+      {
+        heading: '3. Como funciona a rescisão ao término ou antes do prazo',
+        paragraphs: [
+          'As verbas rescisórias dependem exclusivamente de como e quando o contrato foi encerrado: se no término natural dos 90 dias ou se de forma antecipada por iniciativa da empresa ou do próprio trabalhador.',
+          'Conhecer essas regras evita surpresas na hora de conferir o Termo de Rescisão do Contrato de Trabalho (TRCT).',
+        ],
+        bullets: [
+          'Término natural (no 90º dia): o colaborador recebe saldo de salário, 13º proporcional, férias proporcionais com 1/3 e pode sacar o FGTS depositado (sem multa de 40% e sem aviso prévio).',
+          'Demissão antecipada pela empresa sem justa causa: a empresa deve pagar metade dos dias que faltavam para o término (art. 479 da CLT) + 40% de multa do FGTS + liberação de saque + verbas proporcionais.',
+          'Pedido de demissão antecipado pelo colaborador: o funcionário pode ter que indenizar a empresa pelos prejuízos causados até o limite de 50% dos dias restantes (art. 480 da CLT).',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Quem é demitido no fim do contrato de experiência tem direito a seguro-desemprego?',
+        answer:
+          'Não. O término regular de contrato por prazo determinado não dá direito ao seguro-desemprego, pois o encerramento do vínculo já era previamente conhecido por ambas as partes.',
+      },
+      {
+        question: 'Mulher grávida tem estabilidade no contrato de experiência?',
+        answer:
+          'Sim. O Supremo Tribunal Federal (STF) e o TST pacificaram o entendimento de que a colaboradora gestante tem direito à estabilidade provisória desde a concepção até 5 meses após o parto, mesmo em contratos de experiência.',
+      },
+    ],
+  },
+  {
+    slug: 'atestado-medico-faltas-justificadas-licencas-clt',
+    title: 'Atestado médico, faltas justificadas e licenças pela CLT: regras, prazos de entrega e validade legal',
+    excerpt:
+      'Tudo o que você precisa saber sobre entrega de atestados, consultas médicas, declaração de horas, atestado de acompanhante de filhos e faltas legais previstas no artigo 473 da CLT.',
+    category: 'Direitos e Contratos',
+    publishedAt: '2026-07-14',
+    updatedAt: '2026-12-08',
+    readingTime: '9 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'atestado médico CLT',
+      'faltas justificadas trabalho',
+      'prazo entrega atestado',
+      'atestado de acompanhante filho',
+      'artigo 473 CLT faltas permitidas',
+      'licença médica abono de falta',
+    ],
+    sections: [
+      {
+        heading: '1. O que a lei exige para um atestado médico ser válido',
+        paragraphs: [
+          'O atestado médico emitido por médico ou cirurgião-dentista com registro ativo no CRM ou CRO é o documento legal que justifica a ausência ao trabalho por incapacidade laboral temporária, obrigando a empresa a abonar a falta e a pagar o dia normalmente.',
+          'Pela resolução do Conselho Federal de Medicina (CFM), o atestado deve conter a identificação do paciente, tempo de afastamento necessário por extenso ou algarismo, data, assinatura e carimbo do profissional. A inclusão do código da doença (CID) é opcional e só pode ser feita com consentimento expresso do paciente.',
+        ],
+        bullets: [
+          'A empresa não pode recusar atestado emitido por médico particular, do SUS ou de plano de saúde que cumpra os requisitos do CFM.',
+          'A inclusão do CID não é obrigatória para abono; o trabalhador tem direito ao sigilo do seu diagnóstico.',
+          'Atestados falsificados configuram falta gravíssima punível com demissão por justa causa e processo criminal.',
+        ],
+      },
+      {
+        heading: '2. Prazos de entrega e diferença entre atestado de dias e declaração de horas',
+        paragraphs: [
+          'Embora a CLT não fixe um prazo único para entrega do atestado, a maioria das convenções coletivas e regimentos internos das empresas estabelece prazo de até 48 horas úteis após o retorno ou envio imediato de foto por WhatsApp.',
+          'É fundamental distinguir o atestado médico que determina afastamento por dias da declaração de comparecimento emitida para consultas de rotina. A declaração apenas abona o período exato em que você esteve no consultório e o tempo razoável de deslocamento.',
+        ],
+        bullets: [
+          'Atestado com dias de repouso: abona integralmente os dias indicados no documento com reflexo em descanso semanal remunerado.',
+          'Declaração de horas: abona apenas o intervalo do atendimento; o colaborador deve retornar ao trabalho para cumprir o restante da jornada.',
+          'Envie sempre uma foto nítida do atestado para o RH ou supervisor no mesmo dia da consulta e guarde a via original física.',
+        ],
+      },
+      {
+        heading: '3. Faltas legais previstas no artigo 473 da CLT que não podem ser descontadas',
+        paragraphs: [
+          'Além de doença pessoal, o artigo 473 da CLT prevê situações especiais em que o trabalhador pode faltar ao serviço sem qualquer desconto salarial ou perda do descanso semanal.',
+          'Conhecer esses direitos evita desentendimentos com o departamento de pessoal na ocorrência de imprevistos familiares.',
+        ],
+        bullets: [
+          'Falecimento de cônjuge, pais, filhos, irmãos ou dependente: até 2 dias consecutivos.',
+          'Casamento civil (licença-gala): até 3 dias consecutivos.',
+          'Nascimento de filho (licença-paternidade): 5 dias consecutivos (ou 20 dias em empresas cidadãs).',
+          'Doação voluntária de sangue comprovada: 1 dia a cada 12 meses de trabalho.',
+          'Acompanhar esposa grávida em consultas médicas: até 6 consultas durante o período de gestação.',
+          'Acompanhar filho de até 6 anos em consulta médica: 1 dia por ano comprovado por atestado.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'A empresa pode descontar meu DSR se eu tiver atestado médico válido?',
+        answer:
+          'Não. O atestado médico válido abona tanto o dia da falta quanto o descanso semanal remunerado (DSR). O desconto do DSR só é legal quando a falta não tem justificativa amparada por lei.',
+      },
+      {
+        question: 'O que acontece após 15 dias consecutivos de afastamento médico?',
+        answer:
+          'A empresa paga a remuneração dos primeiros 15 dias de afastamento. A partir do 16º dia consecutivo, o contrato fica suspenso e o trabalhador deve passar por perícia do INSS para recebimento do auxílio por incapacidade temporária.',
+      },
+    ],
+  },
+  {
+    slug: 'vale-transporte-alimentacao-beneficios-clt-direitos',
+    title: 'Vale-transporte, vale-alimentação e plano de saúde: quais benefícios são obrigatórios por lei e quais dependem da convenção',
+    excerpt:
+      'Saiba o que a CLT determina sobre o desconto de até 6% do VT, como funcionam o vale-alimentação/refeição pelo PAT e os acordos das convenções coletivas de Olímpia.',
+    category: 'Direitos e Contratos',
+    publishedAt: '2026-07-21',
+    updatedAt: '2026-12-08',
+    readingTime: '8 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'vale transporte desconto 6%',
+      'vale alimentação obrigatório CLT',
+      'benefícios trabalhistas convenção',
+      'direitos trabalhador benefícios',
+      'alimentação trabalhador PAT',
+      'benefícios comércio hotelaria Olímpia',
+    ],
+    sections: [
+      {
+        heading: '1. O vale-transporte: o único benefício com obrigatoriedade legal universal',
+        paragraphs: [
+          'Muitos profissionais acreditam que a empresa é obrigada a fornecer vale-refeição, cesta básica e plano de saúde pela CLT comum. Na verdade, pela lei federal pura, o único benefício universalmente obrigatório para todos os empregados urbanos que utilizam transporte público é o Vale-Transporte (Lei 7.418/1985).',
+          'O empregador deve adiantar o valor necessário para o deslocamento casa-trabalho-casa e pode descontar no máximo até 6% do salário básico do colaborador. Se o gasto real de transporte for menor que 6%, desconta-se apenas o valor real gasto.',
+        ],
+        bullets: [
+          'O desconto é de 6% sobre o salário-base, nunca sobre comissões, horas extras ou gratificações.',
+          'Se o trabalhador utiliza condução própria ou vai a pé e abre mão formalmente do VT, o desconto de 6% não pode ser efetuado.',
+          'Vender ou comercializar o saldo do cartão de vale-transporte é considerado falta grave por quebra de confiança.',
+        ],
+      },
+      {
+        heading: '2. Vale-alimentação, vale-refeição e cesta básica: como funcionam',
+        paragraphs: [
+          'A CLT não obriga o fornecimento de vale-refeição ou cesta básica por padrão. No entanto, na região de Olímpia e no estado de São Paulo, a esmagadora maioria dos trabalhadores recebe esses benefícios porque eles constam como obrigatórios nas Convenções Coletivas de Trabalho (CCT) do Comércio Varejista e da Hotelaria/Gastronomia.',
+          'Quando concedido pelo Programa de Alimentação do Trabalhador (PAT) ou em cartão-benefício específico, o valor não tem natureza salarial, ou seja, não incide encargos de INSS e FGTS sobre essa quantia.',
+        ],
+        bullets: [
+          'Verifique a convenção coletiva do seu sindicato de classe para conhecer o valor mínimo do vale-alimentação.',
+          'Empresas de hotelaria e restaurantes podem substituir o tíquete pela oferta gratuita de refeição completa e balanceada no refeitório interno.',
+          'O vale-alimentação não pode ser pago em dinheiro vivo na folha para não ser tributado como salário.',
+        ],
+      },
+      {
+        heading: '3. Plano de saúde e convênios médicos/odontológicos',
+        paragraphs: [
+          'O plano de saúde é um benefício opcional concedido pelas empresas como diferencial de atração e retenção de talentos. A empresa pode custear 100% da mensalidade ou adotar o modelo de coparticipação, onde o funcionário arca com uma pequena porcentagem quando utiliza consultas e exames.',
+          'Ao ser admitido, leia com atenção o termo de adesão ao plano de saúde para verificar se a cobertura se estende aos seus dependentes legais (cônjuge e filhos) e quais são as carências aplicadas.',
+        ],
+        bullets: [
+          'A inclusão no plano de saúde empresarial geralmente não exige cumprimento de carências quando feita nos primeiros 30 dias de admissão.',
+          'Em casos de demissão sem justa causa, o trabalhador que contribuía com parte da mensalidade tem direito de manter o plano por período determinado (Lei 9.656/98).',
+          'Convênios com farmácias locais com desconto direto em folha são muito populares em Olímpia.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'A empresa pode cortar o vale-alimentação durante as férias?',
+        answer:
+          'Isso depende do que está previsto na Convenção Coletiva do seu sindicato. Em muitas categorias do comércio paulista, o benefício é mantido integralmente mesmo durante os 30 dias de férias regulamentares.',
+      },
+      {
+        question: 'Quem mora perto do trabalho pode exigir o pagamento do vale-transporte?',
+        answer:
+          'Não. O benefício do VT é destinado exclusivamente para custear o deslocamento efetivo em transporte público coletivo entre a residência e o local de trabalho.',
+      },
+    ],
+  },
+  {
+    slug: 'onboarding-integracao-novos-colaboradores-empresas-olimpia',
+    title: 'Onboarding e integração de novos colaboradores: como acolher nos primeiros 15 dias e acelerar resultados',
+    excerpt:
+      'Roteiro prático para pequenas e médias empresas integrarem funcionários recém-contratados com clareza de funções, apresentação da cultura e redução de ansiedade no início do trabalho.',
+    category: 'Para Empresas',
+    publishedAt: '2026-07-28',
+    updatedAt: '2026-12-08',
+    readingTime: '9 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'onboarding novos colaboradores',
+      'integração de funcionários',
+      'treinamento inicial equipe',
+      'acolhimento colaborador empresa',
+      'gestão de pessoas interior',
+      'retenção de talentos PME',
+    ],
+    sections: [
+      {
+        heading: '1. O primeiro dia de trabalho define o tempo de permanência na empresa',
+        paragraphs: [
+          'Mais de 30% das saídas de colaboradores em empresas do comércio, hotelaria e serviços acontecem nos primeiros 90 dias de contratação. Em quase metade desses casos, o motivo não é incapacidade técnica, mas a sensação de abandono no início: o colaborador chega e ninguém sabe onde ele vai sentar, qual uniforme deve vestir ou quem vai treiná-lo.',
+          'Um processo de onboarding (integração) bem planejado transforma a insegurança do novato em entusiasmo, acelerando em até duas vezes a curva de produtividade da contratação.',
+        ],
+        bullets: [
+          'Tenha mesa, uniforme, crachá, acessos a sistemas e materiais prontos antes de o funcionário chegar no primeiro dia.',
+          'Apresente o novo colaborador a toda a equipe e designe um colega mais antigo como padrinho/mentor na primeira semana.',
+          'Reserve a primeira manhã para apresentar a história da empresa, os valores de atendimento e as regras de convivência.',
+        ],
+      },
+      {
+        heading: '2. Cronograma estruturado para as duas primeiras semanas',
+        paragraphs: [
+          'Despejar todas as informações da empresa em um único dia causa sobrecarga mental e esquecimento. A integração eficaz é gradual e divide teoria, observação prática e execução guiada ao longo dos primeiros 15 dias.',
+          'Defina metas simples e claras para cada etapa para que o novo profissional saiba exatamente o que é esperado do seu desempenho inicial.',
+        ],
+        bullets: [
+          'Dia 1: Acolhimento institucional, entrega de documentos, tour pelas dependências e almoço com a equipe.',
+          'Dias 2 a 5: Acompanhamento lado a lado com o padrinho do setor, aprendendo rotinas operacionais e manuseio de sistemas.',
+          'Semana 2: Execução das primeiras tarefas com autonomia supervisionada e esclarecimento de dúvidas frequentes.',
+          'Dia 15: Primeira conversa formal de alinhamento com o gestor para ouvir impressões mútuas e ajustar pontos de melhoria.',
+        ],
+      },
+      {
+        heading: '3. A clareza das expectativas evita frustrações mútuas',
+        paragraphs: [
+          'Muitos desentendimentos entre líderes e novos funcionários decorrem de expectativas implícitas que nunca foram combinadas abertamente. Deixe por escrito quais são as regras sobre pontualidade, intervalos, uso de celular, padrões de atendimento e canais para tirar dúvidas.',
+          'Quando as regras são transparentes desde o início, o colaborador se sente seguro e protegido, sabendo como ter sucesso na organização.',
+        ],
+        bullets: [
+          'Disponibilize um manual do colaborador simples (pode ser um folheto impresso de 2 páginas ou PDF no WhatsApp).',
+          'Estimule o novo contratado a fazer perguntas sem medo de parecer despreparado.',
+          'Comemore o término do período de experiência com um feedback positivo formal.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Pequenas empresas com 5 a 10 funcionários precisam fazer onboarding?',
+        answer:
+          'Com certeza. Em empresas menores o impacto de cada funcionário é ainda maior. Um acolhimento caloroso de 2 horas feito pelo próprio dono da empresa fideliza o colaborador desde o início.',
+      },
+      {
+        question: 'O treinamento inicial deve ser remunerado normalmente?',
+        answer:
+          'Sim. O período de integração e treinamento já faz parte do contrato de trabalho e da jornada regular de trabalho remunerada.',
+      },
+    ],
+  },
+  {
+    slug: 'feedback-construtivo-avaliacao-desempenho-equipes',
+    title: 'Feedback construtivo e avaliação de desempenho contínua: como alinhar expectativas e motivar equipes',
+    excerpt:
+      'Metodologias simples para gerentes, supervisores e líderes de equipes no comércio e serviços realizarem conversas de alinhamento com empatia e foco em evolução.',
+    category: 'Para Empresas',
+    publishedAt: '2026-08-04',
+    updatedAt: '2026-12-08',
+    readingTime: '8 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'feedback construtivo equipe',
+      'avaliação de desempenho simples',
+      'como dar feedback colaborador',
+      'liderança no comércio',
+      'gestão de equipes Olímpia',
+      'produtividade e motivação',
+    ],
+    sections: [
+      {
+        heading: '1. O erro de guardar avaliações apenas para o momento da demissão',
+        paragraphs: [
+          'Um dos erros mais comuns de liderança em empresas regionais é a falta de comunicação contínua: o gestor nota que o colaborador está cometendo falhas de atendimento ou atrasos, não diz nada por semanas e, repentinamente, demite o funcionário no fim do mês.',
+          'O feedback não é bronca ou punição; é uma ferramenta de desenvolvimento mútuo. Quem não sabe onde está errando não tem como corrigir a rota. O colaborador que recebe orientações frequentes sente que a empresa se importa com seu crescimento.',
+        ],
+        bullets: [
+          'Feedback corretivo deve ser dado individualmente em local reservado, nunca na frente de colegas ou clientes.',
+          'Elogios e reconhecimentos por bom desempenho devem ser feitos publicamente para inspirar a equipe.',
+          'Dê o feedback o mais próximo possível do fato ocorrido, em vez de esperar meses para lembrar de um episódio antigo.',
+        ],
+      },
+      {
+        heading: '2. A técnica do Feedback SCI: Situação, Comportamento e Impacto',
+        paragraphs: [
+          'Para evitar que a conversa pareça um ataque pessoal, utilize a metodologia SCI (Situação, Comportamento e Impacto). Ela ajuda a manter a conversa focada em fatos observáveis em vez de julgamentos abstratos de personalidade.',
+          'Em vez de dizer "Você é desatento", estruture a conversa apresentando quando aconteceu, o que foi observado e qual foi a consequência para a loja.',
+        ],
+        bullets: [
+          'Situação (onde e quando): "Ontem, durante o pico de movimento do almoço por volta das 12h30..."',
+          'Comportamento (fato observável): "...percebi que você estava mexendo no celular e a fila do balcão ficou com mais de 5 clientes esperando atendimento."',
+          'Impacto (consequência real): "...isso gerou reclamações de clientes na recepção e sobrecarregou seu colega de turno."',
+          'Plano conjunto de melhoria: "Como podemos nos organizar para que seu aparelho fique guardado nos horários de pico?"',
+        ],
+      },
+      {
+        heading: '3. Como transformar conversas periódicas em rotina de alto desempenho',
+        paragraphs: [
+          'Agende conversas rápidas de 15 minutos com cada colaborador a cada 30 ou 60 dias (reuniões de 1 a 1). Esse momento serve tanto para o líder dar direcionamentos quanto para ouvir sugestões do colaborador sobre processos internos da loja.',
+          'Colaboradores ouvidos e respeitados vestem a camisa da empresa, tratam melhor os clientes e reduzem o absenteísmo voluntário.',
+        ],
+        bullets: [
+          'Inicie a conversa perguntando como o colaborador está se sentindo na rotina de trabalho.',
+          'Reconheça dois pontos fortes que ele demonstrou no último mês antes de apontar pontos de melhoria.',
+          'Defina uma meta simples para ser acompanhada na conversa seguinte.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'E se o colaborador rejeitar o feedback e ficar com raiva?',
+        answer:
+          'Mantenha a calma e o tom profissional. Diga que compreende o incômodo inicial, mas reforce os fatos concretos e encerre a conversa convidando-o a refletir até o dia seguinte para retomarem o plano de ação.',
+      },
+      {
+        question: 'Quantas vezes devo orientar antes de aplicar uma advertência formal?',
+        answer:
+          'Em faltas leves, é recomendável dar pelo menos duas conversas de alinhamento orientativas. Se o comportamento inadequado persistir sem justificativa, aplique a advertência por escrito conforme a CLT.',
+      },
+    ],
+  },
+  {
+    slug: 'employer-branding-marca-empregadora-empresas-interior',
+    title: 'Marca empregadora (Employer Branding) no interior: como atrair os melhores talentos de Olímpia para sua empresa',
+    excerpt:
+      'Estratégias para pequenas e médias empresas construírem uma boa reputação local, divulgarem seu ambiente de trabalho e competirem com grandes redes na atração de profissionais.',
+    category: 'Para Empresas',
+    publishedAt: '2026-08-11',
+    updatedAt: '2026-12-08',
+    readingTime: '9 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'marca empregadora interior',
+      'employer branding pequenas empresas',
+      'atrair talentos Olímpia',
+      'reputação como empresa contratante',
+      'recrutamento e seleção eficiente',
+      'vagas atrativas interior',
+    ],
+    sections: [
+      {
+        heading: '1. O que é Employer Branding e por que ele importa em cidades do interior',
+        paragraphs: [
+          'Marca empregadora (Employer Branding) é a percepção que os profissionais e a comunidade têm sobre como é trabalhar na sua empresa. Em cidades como Olímpia, Barretos, Bebedouro e Severínia, as notícias correm rápido: quando uma empresa atrasa salários, trata funcionários com rispidez ou não cumpre o que promete, a cidade inteira fica sabendo.',
+          'Da mesma forma, empresas que pagam pontualmente em dia, oferecem ambiente limpo e agradável e respeitam horários de folga tornam-se o sonho de consumo dos melhores talentos da região, recebendo currículos qualificados mesmo sem anunciar vagas.',
+        ],
+        bullets: [
+          'Sua reputação como contratante determina se os melhores talentos escolherão sua empresa ou o concorrente da rua de cima.',
+          'Salário em dia é a obrigação básica número um para construir respeito no mercado local.',
+          'O boca a boca dos próprios colaboradores (atuais e antigos) é o canal de recrutamento mais poderoso.',
+        ],
+      },
+      {
+        heading: '2. Como pequenas e médias empresas podem se destacar na atração de talentos',
+        paragraphs: [
+          'Pequenas empresas muitas vezes acham que não podem competir com grandes redes de resorts ou hipermercados. Isso é um engano: muitos profissionais preferem empresas familiares e de médio porte pela proximidade com a liderança, menor burocracia e flexibilidade no tratamento diário.',
+          'Destaque no anúncio de emprego e nas redes sociais o que torna sua empresa um local humano e acolhedor para trabalhar.',
+        ],
+        bullets: [
+          'Mostre fotos reais da equipe comemorando aniversários, metas batidas ou momentos de confraternização.',
+          'Crie descrições de vagas transparentes no portal RH Olímpia, informando faixa salarial, escala de folgas e benefícios.',
+          'Responda com educação a todos os candidatos que enviam currículo, mesmo aos que não foram selecionados.',
+        ],
+      },
+      {
+        heading: '3. Ações de baixo custo e alto impacto para valorizar quem já está na equipe',
+        paragraphs: [
+          'A melhor estratégia de marca empregadora começa de dentro para fora. Cuidar de quem já veste a camisa da sua empresa custa muito menos do que repor funcionários perdidos a cada três meses.',
+          'Pequenas ações de reconhecimento e conforto transformam colaboradores em verdadeiros embaixadores da sua marca na cidade.',
+        ],
+        bullets: [
+          'Mantenha a copa e os banheiros da equipe sempre limpos, arejados e com café fresco disponível.',
+          'Celebre os aniversariantes do mês com um bolo simples ou um cartão de parabéns assinado pela gerência.',
+          'Institua um dia de folga no aniversário do colaborador (day off de aniversário), uma prática muito apreciada.',
+          'Ofereça descontos ou condições especiais em produtos e serviços da própria loja para funcionários e familiares diretos.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Responder aos candidatos reprovados melhora a imagem da empresa?',
+        answer:
+          'Muito. Candidatos que recebem retorno educado continuam falando bem da empresa e viram clientes fiéis. O silêncio do RH é a maior fonte de frustração nos processos seletivos.',
+      },
+      {
+        question: 'Vale a pena criar um perfil institucional no Instagram para mostrar os bastidores?',
+        answer:
+          'Sim. Compartilhar histórias de colaboradores, bastidores do atendimento e conquistas da equipe gera identificação com a comunidade e atrai novos talentos espontaneamente.',
+      },
+    ],
+  },
+
+
 ];
 
 export function slugifyBlogTitle(input: string): string {
