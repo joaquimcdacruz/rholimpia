@@ -27,6 +27,7 @@ export interface BlogArticle {
   updatedAt: string;
   readingTime: string;
   author: string;
+  coverImage?: string;
   keywords: string[];
   sections: BlogSection[];
   faq?: BlogFaqItem[];
@@ -45,6 +46,68 @@ export const BLOG_CATEGORIES: BlogCategory[] = [
   'Leis Trabalhistas',
   'Para Empresas',
 ];
+
+export const BLOG_COVER_BY_CATEGORY: Record<BlogCategory, string> = {
+  'Currículo': '/src/assets/images/blog_curriculo_preparo_1796925032414.jpg',
+  'Mercado Regional': '/src/assets/images/blog_mercado_olimpia_1796925032452.jpg',
+  'Entrevistas': '/src/assets/images/blog_entrevista_emprego_1796925033385.jpg',
+  'Primeiro Emprego': '/src/assets/images/blog_qualificacao_digital_1796925034285.jpg',
+  'Direitos e Contratos': '/src/assets/images/blog_leis_trabalhistas_1796925033470.jpg',
+  'Leis Trabalhistas': '/src/assets/images/blog_leis_trabalhistas_1796925033470.jpg',
+  'Para Empresas': '/src/assets/images/blog_gestao_rh_1796925033285.jpg',
+};
+
+const BLOG_CATEGORY_COVER_POOL: Record<BlogCategory, string[]> = {
+  'Currículo': [
+    '/src/assets/images/blog_curriculo_preparo_1796925032414.jpg',
+    '/src/assets/images/blog_qualificacao_digital_1796925034285.jpg',
+  ],
+  'Mercado Regional': [
+    '/src/assets/images/blog_mercado_olimpia_1796925032452.jpg',
+    '/src/assets/images/sector_hospitality_resort_1796153001984.jpg',
+    '/src/assets/images/sector_commerce_retail_1796153001936.jpg',
+  ],
+  'Entrevistas': [
+    '/src/assets/images/blog_entrevista_emprego_1796925033385.jpg',
+    '/src/assets/images/blog_curriculo_preparo_1796925032414.jpg',
+  ],
+  'Primeiro Emprego': [
+    '/src/assets/images/blog_qualificacao_digital_1796925034285.jpg',
+    '/src/assets/images/blog_entrevista_emprego_1796925033385.jpg',
+  ],
+  'Direitos e Contratos': [
+    '/src/assets/images/blog_leis_trabalhistas_1796925033470.jpg',
+    '/src/assets/images/blog_gestao_rh_1796925033285.jpg',
+  ],
+  'Leis Trabalhistas': [
+    '/src/assets/images/blog_leis_trabalhistas_1796925033470.jpg',
+    '/src/assets/images/blog_mercado_olimpia_1796925032452.jpg',
+  ],
+  'Para Empresas': [
+    '/src/assets/images/blog_gestao_rh_1796925033285.jpg',
+    '/src/assets/images/sector_agro_industry_1796153002602.jpg',
+  ],
+};
+
+export function resolveBlogCoverImage(
+  category: BlogCategory,
+  slug?: string,
+  explicitCover?: string
+): string {
+  const trimmed = String(explicitCover || '').trim();
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('/')) {
+    return trimmed;
+  }
+  const pool = BLOG_CATEGORY_COVER_POOL[category];
+  if (pool && pool.length > 0 && slug) {
+    let hash = 0;
+    for (let i = 0; i < slug.length; i++) {
+      hash = (hash * 31 + slug.charCodeAt(i)) >>> 0;
+    }
+    return pool[hash % pool.length];
+  }
+  return BLOG_COVER_BY_CATEGORY[category] || '/src/assets/images/blog_mercado_olimpia_1796925032452.jpg';
+}
 
 export const BLOG_ARTICLES: BlogArticle[] = [
   {

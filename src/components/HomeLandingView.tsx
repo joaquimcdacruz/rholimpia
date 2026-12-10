@@ -15,7 +15,7 @@ import {
   Star,
   Users,
 } from 'lucide-react';
-import { BLOG_ARTICLES, type BlogArticle } from '../data/blogArticles';
+import { BLOG_ARTICLES, resolveBlogCoverImage, type BlogArticle } from '../data/blogArticles';
 import { PORTAL_BRAND, getCompanyLogo } from '../data/iquegamiStores';
 import { formatRelativeDate, getJobStatusMeta } from '../utils/formatters';
 import { buildJobPath } from '../utils/urlSlug';
@@ -224,11 +224,13 @@ export function HomeLandingView({
               Vagas recentes em Olímpia e região
             </h2>
             <p className="text-sm text-slate-600 tabular-nums">
-              {totalActiveJobsCount > 0
-                ? `${totalActiveJobsCount} ${
-                    totalActiveJobsCount === 1 ? 'vaga ativa' : 'vagas ativas'
-                  } para candidatura direta no portal.`
-                : 'Acompanhe as oportunidades atualizadas em tempo real pelas empresas locais.'}
+              {loadingJobs
+                ? 'Carregando oportunidades atualizadas em tempo real...'
+                : totalActiveJobsCount > 0
+                  ? `${totalActiveJobsCount} ${
+                      totalActiveJobsCount === 1 ? 'vaga ativa' : 'vagas ativas'
+                    } para candidatura direta no portal.`
+                  : 'Novas oportunidades em fase de publicação pelas empresas locais.'}
             </p>
           </div>
 
@@ -521,16 +523,17 @@ export function HomeLandingView({
           {[...blogArticles]
             .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
             .slice(0, 3)
-            .map((article) => (
-            <article
-              key={article.slug}
-              className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between gap-4 hover:border-teal-600 transition-colors"
-            >
-              <div className="space-y-2.5">
-                <p className="text-xs font-semibold text-teal-800">
-                  {article.category} · {article.readingTime}
-                </p>
-                <h3 className="font-display text-lg font-bold text-slate-900 leading-snug">
+            .map((article) => {
+              const coverSrc = resolveBlogCoverImage(
+                article.category,
+                article.slug,
+                article.coverImage
+              );
+              return (
+                <article
+                  key={article.slug}
+                  className="bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col justify-between hover:border-teal-600 transition-colors group"
+                >
                   <a
                     href={`/blog/${article.slug}`}
                     onClick={(e) => {
@@ -541,32 +544,60 @@ export function HomeLandingView({
                         onNavigate('blog');
                       }
                     }}
-                    className="hover:text-teal-800 transition-colors"
+                    className="block aspect-[16/9] w-full overflow-hidden bg-slate-100"
                   >
-                    {article.title}
+                    <img
+                      src={coverSrc}
+                      alt={article.title}
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                    />
                   </a>
-                </h3>
-                <p className="text-sm text-slate-600 leading-relaxed line-clamp-3">
-                  {article.excerpt}
-                </p>
-              </div>
-              <a
-                href={`/blog/${article.slug}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  if (onOpenBlogArticle) {
-                    onOpenBlogArticle(article.slug);
-                  } else {
-                    onNavigate('blog');
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-800 hover:text-teal-950"
-              >
-                <span>Ler guia completo</span>
-                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </a>
-            </article>
-          ))}
+                  <div className="p-6 flex-1 flex flex-col justify-between gap-4">
+                    <div className="space-y-2.5">
+                      <p className="text-xs font-semibold text-teal-800">
+                        {article.category} · {article.readingTime}
+                      </p>
+                      <h3 className="font-display text-lg font-bold text-slate-900 leading-snug">
+                        <a
+                          href={`/blog/${article.slug}`}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            if (onOpenBlogArticle) {
+                              onOpenBlogArticle(article.slug);
+                            } else {
+                              onNavigate('blog');
+                            }
+                          }}
+                          className="hover:text-teal-800 transition-colors"
+                        >
+                          {article.title}
+                        </a>
+                      </h3>
+                      <p className="text-sm text-slate-600 leading-relaxed line-clamp-3">
+                        {article.excerpt}
+                      </p>
+                    </div>
+                    <a
+                      href={`/blog/${article.slug}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        if (onOpenBlogArticle) {
+                          onOpenBlogArticle(article.slug);
+                        } else {
+                          onNavigate('blog');
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-800 hover:text-teal-950"
+                    >
+                      <span>Ler guia completo</span>
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </a>
+                  </div>
+                </article>
+              );
+            })}
         </div>
       </section>
 

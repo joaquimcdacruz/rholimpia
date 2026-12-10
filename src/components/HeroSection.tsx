@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Building2, MapPin, Search } from 'lucide-react';
-import { IQUEGAMI_BRAND, PORTAL_BRAND } from '../data/iquegamiStores';
+import { IQUEGAMI_BRAND, PORTAL_BRAND, PORTAL_REGIONAL_CITIES_COUNT } from '../data/iquegamiStores';
 import { CITY_OPTIONS } from '../utils/formatters';
 
 interface HeroSectionProps {
@@ -9,23 +9,22 @@ interface HeroSectionProps {
   onSearchSubmit: (query: string, city: string) => void;
   openJobsCount: number;
   companiesCount?: number;
+  loading?: boolean;
+  availableCities?: string[];
+  quickSearchTerms?: string[];
 }
 
-const QUICK_SEARCH_TERMS = [
-  'Operador de Caixa',
-  'Repositor',
-  'Atendente',
-  'Administrativo',
-  'Logística',
-  'Jovem Aprendiz',
-];
+const DEFAULT_QUICK_SEARCH_TERMS = ['Operador de Caixa', 'Padeiro', 'Jovem Aprendiz'];
 
 export function HeroSection({
   searchQuery,
   selectedCity,
   onSearchSubmit,
   openJobsCount,
-  companiesCount = 1,
+  companiesCount = 0,
+  loading = false,
+  availableCities,
+  quickSearchTerms,
 }: HeroSectionProps) {
   const [localQuery, setLocalQuery] = useState(searchQuery);
   const [localCity, setLocalCity] = useState(selectedCity);
@@ -38,6 +37,11 @@ export function HeroSection({
   useEffect(() => {
     setLocalCity(selectedCity);
   }, [selectedCity]);
+
+  const citySelectOptions =
+    availableCities && availableCities.length > 0 ? availableCities : [...CITY_OPTIONS];
+  const shortcuts =
+    quickSearchTerms && quickSearchTerms.length > 0 ? quickSearchTerms : DEFAULT_QUICK_SEARCH_TERMS;
 
   const scrollToBoard = () => {
     const board = document.getElementById('mural-vagas');
@@ -87,12 +91,12 @@ export function HeroSection({
                   type="text"
                   value={localQuery}
                   onChange={(e) => setLocalQuery(e.target.value)}
-                  placeholder="Cargo, empresa ou setor (ex: caixa, vendas, logística)"
+                  placeholder="Cargo, empresa ou setor (ex: caixa, padeiro, aprendiz)"
                   className="w-full text-sm text-slate-900 placeholder:text-slate-400 bg-transparent focus:outline-none"
                 />
               </label>
 
-              <label className="sm:w-52 flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-3.5 py-2.5 focus-within:border-teal-700 focus-within:ring-2 focus-within:ring-teal-700/15">
+              <label className="sm:w-56 flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-3.5 py-2.5 focus-within:border-teal-700 focus-within:ring-2 focus-within:ring-teal-700/15">
                 <MapPin className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
                 <span className="sr-only">Selecionar cidade</span>
                 <select
@@ -100,7 +104,7 @@ export function HeroSection({
                   onChange={(e) => setLocalCity(e.target.value)}
                   className="w-full text-sm text-slate-900 bg-transparent focus:outline-none cursor-pointer"
                 >
-                  {CITY_OPTIONS.map((city) => (
+                  {citySelectOptions.map((city) => (
                     <option key={city} value={city}>
                       {city === 'Todas' ? 'Todas as cidades' : city}
                     </option>
@@ -117,19 +121,23 @@ export function HeroSection({
             </form>
 
             {/* Quick Search Shortcuts */}
-            <div className="mt-3.5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
-              <span className="text-xs font-medium text-slate-500 whitespace-nowrap shrink-0">Buscas rápidas:</span>
-              {QUICK_SEARCH_TERMS.map((term) => (
-                <button
-                  key={term}
-                  type="button"
-                  onClick={() => handleQuickTerm(term)}
-                  className="px-3 py-1.5 min-h-[36px] text-xs font-medium text-slate-700 bg-slate-100 hover:bg-teal-50 hover:text-teal-800 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  {term}
-                </button>
-              ))}
-            </div>
+            {shortcuts.length > 0 && (
+              <div className="mt-3.5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+                <span className="text-xs font-medium text-slate-500 whitespace-nowrap shrink-0">
+                  Buscas rápidas:
+                </span>
+                {shortcuts.map((term) => (
+                  <button
+                    key={term}
+                    type="button"
+                    onClick={() => handleQuickTerm(term)}
+                    className="px-3 py-1.5 min-h-[36px] text-xs font-medium text-slate-700 bg-slate-100 hover:bg-teal-50 hover:text-teal-800 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    {term}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Portal Brand & Partner Companies Container */}
@@ -162,7 +170,8 @@ export function HeroSection({
                   <img
                     src={IQUEGAMI_BRAND.logoPath}
                     alt={IQUEGAMI_BRAND.name}
-                    className="h-8 w-auto object-contain"
+                    referrerPolicy="no-referrer"
+                    className="h-8 w-auto object-contain shrink-0"
                   />
                   <span className="text-[11px] font-semibold text-slate-600 text-right">
                     {IQUEGAMI_BRAND.storesCount} unidades da rede
@@ -179,22 +188,46 @@ export function HeroSection({
         {/* Full-Width 4-Column Network Snapshot Strip */}
         <div className="mt-10 pt-8 border-t border-slate-200 grid grid-cols-2 lg:grid-cols-4 gap-6">
           <div>
-            <p className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">
-              {openJobsCount}
-            </p>
-            <p className="text-sm text-slate-600 mt-0.5">Vagas abertas agora</p>
-          </div>
-          <div>
-            <p className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">
-              {Math.max(companiesCount, 1)}
-            </p>
+            {loading ? (
+              <div
+                className="h-8 w-16 bg-slate-200 rounded-md animate-pulse"
+                aria-label="Carregando vagas"
+              />
+            ) : (
+              <p className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">
+                {openJobsCount}
+              </p>
+            )}
             <p className="text-sm text-slate-600 mt-0.5">
-              {Math.max(companiesCount, 1) === 1 ? 'Empresa recrutando' : 'Empresas recrutando'}
+              {loading
+                ? 'Carregando vagas abertas'
+                : openJobsCount === 1
+                  ? 'Vaga aberta agora'
+                  : 'Vagas abertas agora'}
+            </p>
+          </div>
+          <div>
+            {loading ? (
+              <div
+                className="h-8 w-16 bg-slate-200 rounded-md animate-pulse"
+                aria-label="Carregando empresas"
+              />
+            ) : (
+              <p className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">
+                {Math.max(companiesCount, 1)}
+              </p>
+            )}
+            <p className="text-sm text-slate-600 mt-0.5">
+              {loading
+                ? 'Carregando empresas'
+                : Math.max(companiesCount, 1) === 1
+                  ? 'Empresa recrutando'
+                  : 'Empresas recrutando'}
             </p>
           </div>
           <div>
             <p className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">
-              8 cidades
+              {PORTAL_REGIONAL_CITIES_COUNT} cidades
             </p>
             <p className="text-sm text-slate-600 mt-0.5">Olímpia e região atendidas</p>
           </div>

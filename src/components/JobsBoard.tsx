@@ -13,9 +13,6 @@ import { PORTAL_BRAND, getCompanyLogo } from '../data/iquegamiStores';
 import type { Application, CandidateProfile, Job, PublicCompany } from '../types';
 import {
   CATEGORY_OPTIONS,
-  CITY_OPTIONS,
-  CONTRACT_OPTIONS,
-  MODALITY_OPTIONS,
   formatRelativeDate,
   formatShortDate,
   getJobStatusMeta,
@@ -135,6 +132,50 @@ export function JobsBoard({
   };
 
   const poolForSlug = allActiveJobs && allActiveJobs.length > 0 ? allActiveJobs : sortedJobs;
+
+  const { cityFilterOptions, contractFilterOptions, modalityFilterOptions } = useMemo(() => {
+    const cityCounts = new Map<string, number>();
+    const contractCounts = new Map<string, number>();
+    const modalityCounts = new Map<string, number>();
+
+    for (const job of poolForSlug) {
+      const city = String(job.city || '').trim();
+      if (city) cityCounts.set(city, (cityCounts.get(city) ?? 0) + 1);
+
+      const contract = String(job.contractType || '').trim();
+      if (contract) contractCounts.set(contract, (contractCounts.get(contract) ?? 0) + 1);
+
+      const modality = String(job.modality || '').trim();
+      if (modality) modalityCounts.set(modality, (modalityCounts.get(modality) ?? 0) + 1);
+    }
+
+    const cities = Array.from(cityCounts.entries())
+      .sort((a, b) => a[0].localeCompare(b[0], 'pt-BR'))
+      .map(([name, count]) => ({ value: name, label: `${name} (${count})` }));
+    if (selectedCity !== 'Todas' && !cityCounts.has(selectedCity)) {
+      cities.push({ value: selectedCity, label: `${selectedCity} (0)` });
+    }
+
+    const contracts = Array.from(contractCounts.entries())
+      .sort((a, b) => a[0].localeCompare(b[0], 'pt-BR'))
+      .map(([name, count]) => ({ value: name, label: `Contrato: ${name} (${count})` }));
+    if (selectedContract !== 'Todos' && !contractCounts.has(selectedContract)) {
+      contracts.push({ value: selectedContract, label: `Contrato: ${selectedContract} (0)` });
+    }
+
+    const modalities = Array.from(modalityCounts.entries())
+      .sort((a, b) => a[0].localeCompare(b[0], 'pt-BR'))
+      .map(([name, count]) => ({ value: name, label: `Modalidade: ${name} (${count})` }));
+    if (selectedModality !== 'Todas' && !modalityCounts.has(selectedModality)) {
+      modalities.push({ value: selectedModality, label: `Modalidade: ${selectedModality} (0)` });
+    }
+
+    return {
+      cityFilterOptions: [{ value: 'Todas', label: 'Cidade: Todas' }, ...cities],
+      contractFilterOptions: [{ value: 'Todos', label: 'Contrato: Todos' }, ...contracts],
+      modalityFilterOptions: [{ value: 'Todas', label: 'Modalidade: Todas' }, ...modalities],
+    };
+  }, [poolForSlug, selectedCity, selectedContract, selectedModality]);
 
   return (
     <section id="mural-vagas" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -287,9 +328,9 @@ export function JobsBoard({
               onChange={(e) => onCityChange(e.target.value)}
               className="w-full text-sm text-slate-800 bg-transparent focus:outline-none cursor-pointer"
             >
-              {CITY_OPTIONS.map((c) => (
-                <option key={c} value={c}>
-                  {c === 'Todas' ? 'Cidade: Todas' : c}
+              {cityFilterOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
                 </option>
               ))}
             </select>
@@ -301,9 +342,9 @@ export function JobsBoard({
             onChange={(e) => onContractChange(e.target.value)}
             className="border border-slate-200 rounded-xl sm:rounded-lg px-3 min-h-[44px] sm:min-h-0 sm:py-2 text-sm text-slate-800 bg-slate-50 focus:outline-none focus:border-red-600 cursor-pointer"
           >
-            {CONTRACT_OPTIONS.map((ct) => (
-              <option key={ct} value={ct}>
-                {ct === 'Todos' ? 'Contrato: Todos' : `Contrato: ${ct}`}
+            {contractFilterOptions.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
               </option>
             ))}
           </select>
@@ -314,9 +355,9 @@ export function JobsBoard({
             onChange={(e) => onModalityChange(e.target.value)}
             className="border border-slate-200 rounded-xl sm:rounded-lg px-3 min-h-[44px] sm:min-h-0 sm:py-2 text-sm text-slate-800 bg-slate-50 focus:outline-none focus:border-red-600 cursor-pointer"
           >
-            {MODALITY_OPTIONS.map((m) => (
-              <option key={m} value={m}>
-                {m === 'Todas' ? 'Modalidade: Todas' : `Modalidade: ${m}`}
+            {modalityFilterOptions.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
               </option>
             ))}
           </select>

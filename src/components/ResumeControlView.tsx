@@ -11,7 +11,6 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { IQUEGAMI_STORES } from '../data/iquegamiStores';
 import { compressImageFile } from '../utils/imageUpload';
 import { calibratePrintSinglePage, printSinglePageElement } from '../utils/printSinglePage';
 import type {
@@ -876,7 +875,7 @@ export function ResumeControlView({
                       Informações Adicionais
                     </h3>
                     {workedAtIquegamiBefore && (
-                      <p>• Já trabalhou anteriormente no Iquegami Supermercados.</p>
+                      <p>• Já trabalhou anteriormente em empresa parceira do portal.</p>
                     )}
                     {referralInfo && <p>• Como conheceu / Indicação: {referralInfo}</p>}
                     {additionalNotes && (
@@ -1023,7 +1022,7 @@ export function ResumeControlView({
               <div
                 role="tablist"
                 aria-label="Seções do currículo"
-                className="flex items-center gap-1.5 overflow-x-auto pb-1.5 snap-x no-scrollbar"
+                className="flex flex-wrap items-center gap-2 pb-1.5"
               >
                 {(
                   [
@@ -1380,7 +1379,7 @@ export function ResumeControlView({
                   </div>
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-medium text-slate-700 mb-1">
-                      Região ou unidade de preferência (opcional)
+                      Região ou área de atuação preferida (opcional)
                     </label>
                     <select
                       value={preferredStoreUnit}
@@ -1389,18 +1388,20 @@ export function ResumeControlView({
                     >
                       <option value="">Qualquer empresa ou unidade próxima à minha cidade</option>
                       <option value="Centro / Região Central">Centro / Região Central</option>
+                      <option value="Bairros e Comércio Local">Bairros e Comércio Local</option>
                       <option value="Parques, Hotéis e Resorts">Parques, Hotéis e Resorts</option>
                       <option value="Distrito Industrial / Rodovias">Distrito Industrial / Rodovias</option>
-                      <optgroup label="Unidades parceiras — Iquegami Supermercados">
-                        {IQUEGAMI_STORES.map((store) => (
-                          <option
-                            key={store.number}
-                            value={`${store.name} (${store.city} — ${store.neighborhood})`}
-                          >
-                            {store.name} · {store.city} ({store.neighborhood})
-                          </option>
-                        ))}
-                      </optgroup>
+                      <option value="Outras cidades da região">Outras cidades da região</option>
+                      {preferredStoreUnit &&
+                        ![
+                          'Centro / Região Central',
+                          'Bairros e Comércio Local',
+                          'Parques, Hotéis e Resorts',
+                          'Distrito Industrial / Rodovias',
+                          'Outras cidades da região',
+                        ].includes(preferredStoreUnit) && (
+                          <option value={preferredStoreUnit}>{preferredStoreUnit}</option>
+                        )}
                     </select>
                   </div>
                 </div>

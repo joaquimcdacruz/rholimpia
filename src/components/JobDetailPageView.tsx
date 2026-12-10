@@ -868,7 +868,9 @@ export function JobDetailPageView({
               >
                 <span>
                   Ver página da empresa
-                  {companyOpenJobsCount > 0 ? ` (${companyOpenJobsCount} vagas)` : ''}
+                  {companyOpenJobsCount > 0
+                    ? ` (${companyOpenJobsCount} ${companyOpenJobsCount === 1 ? 'vaga' : 'vagas'})`
+                    : ''}
                 </span>
                 <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
               </a>

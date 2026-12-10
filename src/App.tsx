@@ -933,6 +933,65 @@ export default function App() {
     return ['Todas', ...activeCats];
   }, [activePublicJobs]);
 
+  const availableHeroCities = useMemo(() => {
+    const seen = new Set<string>();
+    const activeCities: string[] = [];
+    for (const job of activePublicJobs) {
+      const city = String(job.city || '').trim();
+      if (city.length >= 2 && !seen.has(city.toLowerCase())) {
+        seen.add(city.toLowerCase());
+        activeCities.push(city);
+      }
+    }
+    activeCities.sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    return ['Todas', ...activeCities];
+  }, [activePublicJobs]);
+
+  const heroQuickSearchTerms = useMemo(() => {
+    if (activePublicJobs.length === 0) return [];
+    const terms: string[] = [];
+    const seen = new Set<string>();
+    const addIfMatches = (term: string) => {
+      const clean = term.trim();
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      if (seen.has(key)) return;
+      const hasMatch = activePublicJobs.some(
+        (j) =>
+          j.title.toLowerCase().includes(key) ||
+          j.category.toLowerCase().includes(key) ||
+          j.company.toLowerCase().includes(key)
+      );
+      if (hasMatch) {
+        seen.add(key);
+        terms.push(clean);
+      }
+    };
+
+    for (const candidateTerm of [
+      'Operador de Caixa',
+      'Padeiro',
+      'Jovem Aprendiz',
+      'Espetaria',
+      'Repositor',
+      'Atendente',
+      'Administrativo',
+      'Logística',
+    ]) {
+      addIfMatches(candidateTerm);
+      if (terms.length >= 4) break;
+    }
+
+    if (terms.length < 4) {
+      for (const job of activePublicJobs) {
+        addIfMatches(job.title);
+        if (terms.length >= 4) break;
+      }
+    }
+
+    return terms;
+  }, [activePublicJobs]);
+
   const filteredPublicJobs = useMemo(() => {
     return activePublicJobs.filter((job) => {
       if (selectedCompanyFilter && job.company !== selectedCompanyFilter) return false;
@@ -2145,6 +2204,9 @@ export default function App() {
                   onSearchSubmit={handleHeroSearch}
                   openJobsCount={activePublicJobs.length}
                   companiesCount={companies.length}
+                  loading={loadingJobs}
+                  availableCities={availableHeroCities}
+                  quickSearchTerms={heroQuickSearchTerms}
                 />
 
                 <JobsBoard

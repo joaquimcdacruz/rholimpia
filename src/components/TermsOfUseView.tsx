@@ -20,9 +20,9 @@ export function TermsOfUseView({ onBack, onOpenPrivacy }: TermsOfUseViewProps) {
             <ArrowLeft className="w-4 h-4" />
             <span>Voltar ao Portal</span>
           </button>
-          <div className="inline-flex items-center gap-2 text-xs font-medium text-slate-500 bg-white px-3 py-1.5 rounded-full border border-slate-200">
+          <div className="inline-flex items-center gap-2 text-xs font-medium text-slate-600 bg-white px-3.5 py-2 rounded-xl border border-slate-200">
             <FileCheck2 className="w-3.5 h-3.5 text-teal-600" />
-            <span>Última atualização: 07 de dezembro de 2026</span>
+            <span>Última atualização: 10 de dezembro de 2026</span>
           </div>
         </div>
 
@@ -48,7 +48,7 @@ export function TermsOfUseView({ onBack, onOpenPrivacy }: TermsOfUseViewProps) {
 
           {/* Content Body */}
           <div className="px-6 sm:px-10 py-8 sm:py-12 space-y-8 text-slate-700 text-sm sm:text-base leading-relaxed">
-            <div className="bg-teal-50 border-l-4 border-teal-600 p-4 rounded-r-xl text-teal-950 text-xs sm:text-sm">
+            <div className="bg-teal-50/90 border border-teal-200 p-4 rounded-xl text-teal-950 text-xs sm:text-sm">
               Ao acessar ou utilizar nossos serviços, o usuário declara que leu e compreendeu estes Termos de Uso e concorda com as condições aqui estabelecidas.
             </div>
 

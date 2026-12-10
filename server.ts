@@ -66,7 +66,7 @@ async function startServer() {
           .status(statusCode)
           .set({
             'Content-Type': 'text/html; charset=utf-8',
-            'Cache-Control': 'public, max-age=30, s-maxage=120, stale-while-revalidate=300',
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
           })
           .end(html);
       } catch {

@@ -19,9 +19,9 @@ export function PrivacyPolicyView({ onBack }: PrivacyPolicyViewProps) {
             <ArrowLeft className="w-4 h-4" />
             <span>Voltar ao Portal</span>
           </button>
-          <div className="inline-flex items-center gap-2 text-xs font-medium text-slate-500 bg-white px-3 py-1.5 rounded-full border border-slate-200">
+          <div className="inline-flex items-center gap-2 text-xs font-medium text-slate-600 bg-white px-3.5 py-2 rounded-xl border border-slate-200">
             <Shield className="w-3.5 h-3.5 text-teal-600" />
-            <span>Em conformidade com a LGPD (Lei nº 13.709/2018)</span>
+            <span>Atualizada em 10/12/2026 · Em conformidade com a LGPD (Lei nº 13.709/2018)</span>
           </div>
         </div>
 
@@ -45,9 +45,9 @@ export function PrivacyPolicyView({ onBack }: PrivacyPolicyViewProps) {
 
           {/* Content Body */}
           <div className="px-6 sm:px-10 py-8 sm:py-12 space-y-8 text-slate-700 text-sm sm:text-base leading-relaxed">
-            <div className="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-xl text-amber-900 text-xs sm:text-sm">
+            <div className="bg-amber-50/90 border border-amber-200 p-4 rounded-xl text-amber-950 text-xs sm:text-sm">
               <p className="font-semibold mb-1">Observação importante</p>
-              A visita e permanência no site implica automaticamente na concordância explícita na política abaixo em todos os seus termos.
+              O uso continuado do portal e o envio voluntário de cadastro ou currículo implicam ciência e concordância com os termos desta Política de Privacidade vigente a partir de 10 de dezembro de 2026.
             </div>
 
             <section className="space-y-4">
@@ -76,13 +76,13 @@ export function PrivacyPolicyView({ onBack }: PrivacyPolicyViewProps) {
 
             <section className="space-y-4">
               <h2 className="text-xl font-bold text-slate-900 font-display border-b border-slate-100 pb-2">
-                3. Sobre o Nosso Site e Público-Alvo
+                3. Sobre o Nosso Site e Faixa Etária do Público-Alvo
               </h2>
               <p>
-                Nosso site tem como principal objetivo informar e conectar candidatos a oportunidades de emprego e empresas na região de Olímpia e interior paulista, por meio da publicação de vagas, currículos digitais e conteúdos informativos. Assumimos compromisso total com a segurança e privacidade dos dados de nossos usuários durante todo o período de navegação.
+                Nosso site tem como principal objetivo informar e conectar candidatos a oportunidades de emprego, estágio, primeiro emprego e programas de aprendizagem em empresas na região de Olímpia e interior paulista, por meio da publicação de vagas, currículos digitais e conteúdos informativos. Assumimos compromisso total com a segurança e privacidade dos dados de nossos usuários durante todo o período de navegação.
               </p>
               <p>
-                O nosso site é indicado para pessoas a partir de 18 anos que possuam interesse nas oportunidades e conteúdos disponibilizados. Caso seja menor de 18 anos, é necessária a permissão do responsável.
+                O cadastro regular na plataforma é indicado para pessoas a partir de <strong>16 anos</strong> interessadas nas oportunidades e conteúdos disponibilizados. Jovens com <strong>14 ou 15 anos</strong> podem realizar cadastro e candidatura exclusivamente para vagas enquadradas como <strong>Jovem Aprendiz</strong> (Lei nº 10.097/2000), sempre com ciência e consentimento expresso de seus pais ou responsáveis legais, nos termos do art. 14 da LGPD.
               </p>
             </section>
 
@@ -91,12 +91,14 @@ export function PrivacyPolicyView({ onBack }: PrivacyPolicyViewProps) {
                 4. Dados Coletados e Modo de Coleta
               </h2>
               <p>
-                Os dados pessoais do usuário coletados por nosso site são fornecidos exclusiva e expressamente pelo usuário (com consentimento expresso), exceto por dados coletados de forma automática via cookies e analytics.
+                Os dados pessoais tratados pelo portal são fornecidos diretamente pelo usuário mediante autenticação e consentimento expresso, além de registros técnicos mínimos indispensáveis para segurança e estabilidade da navegação.
               </p>
               <ul className="list-disc pl-6 space-y-2 text-slate-600">
-                <li><strong>Dados cadastrais e de formulários:</strong> Nome completo, endereço de e-mail, telefone de contato, cidade, endereço IP, bem como informações profissionais preenchidas no cadastro de currículo ou candidaturas.</li>
-                <li><strong>Coleta automática:</strong> Monitoramento de desempenho, métricas de acesso e post mais acessados através de ferramentas como Google Analytics e web beacons.</li>
-                <li><strong>Dados sensíveis:</strong> O site <strong>não</strong> trabalha com a coleta de dados sensíveis (como etnia, religião, genética), exceto em casos estritamente previstos em lei.</li>
+                <li><strong>Autenticação e contas (Google / Firebase):</strong> Nome, endereço de e-mail verificado e identificador único da conta Google para diferenciar com segurança perfis de candidatos e contas corporativas de empresas recrutadoras.</li>
+                <li><strong>Currículos digitais e candidaturas:</strong> Telefone e WhatsApp de contato, cidade, bairro, objetivo profissional, experiências anteriores, formação acadêmica, competências, foto opcional de perfil e respostas enviadas diretamente nas vagas escolhidas pelo próprio candidato.</li>
+                <li><strong>Alertas de vagas e notificações:</strong> Preferências de categorias e autorização voluntária (opt-in) para recebimento de avisos sobre movimentações de candidatura e novas vagas compatíveis.</li>
+                <li><strong>Coleta automática e desempenho:</strong> Registros técnicos de navegação, métricas agregadas de acesso e preferências de consentimento de cookies.</li>
+                <li><strong>Dados sensíveis:</strong> O site <strong>não</strong> coleta dados sensíveis sem necessidade legal; a informação opcional sobre pessoa com deficiência (PcD) no currículo é fornecida exclusivamente pelo próprio titular para concorrer a vagas compatíveis ou afirmativas.</li>
               </ul>
             </section>
 
@@ -105,19 +107,19 @@ export function PrivacyPolicyView({ onBack }: PrivacyPolicyViewProps) {
                 5. Finalidade da Coleta de Dados
               </h2>
               <p>
-                Todos os dados fornecidos são utilizados unicamente com a finalidade de prestação de serviço, gestão de perfis, manutenção de currículos, processos de candidatura, melhoria de desempenho da plataforma e retorno de contatos solicitados via Fale Conosco ou FAQ.
+                Todos os dados fornecidos são utilizados exclusivamente para viabilizar o acesso autenticado ao portal, armazenar com privacidade o currículo digital do candidato, encaminhar candidaturas voluntárias às empresas anunciantes, permitir o acompanhamento de etapas seletivas, enviar alertas solicitados pelo usuário e responder mensagens enviadas pelo canal Fale Conosco.
               </p>
             </section>
 
             <section className="space-y-4">
               <h2 className="text-xl font-bold text-slate-900 font-display border-b border-slate-100 pb-2">
-                6. Compartilhamento e Divulgação a Terceiros
+                6. Compartilhamento, Acesso Restrito e Transparência
               </h2>
               <p>
-                Não trabalhamos com compartilhamento, publicação ou comercialização de dados pessoais dos usuários, exceto em casos de cumprimento de obrigação legal, determinação judicial ou requisição de autoridade pública.
+                Seu currículo digital fica privado em sua conta: outros candidatos não têm acesso a seus dados, e empresas terceiras só recebem suas informações profissionais quando você envia voluntariamente uma candidatura para a vaga daquela empresa ou seleciona explicitamente o envio no portal. Não comercializamos, alugamos ou vendemos bases de currículos ou dados pessoais a terceiros.
               </p>
               <p>
-                O site pode conter links para sites externos (parceiros ou anunciantes) que possuem políticas de privacidade próprias, sobre as quais não temos controle.
+                O compartilhamento adicional ocorre somente quando houver cumprimento de obrigação legal ou requisição formal de autoridade competente. O site pode conter links para páginas externas de parceiros ou serviços, que possuem políticas de privacidade próprias.
               </p>
             </section>
 
@@ -177,9 +179,8 @@ export function PrivacyPolicyView({ onBack }: PrivacyPolicyViewProps) {
             </section>
 
             <div className="pt-6 border-t border-slate-200 text-xs text-slate-500 space-y-1">
-              <p>Este documento foi desenvolvido com base nas diretrizes jurídicas aplicáveis e validado para o {PORTAL_BRAND.name}.</p>
-              <p>Validade a partir de 17 de Junho de 2021 com validade indeterminada.</p>
-              <p>Desenvolvimento jurídico de referência: <a href="https://diegocastro.adv.br" target="_blank" rel="noopener noreferrer" className="text-teal-600 underline">diegocastro.adv.br</a></p>
+              <p>Este documento foi revisado e atualizado para refletir o funcionamento vigente do {PORTAL_BRAND.name} em conformidade com a LGPD.</p>
+              <p>Última atualização e vigência: 10 de dezembro de 2026.</p>
             </div>
           </div>
         </div>

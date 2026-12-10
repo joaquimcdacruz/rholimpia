@@ -366,7 +366,7 @@ export function ContactView({
               </div>
               <h2 className="text-sm font-bold text-slate-900">Sede em Olímpia / SP</h2>
               <p className="text-xs text-slate-500 leading-relaxed">
-                Rua Bernardino de Campos, 120 · Centro
+                Rua Bernardino de Campos, 120 · Patrimônio de São João Batista
               </p>
               <p className="text-xs font-medium text-slate-700">
                 Atendendo Olímpia, Severínia, Cajobi, Barretos e região
@@ -393,7 +393,7 @@ export function ContactView({
                 </div>
 
                 <div className="space-y-2 max-w-md mx-auto">
-                  <span className="text-xs font-mono text-teal-800 bg-teal-50 border border-teal-200 px-3 py-1 rounded-full">
+                  <span className="inline-block text-xs font-mono text-teal-800 bg-teal-50 border border-teal-200 px-3 py-1 rounded-md">
                     Protocolo: {protocolCode}
                   </span>
                   <h2 className="text-2xl font-bold text-slate-900 font-display">
@@ -738,7 +738,7 @@ export function ContactView({
                   <strong>CNPJ:</strong> 29.867.837/0001-14
                 </p>
                 <p>
-                  <strong>Sede:</strong> Rua Bernardino de Campos, 120 · Olímpia / SP
+                  <strong>Sede:</strong> Rua Bernardino de Campos, 120 · Patrimônio de São João Batista, Olímpia / SP
                 </p>
                 <p>
                   <strong>Abrangência:</strong> Olímpia, Severínia, Cajobi, Guaraci, Barretos,

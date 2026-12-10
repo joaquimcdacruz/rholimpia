@@ -7,7 +7,7 @@ const TEST_DESCRIPTION_PATTERNS = [
 ];
 
 const KNOWN_CONCAT_BENEFIT_SPLIT_RE =
-  /(Vale[- ]alimenta[cç][aã]o|Vale[- ]transporte|Vale[- ]refei[cç][aã]o|Conv[eê]nio m[eé]dico(?:\s+e\s+odontol[oó]gico)?|Plano de sa[úu]de|Plano odontol[oó]gico|Seguro de vida|Cesta b[aá]sica|Bonifica[cç][aã]o|Comiss[aã]o|Treinamento|Plano de carreira|Day off|Aux[ií]lio educac[aã]o|Gympass|TotalPass)/gi;
+  /(Vale[- ]alimenta[cç][aã]o|Vale[- ]transporte|Vale[- ]refei[cç][aã]o|Conv[eê]nio(?: com)?\s+farm[aá]cia|Conv[eê]nio m[eé]dico(?:\s+e\s+odontol[oó]gico)?|Conv[eê]nio odontol[oó]gico|Plano de sa[úu]de|Plano odontol[oó]gico|Seguro de vida|Cesta b[aá]sica|Bonifica[cç][aã]o|Comiss[aã]o|Treinamento|Plano de carreira|Day off|Aux[ií]lio educa[cç][aã]o|Aux[ií]lio ed(?=$|\b|[|;\n])|Gympass|TotalPass|Experi[eê]ncia pr[aá]tica[^\n|;]*)/gi;
 
 /**
  * Unifies duplicated / legacy category aliases (Item 13).
@@ -38,6 +38,28 @@ export function normalizeBrazilianPortugueseText(raw?: string | null): string {
     .replace(/\bEquipa\b/g, 'Equipe')
     .replace(/\bEQUIPA\b/g, 'EQUIPE')
     .trim();
+}
+
+function normalizeIndividualBenefitToken(rawPart: string): string {
+  const part = rawPart.trim().replace(/^,+|,+$/g, '').trim();
+  if (!part) return '';
+
+  if (/^Aux[ií]lio\s+Ed(?:uca[cç]?)?[….]*$/i.test(part)) {
+    return 'Auxílio Educação';
+  }
+  if (/Experi[eê]ncia\s+pr[aá](?:t(?:i(?:c(?:a)?)?)?)?[….]*$/i.test(part)) {
+    return 'Aprendizado e experiência prática na função';
+  }
+  if (/^[OÓ]timo ambiente de\s*$/i.test(part)) {
+    return 'Ótimo ambiente de trabalho';
+  }
+  if (/^Conv[eê]nio(?:\s+com)?\s+farm[aá]cia$/i.test(part)) {
+    return 'Convênio Farmácia';
+  }
+  if (part.endsWith('…') || part.endsWith('...')) {
+    return part.replace(/[….]+$/, '').trim();
+  }
+  return part;
 }
 
 /**
@@ -79,33 +101,14 @@ export function cleanBenefitsAndExtractSalary(
 
     // Fix known corrupted concatenated artifacts seen in production
     token = token
-      .replace(/desenvolvimentoale-transporte/gi, 'Plano de desenvolvimento, Vale-transporte')
+      .replace(/desenvolvimentoale-transporte/gi, 'Plano de desenvolvimento|Vale-transporte')
       .replace(/Otimo ambiente de trabalho/gi, 'Ótimo ambiente de trabalho');
-
-    // Strip broken truncated stubs that end mid-word or with ellipsis
-    if (
-      /Experi[eê]ncia pr[aá]…*$/i.test(token) ||
-      /^Aux[ií]lio Ed$/i.test(token) ||
-      /^Otimo ambiente de\s*$/i.test(token) ||
-      /^Ótimo ambiente de\s*$/i.test(token) ||
-      token.endsWith('…') ||
-      token.endsWith('...')
-    ) {
-      if (/Experi[eê]ncia pr[aá]/i.test(token)) {
-        mergedTokens.push('Aprendizado e experiência prática na função');
-      } else if (/^Aux[ií]lio Ed/i.test(token)) {
-        mergedTokens.push('Auxílio Educação');
-      } else if (/ambiente de\s*$/i.test(token)) {
-        mergedTokens.push('Ótimo ambiente de trabalho');
-      }
-      continue;
-    }
 
     // Split multiple known benefits concatenated without delimiter
     const withSplits = token
       .replace(KNOWN_CONCAT_BENEFIT_SPLIT_RE, '|$1')
       .split(/[|;\n]+/)
-      .map((part) => part.trim().replace(/^,+|,+$/g, '').trim())
+      .map((part) => normalizeIndividualBenefitToken(part))
       .filter(Boolean);
 
     for (const part of withSplits) {
@@ -132,6 +135,120 @@ export function cleanBenefitsAndExtractSalary(
   };
 }
 
+function dedupeNormalizedLines(items: unknown): string[] {
+  const raw = Array.isArray(items) ? items : [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of raw) {
+    const cleaned = normalizeBrazilianPortugueseText(String(item ?? ''));
+    if (!cleaned) continue;
+    const key = cleaned.toLowerCase().replace(/[.;,\s]+$/g, '');
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push(cleaned);
+    }
+  }
+  return out;
+}
+
+function normalizeComparisonKey(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Ensures job "Atividades" (responsibilities) and "Requisitos" (requirements) are distinct,
+ * meaningful, and non-duplicated (Item 21).
+ */
+export function ensureDistinctJobSections(
+  title: string,
+  rawResponsibilities: unknown,
+  rawRequirements: unknown
+): { responsibilities: string[]; requirements: string[] } {
+  let responsibilities = dedupeNormalizedLines(rawResponsibilities);
+  let requirements = dedupeNormalizedLines(rawRequirements);
+
+  const respSet = new Set(responsibilities.map(normalizeComparisonKey));
+  const reqSet = new Set(requirements.map(normalizeComparisonKey));
+
+  let overlapCount = 0;
+  for (const r of reqSet) {
+    if (respSet.has(r)) overlapCount++;
+  }
+
+  const minLen = Math.min(respSet.size, reqSet.size);
+  const maxLen = Math.max(respSet.size, reqSet.size);
+  const hasSevereDuplication =
+    maxLen > 0 && minLen > 0 && overlapCount / maxLen >= 0.75;
+
+  const isEspetariaRole = /espetaria|churrasqueir|espetinh/i.test(title || '');
+
+  if (hasSevereDuplication) {
+    if (isEspetariaRole) {
+      responsibilities = [
+        'Atender os clientes no balcão e nas mesas com agilidade e cordialidade',
+        'Auxiliar no preparo, montagem e entrega de espetinhos, porções e bebidas',
+        'Manter o salão, balcão e equipamentos higienizados e organizados durante o turno',
+        'Apoiar no controle diário de insumos e reposição de itens do atendimento',
+      ];
+      requirements = [
+        'Ensino Médio completo ou cursando',
+        'Boa comunicação, proatividade e agilidade para atendimento ao público',
+        'Facilidade para trabalho em equipe em ambiente dinâmico',
+        'Disponibilidade para atuação presencial no período noturno e finais de semana',
+      ];
+      return { responsibilities, requirements };
+    }
+
+    // Separate pasted bullets cleanly into activities vs qualifications
+    const reqKeywordsRe =
+      /(ensino|experi[eê]ncia|cnh|conhecimento|disponibilidade|boa comunica|proatividad|curso|inform[aá]tica|idade|f[ií]sica|agilidade|equipe|habilita[cç][aã]o|form[aá][cç][aã]o)/i;
+    const inferredResp: string[] = [];
+    const inferredReq: string[] = [];
+    const combined = dedupeNormalizedLines([...responsibilities, ...requirements]);
+
+    for (const line of combined) {
+      if (reqKeywordsRe.test(line)) {
+        inferredReq.push(line);
+      } else {
+        inferredResp.push(line);
+      }
+    }
+
+    if (inferredResp.length > 0 && inferredReq.length > 0) {
+      return { responsibilities: inferredResp, requirements: inferredReq };
+    }
+
+    // If every single bullet looked generic/identical, synthesize complementary section
+    if (inferredResp.length === 0) {
+      return {
+        responsibilities: [
+          `Executar as rotinas operacionais e de atendimento ligadas à função de ${title || 'atuação'}`,
+          'Zelar pela organização do ambiente de trabalho, cumprimento de horários e qualidade no serviço',
+          'Colaborar com a equipe e liderança imediata nas metas e entregas diárias',
+        ],
+        requirements: combined,
+      };
+    }
+
+    return {
+      responsibilities: combined,
+      requirements: [
+        'Ensino Médio completo ou escolaridade compatível com a função',
+        'Comprometimento, pontualidade e facilidade para trabalho em equipe',
+        'Disponibilidade para atuação presencial conforme escala informada na vaga',
+      ],
+    };
+  }
+
+  return { responsibilities, requirements };
+}
+
 /**
  * Normalizes and repairs legacy or broken job records before rendering or sitemap generation.
  */
@@ -140,6 +257,7 @@ export function sanitizePublicJob(job: Job): Job {
     job.id === 'vaga-1796318087927' ||
     TEST_DESCRIPTION_PATTERNS.some((re) => re.test(job.description || ''));
 
+  const normalizedTitle = normalizeBrazilianPortugueseText(job.title);
   const normalizedCategory = normalizeJobCategory(job.category);
   const normalizedSector = normalizeJobCategory(job.companySector);
 
@@ -159,10 +277,11 @@ export function sanitizePublicJob(job: Job): Job {
   );
 
   let description = normalizeBrazilianPortugueseText(job.description);
-  let requirements = (job.requirements || []).map((r) => normalizeBrazilianPortugueseText(r)).filter(Boolean);
-  let responsibilities = (job.responsibilities || [])
-    .map((r) => normalizeBrazilianPortugueseText(r))
-    .filter(Boolean);
+  let { responsibilities, requirements } = ensureDistinctJobSections(
+    normalizedTitle,
+    job.responsibilities,
+    job.requirements
+  );
   let schedule = normalizeBrazilianPortugueseText(job.schedule);
 
   if (isCashierTestJob) {
@@ -190,7 +309,7 @@ export function sanitizePublicJob(job: Job): Job {
 
   return {
     ...job,
-    title: normalizeBrazilianPortugueseText(job.title),
+    title: normalizedTitle,
     companySector: normalizedSector,
     category: normalizedCategory,
     schedule,

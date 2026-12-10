@@ -203,8 +203,12 @@ function replaceHeadSeoTags(html: string, seo: ComputedSeoPayload): string {
   return out;
 }
 
-function injectRootContent(html: string, _innerHtml: string): string {
-  return html;
+function injectRootContent(html: string, innerHtml: string): string {
+  if (!innerHtml) return html;
+  return html.replace(
+    /<div\s+id=["']root["']\s*>\s*<\/div>/i,
+    () => `<div id="root">${innerHtml}</div>`
+  );
 }
 
 export async function renderPublicPageHtml(
@@ -221,7 +225,7 @@ export async function renderPublicPageHtml(
     const parsedUrl = new URL(requestUrl || '/', base);
     const route = parseRouteFromPathAndSearch(parsedUrl.pathname, parsedUrl.search);
 
-    // Private/authenticated views keep the clean SPA shell with noindex metadata
+    // Private/authenticated views keep noindex metadata while rendering a visible portal shell (never blank)
     if (
       route.kind === 'tab' &&
       (route.tab === 'candidato' ||
@@ -230,8 +234,15 @@ export async function renderPublicPageHtml(
         route.tab === 'rh-login')
     ) {
       const seo = buildTabSeoPayload(route.tab, base);
+      const privateBody = renderPortalShellHtml(`
+        <section class="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
+          <h1 class="font-display text-2xl font-extrabold text-slate-900">${escapeHtml(seo.title)}</h1>
+          <p class="text-sm text-slate-600">${escapeHtml(seo.description)}</p>
+          <p class="text-xs text-slate-500">Carregando painel interativo...</p>
+        </section>
+      `);
       return {
-        html: replaceHeadSeoTags(htmlToUse, seo),
+        html: injectRootContent(replaceHeadSeoTags(htmlToUse, seo), privateBody),
         statusCode: 200,
       };
     }

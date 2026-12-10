@@ -25,6 +25,7 @@ import {
 import { resolveCompanyDescription } from '../data/iquegamiStores';
 import {
   cleanBenefitsAndExtractSalary,
+  ensureDistinctJobSections,
   normalizeBrazilianPortugueseText,
   normalizeJobCategory,
   sanitizePublicJob,
@@ -731,9 +732,16 @@ export async function createJobDoc(userId: string, data: any) {
   const vacanciesCount =
     Number.isFinite(rawVacancies) && rawVacancies >= 1 ? Math.min(500, Math.floor(rawVacancies)) : 1;
 
+  const normalizedTitle = normalizeBrazilianPortugueseText(clampString(data.title, 140));
+  const distinctSections = ensureDistinctJobSections(
+    normalizedTitle,
+    data.responsibilities,
+    data.requirements
+  );
+
   const payload = stripUndefinedDeep({
     id: jobId,
-    title: normalizeBrazilianPortugueseText(clampString(data.title, 140)),
+    title: normalizedTitle,
     company,
     companySector: normalizeJobCategory(clampString(data.companySector || 'Comércio e Serviços', 120)),
     companyVerified: Boolean(data.companyVerified),
@@ -756,16 +764,8 @@ export async function createJobDoc(userId: string, data: any) {
     salaryDisplay: clampString(extractedSalaryDisplay, 80),
     benefits: clampStringArray(cleanedBenefits, 15, 100),
     description: normalizeBrazilianPortugueseText(clampString(data.description, 4000)),
-    requirements: clampStringArray(
-      Array.isArray(data.requirements) ? data.requirements.map((x: any) => normalizeBrazilianPortugueseText(x)) : [],
-      20,
-      200
-    ),
-    responsibilities: clampStringArray(
-      Array.isArray(data.responsibilities) ? data.responsibilities.map((x: any) => normalizeBrazilianPortugueseText(x)) : [],
-      20,
-      200
-    ),
+    requirements: clampStringArray(distinctSections.requirements, 20, 200),
+    responsibilities: clampStringArray(distinctSections.responsibilities, 20, 200),
     screeningQuestions: Array.isArray(data.screeningQuestions)
       ? clampStringArray(data.screeningQuestions, 5, 200)
       : undefined,
@@ -850,6 +850,19 @@ export async function updateJobDoc(jobId: string, data: any) {
     if ('benefits' in patch) patch.benefits = clampStringArray(cleaned.benefits, 15, 100);
     if ('salaryDisplay' in patch || !patch.salaryDisplay) {
       patch.salaryDisplay = clampString(cleaned.extractedSalaryDisplay, 80);
+    }
+  }
+  if ('responsibilities' in patch || 'requirements' in patch) {
+    const distinct = ensureDistinctJobSections(
+      patch.title || '',
+      patch.responsibilities ?? [],
+      patch.requirements ?? []
+    );
+    if ('responsibilities' in patch) {
+      patch.responsibilities = clampStringArray(distinct.responsibilities, 20, 200);
+    }
+    if ('requirements' in patch) {
+      patch.requirements = clampStringArray(distinct.requirements, 20, 200);
     }
   }
   if ('planTier' in patch) {
@@ -1467,10 +1480,13 @@ export async function repairPublishedJobsAndCompaniesByAdmin() {
       const raw = d.data();
       const mapped = mapJobDoc(d.id, raw);
       const needsFix =
+        mapped.title !== raw.title ||
         mapped.description !== raw.description ||
         mapped.category !== raw.category ||
         mapped.salaryDisplay !== raw.salaryDisplay ||
-        JSON.stringify(mapped.benefits || []) !== JSON.stringify(raw.benefits || []);
+        JSON.stringify(mapped.benefits || []) !== JSON.stringify(raw.benefits || []) ||
+        JSON.stringify(mapped.requirements || []) !== JSON.stringify(raw.requirements || []) ||
+        JSON.stringify(mapped.responsibilities || []) !== JSON.stringify(raw.responsibilities || []);
 
       if (needsFix) {
         batch.update(d.ref, {

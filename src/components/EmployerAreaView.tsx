@@ -2079,7 +2079,7 @@ export function EmployerAreaView({
                 Informações Adicionais
               </h4>
               {resume.workedAtIquegamiBefore && (
-                <p>• Já trabalhou anteriormente no Iquegami Supermercados.</p>
+                <p>• Já trabalhou anteriormente em empresa parceira do portal.</p>
               )}
               {resume.referralInfo && <p>• Indicação / Origem: {resume.referralInfo}</p>}
               {resume.additionalNotes && <p>• Observações: {resume.additionalNotes}</p>}
