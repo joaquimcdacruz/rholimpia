@@ -172,6 +172,10 @@ interface EmployerAreaViewProps {
     employerId?: string;
     companyLogoUrl?: string;
     companyProfilePhotoUrl?: string;
+    hiringCompany?: string;
+    isThirdPartyAnnouncement?: boolean;
+    vacanciesCount?: number;
+    expiresAt?: string;
   }) => Promise<{ ok: boolean; error?: string }>;
   onUpdateJob: (jobId: string, payload: JobUpdatePayload) => Promise<{ ok: boolean; error?: string }>;
   onUpdateJobStatus: (jobId: string, status: JobStatus) => Promise<void>;
@@ -336,6 +340,10 @@ export function EmployerAreaView({
   const [editModality, setEditModality] = useState<WorkModality>('Presencial');
   const [editSchedule, setEditSchedule] = useState('');
   const [editSalaryDisplay, setEditSalaryDisplay] = useState('');
+  const [editHiringCompany, setEditHiringCompany] = useState('');
+  const [editIsThirdParty, setEditIsThirdParty] = useState(false);
+  const [editVacanciesCount, setEditVacanciesCount] = useState('1');
+  const [editExpiresAt, setEditExpiresAt] = useState('');
   const [editStatus, setEditStatus] = useState<JobStatus>('Ativa');
   const [editPlanTier, setEditPlanTier] = useState<JobPlanTier>('Gratuito');
   const [editDescription, setEditDescription] = useState('');
@@ -491,6 +499,14 @@ export function EmployerAreaView({
   const [modality, setModality] = useState<WorkModality>('Presencial');
   const [schedule, setSchedule] = useState('Escala 6x1 · Horário a combinar');
   const [salaryDisplay, setSalaryDisplay] = useState('');
+  const [hiringCompany, setHiringCompany] = useState('');
+  const [isThirdPartyAnnouncement, setIsThirdPartyAnnouncement] = useState(false);
+  const [vacanciesCount, setVacanciesCount] = useState('1');
+  const [expiresAt, setExpiresAt] = useState(() => {
+    const dt = new Date();
+    dt.setDate(dt.getDate() + 30);
+    return dt.toISOString().split('T')[0];
+  });
   const [benefitsText, setBenefitsText] = useState(
     'Vale-alimentação, Vale-transporte, Convênio médico e odontológico, Seguro de vida'
   );
@@ -1371,6 +1387,7 @@ export function EmployerAreaView({
       .map((s) => s.trim())
       .filter(Boolean);
 
+    const parsedVacancies = Math.max(1, Math.min(200, Number.parseInt(vacanciesCount, 10) || 1));
     const res = await onCreateJob({
       title,
       company,
@@ -1392,19 +1409,26 @@ export function EmployerAreaView({
       employerId: activeEmployer?.id,
       companyLogoUrl: activeEmployer?.logoUrl || undefined,
       companyProfilePhotoUrl: activeEmployer?.profilePhotoUrl || undefined,
+      hiringCompany: hiringCompany.trim() || undefined,
+      isThirdPartyAnnouncement,
+      vacanciesCount: parsedVacancies,
+      expiresAt: expiresAt || undefined,
     });
 
     setPosting(false);
     if (res.ok) {
       setPostFeedback({
         type: 'success',
-        message: `Vaga publicada com sucesso para ${company || activeEmployer?.companyName || PORTAL_BRAND.name}.`,
+        message: `Vaga publicada com sucesso para ${hiringCompany.trim() || company || activeEmployer?.companyName || PORTAL_BRAND.name}.`,
       });
       setTitle('');
       setDescription('');
       setRequirementsText('');
       setResponsibilitiesText('');
       setSalaryDisplay('');
+      setHiringCompany('');
+      setIsThirdPartyAnnouncement(false);
+      setVacanciesCount('1');
     } else {
       setPostFeedback({
         type: 'error',
@@ -1426,6 +1450,10 @@ export function EmployerAreaView({
     setEditModality(job.modality);
     setEditSchedule(job.schedule || 'Escala 6x1 · Horário a combinar');
     setEditSalaryDisplay(job.salaryDisplay || 'A combinar');
+    setEditHiringCompany(job.hiringCompany || '');
+    setEditIsThirdParty(Boolean(job.isThirdPartyAnnouncement));
+    setEditVacanciesCount(String(job.vacanciesCount ?? 1));
+    setEditExpiresAt((job.expiresAt || '').slice(0, 10));
     setEditStatus(job.status);
     setEditPlanTier(job.planTier);
     setEditDescription(job.description || '');
@@ -1501,6 +1529,10 @@ export function EmployerAreaView({
       .map((s) => s.trim())
       .filter(Boolean);
 
+    const parsedEditVacancies = Math.max(
+      1,
+      Math.min(200, Number.parseInt(editVacanciesCount, 10) || 1)
+    );
     const res = await onUpdateJob(editingJob.id, {
       title: editTitle.trim(),
       companySector: editCompanySector.trim() || 'Comércio e Serviços',
@@ -1519,6 +1551,10 @@ export function EmployerAreaView({
       responsibilities,
       planTier: editPlanTier,
       status: editStatus,
+      hiringCompany: editHiringCompany.trim(),
+      isThirdPartyAnnouncement: editIsThirdParty,
+      vacanciesCount: parsedEditVacancies,
+      expiresAt: editExpiresAt || undefined,
     });
     setSavingEditJob(false);
 
@@ -3914,13 +3950,13 @@ export function EmployerAreaView({
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Faixa salarial
+                    Faixa salarial (recomendado informar)
                   </label>
                   <input
                     type="text"
                     value={salaryDisplay}
                     onChange={(e) => setSalaryDisplay(e.target.value)}
-                    placeholder="Ex.: R$ 2.500,00 ou A combinar"
+                    placeholder="Ex.: R$ 2.350,00 ou A combinar (informar salário atrai mais candidatos)"
                     className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
                   />
                 </div>
@@ -3932,6 +3968,58 @@ export function EmployerAreaView({
                     onChange={(e) => setSchedule(e.target.value)}
                     className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
                   />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Número de vagas *
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={200}
+                    required
+                    value={vacanciesCount}
+                    onChange={(e) => setVacanciesCount(e.target.value)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Prazo para candidaturas
+                  </label>
+                  <input
+                    type="date"
+                    value={expiresAt}
+                    onChange={(e) => setExpiresAt(e.target.value)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                  />
+                </div>
+                <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      Empresa contratante real (se for vaga intermediada/parceira)
+                    </label>
+                    <input
+                      type="text"
+                      value={hiringCompany}
+                      onChange={(e) => setHiringCompany(e.target.value)}
+                      placeholder="Ex.: Nome da empresa contratante ou deixe em branco"
+                      className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600"
+                    />
+                  </div>
+                  <div className="flex items-end">
+                    <label className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer py-1">
+                      <input
+                        type="checkbox"
+                        checked={isThirdPartyAnnouncement}
+                        onChange={(e) => setIsThirdPartyAnnouncement(e.target.checked)}
+                        className="mt-0.5 rounded border-slate-300 text-red-600 focus:ring-red-600"
+                      />
+                      <span>
+                        Divulgação em nome de empresa parceira / terceiro (exibe aviso explícito na vaga)
+                      </span>
+                    </label>
+                  </div>
                 </div>
               </div>
 
@@ -6498,13 +6586,13 @@ export function EmployerAreaView({
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Faixa salarial
+                    Faixa salarial (recomendado informar)
                   </label>
                   <input
                     type="text"
                     value={editSalaryDisplay}
                     onChange={(e) => setEditSalaryDisplay(e.target.value)}
-                    placeholder="Ex.: R$ 2.500,00 ou A combinar"
+                    placeholder="Ex.: R$ 2.350,00 ou A combinar (informar salário atrai mais candidatos)"
                     className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
                   />
                 </div>
@@ -6516,6 +6604,58 @@ export function EmployerAreaView({
                     onChange={(e) => setEditSchedule(e.target.value)}
                     className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
                   />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Número de vagas *
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={200}
+                    required
+                    value={editVacanciesCount}
+                    onChange={(e) => setEditVacanciesCount(e.target.value)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Prazo para candidaturas
+                  </label>
+                  <input
+                    type="date"
+                    value={editExpiresAt}
+                    onChange={(e) => setEditExpiresAt(e.target.value)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600"
+                  />
+                </div>
+                <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      Empresa contratante real (se intermediada)
+                    </label>
+                    <input
+                      type="text"
+                      value={editHiringCompany}
+                      onChange={(e) => setEditHiringCompany(e.target.value)}
+                      placeholder="Ex.: Nome da empresa contratante"
+                      className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600"
+                    />
+                  </div>
+                  <div className="flex items-end">
+                    <label className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer py-1">
+                      <input
+                        type="checkbox"
+                        checked={editIsThirdParty}
+                        onChange={(e) => setEditIsThirdParty(e.target.checked)}
+                        className="mt-0.5 rounded border-slate-300 text-red-600 focus:ring-red-600"
+                      />
+                      <span>
+                        Divulgação em nome de empresa parceira / terceiro
+                      </span>
+                    </label>
+                  </div>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">Status *</label>

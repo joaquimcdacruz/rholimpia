@@ -54,7 +54,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Guia passo a passo atualizado para estruturar dados de contato, objetivo profissional, experiências, competências, cursos e diferenciais locais sem cometer erros que eliminam sua candidatura na triagem.',
     category: 'Currículo',
     publishedAt: '2026-04-10',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-04-10',
     readingTime: '9 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -178,9 +178,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Mapeamento completo das oportunidades em turismo, hotelaria, parques aquáticos, supermercados, varejo, saúde, construção civil, agronegócio e logística entre Olímpia e cidades vizinhas.',
     category: 'Mercado Regional',
     publishedAt: '2026-04-20',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-04-20',
     readingTime: '8 min de leitura',
-    author: 'Equipe Editorial RH Olímpia',
+    author: 'Consultoria de Carreira RH Olímpia',
     keywords: [
       'empregos em Olímpia',
       'mercado de trabalho Olímpia',
@@ -274,7 +274,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Manual prático do convite pelo WhatsApp até o pós-entrevista: como pesquisar a empresa, responder às perguntas mais difíceis, se portar presencialmente ou por vídeo e evitar gafes eliminatórias.',
     category: 'Entrevistas',
     publishedAt: '2026-04-30',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-04-30',
     readingTime: '9 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -377,7 +377,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Descubra passo a passo como montar um currículo convincente sem carteira assinada, entender as regras do Jovem Aprendiz e do Estágio e se destacar nas seleções iniciais da região.',
     category: 'Primeiro Emprego',
     publishedAt: '2026-05-10',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-05-10',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -473,9 +473,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Compare direitos trabalhistas, benefícios, carga horária, emissão de nota fiscal e regras legais de cada modelo de contratação exibido no portal RH Olímpia antes de aceitar uma proposta.',
     category: 'Direitos e Contratos',
     publishedAt: '2026-05-20',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-05-20',
     readingTime: '8 min de leitura',
-    author: 'Equipe Editorial RH Olímpia',
+    author: 'Consultoria de Carreira RH Olímpia',
     keywords: [
       'diferença CLT e PJ',
       'contrato temporário',
@@ -569,7 +569,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Boas práticas para gestores, comerciantes e equipes de RH redigirem anúncios completos, atraírem candidatos alinhados, reduzirem faltas em entrevistas e organizarem a triagem no portal.',
     category: 'Para Empresas',
     publishedAt: '2026-05-30',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-05-30',
     readingTime: '9 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -673,7 +673,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Descubra por que currículos com boa experiência acabam descartados em segundos na triagem e veja ajustes práticos para multiplicar seus convites para entrevista na região.',
     category: 'Currículo',
     publishedAt: '2026-06-10',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-06-10',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -763,9 +763,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Veja modelos práticos de objetivo, resumo profissional e competências-chave para personalizar seu currículo conforme os quatro segmentos que mais abrem vagas na região.',
     category: 'Currículo',
     publishedAt: '2026-06-20',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-06-20',
     readingTime: '9 min de leitura',
-    author: 'Equipe Editorial RH Olímpia',
+    author: 'Consultoria de Carreira RH Olímpia',
     keywords: [
       'currículo hotelaria Olímpia',
       'currículo operador de caixa',
@@ -857,7 +857,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Entenda como funcionam os departamentos de resorts e parques temáticos de Olímpia, quais são as vagas com mais demanda, as escalas praticadas e os caminhos para chegar a cargos de liderança.',
     category: 'Mercado Regional',
     publishedAt: '2026-06-30',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-06-30',
     readingTime: '9 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -942,7 +942,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Além do turismo: conheça os cargos que mais crescem fora da hotelaria na microrregião — da logística e agronegócio ao setor técnico, saúde e escritórios corporativos.',
     category: 'Mercado Regional',
     publishedAt: '2026-07-08',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-07-08',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -1028,9 +1028,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Exemplos comentados e roteiros práticos para responder com segurança sobre defeitos, saída do último emprego, pretensão salarial, lacunas no currículo e metas profissionais.',
     category: 'Entrevistas',
     publishedAt: '2026-07-16',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-07-16',
     readingTime: '10 min de leitura',
-    author: 'Equipe Editorial RH Olímpia',
+    author: 'Consultoria de Carreira RH Olímpia',
     keywords: [
       'perguntas difíceis entrevista',
       'quais são seus defeitos entrevista',
@@ -1113,7 +1113,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Saiba como funciona cada fase dos processos seletivos mais comuns na região — da triagem por WhatsApp às dinâmicas em grupo e testes práticos de atendimento, caixa ou computador.',
     category: 'Entrevistas',
     publishedAt: '2026-07-24',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-07-24',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -1199,7 +1199,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Conheça os cursos livres e técnicos gratuitos mais valorizados pelos recrutadores locais — de informática e atendimento a hotelaria, vendas e segurança — para turbinar seu currículo.',
     category: 'Primeiro Emprego',
     publishedAt: '2026-08-02',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-08-02',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -1285,9 +1285,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Guia prático para quem vai enfrentar o primeiro processo seletivo da vida e quer superar o período de experiência de 90 dias com boa avaliação, postura profissional e chance de efetivação.',
     category: 'Primeiro Emprego',
     publishedAt: '2026-08-10',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-08-10',
     readingTime: '8 min de leitura',
-    author: 'Equipe Editorial RH Olímpia',
+    author: 'Consultoria de Carreira RH Olímpia',
     keywords: [
       'primeira entrevista de emprego',
       'como passar no período de experiência',
@@ -1372,7 +1372,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Explicação clara sobre as jornadas e escalas mais comuns em Olímpia e região — comércio, supermercados, resorts, portaria e saúde — e como funcionam descanso, banco de horas e adicionais.',
     category: 'Direitos e Contratos',
     publishedAt: '2026-08-18',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-08-18',
     readingTime: '9 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -1451,7 +1451,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Entenda como funcionam os cálculos e prazos de pagamento de férias, 13º salário, aviso prévio trabalhado ou indenizado, verbas rescisórias e requisitos do seguro-desemprego.',
     category: 'Direitos e Contratos',
     publishedAt: '2026-08-25',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-08-25',
     readingTime: '9 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -1537,9 +1537,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Método prático para empresários, gerentes de loja e analistas de RH avaliarem currículos sem perder tempo, aplicarem perguntas baseadas em comportamento e escolherem o candidato ideal.',
     category: 'Para Empresas',
     publishedAt: '2026-09-03',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-09-03',
     readingTime: '9 min de leitura',
-    author: 'Equipe Editorial RH Olímpia',
+    author: 'Consultoria de Carreira RH Olímpia',
     keywords: [
       'triagem de currículos empresa',
       'como entrevistar candidatos',
@@ -1622,7 +1622,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Entenda por que funcionários bons pedem demissão nos primeiros 90 dias e aplique ações simples de integração, escala clara, feedback e reconhecimento para estabilizar sua equipe.',
     category: 'Para Empresas',
     publishedAt: '2026-09-10',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-09-10',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -1701,7 +1701,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Entenda como os recrutadores e sistemas de seleção filtram currículos por termos técnicos, habilidades e ferramentas, e como incluir as palavras certas para seu perfil ser encontrado rapidamente.',
     category: 'Currículo',
     publishedAt: '2026-09-17',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-09-17',
     readingTime: '7 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -1771,9 +1771,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Estratégias práticas para estruturar histórico de carreira, atualizar termos tecnológicos e destacar comprometimento e inteligência emocional em processos seletivos da região.',
     category: 'Currículo',
     publishedAt: '2026-09-21',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-09-21',
     readingTime: '8 min de leitura',
-    author: 'Equipe Editorial RH Olímpia',
+    author: 'Consultoria de Carreira RH Olímpia',
     keywords: [
       'currículo acima de 40 anos',
       'emprego 50 mais Olímpia',
@@ -1840,7 +1840,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'O que escrever ao enviar seu currículo por WhatsApp, e-mail ou formulário para o RH, transmitindo profissionalismo e educação sem parecer informal demais.',
     category: 'Currículo',
     publishedAt: '2026-09-25',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-09-25',
     readingTime: '7 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -1909,7 +1909,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'O ciclo de contratações do turismo olímpiense nos períodos de julho, dezembro e janeiro: funções mais buscadas, rotinas de trabalho e o que fazer para garantir contratação definitiva.',
     category: 'Mercado Regional',
     publishedAt: '2026-09-29',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-09-29',
     readingTime: '9 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -1979,9 +1979,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Guia sobre o mercado varejista da microrregião: vagas em frente de caixa, reposição, padaria, açougue, depósito e atendimento, com dicas de recrutamento local.',
     category: 'Mercado Regional',
     publishedAt: '2026-10-03',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-10-03',
     readingTime: '8 min de leitura',
-    author: 'Equipe Editorial RH Olímpia',
+    author: 'Consultoria de Carreira RH Olímpia',
     keywords: [
       'vagas supermercado Olímpia',
       'comércio Severínia empregos',
@@ -2049,7 +2049,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Como profissionais de Olímpia e cidades vizinhas podem trabalhar à distância em áreas de atendimento, tecnologia, vendas e finanças para empresas de todo o Brasil.',
     category: 'Mercado Regional',
     publishedAt: '2026-10-07',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-10-07',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -2119,7 +2119,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Aprenda a pesquisar a faixa salarial média da região, responder quando o recrutador pergunta quanto você quer ganhar e avaliar o pacote total de benefícios oferecidos.',
     category: 'Entrevistas',
     publishedAt: '2026-10-11',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-10-11',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -2188,9 +2188,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Contato visual, aperto de mão, tom de voz, posição das mãos e expressão facial: pequenos detalhes de postura que geram confiança imediata no avaliador.',
     category: 'Entrevistas',
     publishedAt: '2026-10-15',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-10-15',
     readingTime: '7 min de leitura',
-    author: 'Equipe Editorial RH Olímpia',
+    author: 'Consultoria de Carreira RH Olímpia',
     keywords: [
       'linguagem corporal entrevista',
       'postura entrevista de emprego',
@@ -2257,7 +2257,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Quando o entrevistador diz "Você tem alguma dúvida?", ficar em silêncio é perder oportunidade. Conheça perguntas inteligentes que mostram interesse genuíno e visão profissional.',
     category: 'Entrevistas',
     publishedAt: '2026-10-19',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-10-19',
     readingTime: '7 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -2330,7 +2330,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Descubra como transformar gincanas escolares, trabalhos na comunidade, organização de eventos e pequenas iniciativas em provas reais de responsabilidade e liderança.',
     category: 'Primeiro Emprego',
     publishedAt: '2026-10-23',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-10-23',
     readingTime: '7 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -2399,9 +2399,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Como usar o celular com moderação, respeitar hierarquias, pedir ajuda quando errar e construir uma reputação sólida logo no início da sua carreira no mercado formal.',
     category: 'Primeiro Emprego',
     publishedAt: '2026-10-27',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-10-27',
     readingTime: '8 min de leitura',
-    author: 'Equipe Editorial RH Olímpia',
+    author: 'Consultoria de Carreira RH Olímpia',
     keywords: [
       'etiqueta profissional primeiro emprego',
       'postura no trabalho',
@@ -2468,7 +2468,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Direitos da Lei do Estágio (bolsa-auxílio, carga horária de 4h ou 6h, recesso remunerado) e como conciliar a sala de aula com a rotina de aprendizagem prática nas empresas.',
     category: 'Primeiro Emprego',
     publishedAt: '2026-10-31',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-10-31',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -2538,7 +2538,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Entenda como funciona o período de prova de até 90 dias (45+45 ou 30+60), quando há multa rescisória e quais direitos o trabalhador tem se for dispensado antes do prazo.',
     category: 'Direitos e Contratos',
     publishedAt: '2026-11-04',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-11-04',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -2607,9 +2607,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Tudo o que você precisa saber sobre entrega de atestados, consultas médicas, declaração de horas, atestado de acompanhante de filhos e faltas legais previstas no artigo 473 da CLT.',
     category: 'Direitos e Contratos',
     publishedAt: '2026-11-08',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-11-08',
     readingTime: '9 min de leitura',
-    author: 'Equipe Editorial RH Olímpia',
+    author: 'Consultoria de Carreira RH Olímpia',
     keywords: [
       'atestado médico CLT',
       'faltas justificadas trabalho',
@@ -2679,7 +2679,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Saiba o que a CLT determina sobre o desconto de até 6% do VT, como funcionam o vale-alimentação/refeição pelo PAT e os acordos das convenções coletivas de Olímpia.',
     category: 'Direitos e Contratos',
     publishedAt: '2026-11-12',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-11-12',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -2748,7 +2748,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Roteiro prático para pequenas e médias empresas integrarem funcionários recém-contratados com clareza de funções, apresentação da cultura e redução de ansiedade no início do trabalho.',
     category: 'Para Empresas',
     publishedAt: '2026-11-16',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-11-16',
     readingTime: '9 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -2818,9 +2818,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Metodologias simples para gerentes, supervisores e líderes de equipes no comércio e serviços realizarem conversas de alinhamento com empatia e foco em evolução.',
     category: 'Para Empresas',
     publishedAt: '2026-11-20',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-11-20',
     readingTime: '8 min de leitura',
-    author: 'Equipe Editorial RH Olímpia',
+    author: 'Consultoria de Carreira RH Olímpia',
     keywords: [
       'feedback construtivo equipe',
       'avaliação de desempenho simples',
@@ -2888,7 +2888,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       'Estratégias para pequenas e médias empresas construírem uma boa reputação local, divulgarem seu ambiente de trabalho e competirem com grandes redes na atração de profissionais.',
     category: 'Para Empresas',
     publishedAt: '2026-11-24',
-    updatedAt: '2026-12-10',
+    updatedAt: '2026-11-24',
     readingTime: '9 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -2959,8 +2959,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Entenda como funciona a Lei nº 14.611, as obrigações para empresas com 100 ou mais empregados, os critérios objetivos de equiparação do Artigo 461 da CLT e como o trabalhador pode reivindicar remuneração justa.',
     category: 'Leis Trabalhistas',
-    publishedAt: '2026-11-28',
-    updatedAt: '2026-12-10',
+    publishedAt: '2026-11-18',
+    updatedAt: '2026-11-18',
     readingTime: '10 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -3037,8 +3037,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Guia completo com as diretrizes da Lei nº 14.442 e dos Artigos 75-A a 75-F da CLT sobre teletrabalho, horas extras em jornada remota, fornecimento de equipamentos, ergonomia e transição presencial.',
     category: 'Leis Trabalhistas',
-    publishedAt: '2026-12-01',
-    updatedAt: '2026-12-10',
+    publishedAt: '2026-11-19',
+    updatedAt: '2026-11-19',
     readingTime: '9 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -3110,8 +3110,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Saiba como a Lei nº 14.457 reformulou a CIPA para incluir o combate ao assédio sexual e moral, as regras para canais anônimos de denúncia, a rescisão indireta pelo Artigo 483 da CLT e como produzir provas lícitas.',
     category: 'Leis Trabalhistas',
-    publishedAt: '2026-12-02',
-    updatedAt: '2026-12-10',
+    publishedAt: '2026-11-20',
+    updatedAt: '2026-11-20',
     readingTime: '11 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -3192,8 +3192,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Tudo o que você precisa saber sobre a modernização do FGTS Digital pela Lei nº 14.438, a mudança da data limite de recolhimento para o dia 20, quitação exclusiva via Pix e como acompanhar seus depósitos no celular.',
     category: 'Leis Trabalhistas',
-    publishedAt: '2026-12-03',
-    updatedAt: '2026-12-10',
+    publishedAt: '2026-11-21',
+    updatedAt: '2026-11-21',
     readingTime: '8 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -3270,8 +3270,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Guia completo sobre a rescisão consensual entre empresa e colaborador: como funcionam a metade do aviso prévio indenizado, a multa de 20% do FGTS, o saque de 80% do saldo e as diferenças em relação ao pedido de demissão.',
     category: 'Leis Trabalhistas',
-    publishedAt: '2026-12-04',
-    updatedAt: '2026-12-10',
+    publishedAt: '2026-11-22',
+    updatedAt: '2026-11-22',
     readingTime: '10 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -3348,8 +3348,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Entenda o que a CLT e a Lei nº 8.213/91 determinam sobre acidentes de trabalho, LER/DORT, esgotamento profissional (Burnout na CID-11), auxílio acidentário pelo INSS e a garantia de emprego no retorno.',
     category: 'Leis Trabalhistas',
-    publishedAt: '2026-12-05',
-    updatedAt: '2026-12-10',
+    publishedAt: '2026-11-23',
+    updatedAt: '2026-11-23',
     readingTime: '11 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -3426,8 +3426,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Entenda o debate sobre a Proposta de Emenda à Constituição (PEC) que prevê a escala 5x2 e o fim da jornada 6x1, como a CLT e os acordos coletivos regulam as folgas semanais e o que muda na rotina de Olímpia e região.',
     category: 'Leis Trabalhistas',
-    publishedAt: '2026-12-06',
-    updatedAt: '2026-12-10',
+    publishedAt: '2026-11-24',
+    updatedAt: '2026-11-24',
     readingTime: '10 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -3515,8 +3515,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Guia prático para gestores e colaboradores do comércio e supermercados em Olímpia e região: como estruturar folgas duplas em revezamento, cobrir sábados e domingos com turmas alternadas e cumprir a CLT.',
     category: 'Leis Trabalhistas',
-    publishedAt: '2026-12-06',
-    updatedAt: '2026-12-10',
+    publishedAt: '2026-11-25',
+    updatedAt: '2026-11-25',
     readingTime: '10 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -3590,8 +3590,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Entenda como os grandes complexos hoteleiros e atrações turísticas de Olímpia podem implementar a escala 5x2 nos setores de governança, recepção, cozinha e lazer sem comprometer a excelência do atendimento.',
     category: 'Leis Trabalhistas',
-    publishedAt: '2026-12-07',
-    updatedAt: '2026-12-10',
+    publishedAt: '2026-11-26',
+    updatedAt: '2026-11-26',
     readingTime: '11 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -3665,8 +3665,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Aprenda o cálculo exato da jornada de 8h48min diárias para compensar o sábado, o intervalo de almoço, as regras do banco de horas individual e como evitar passivos trabalhistas.',
     category: 'Leis Trabalhistas',
-    publishedAt: '2026-12-07',
-    updatedAt: '2026-12-10',
+    publishedAt: '2026-11-27',
+    updatedAt: '2026-11-27',
     readingTime: '9 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -3743,8 +3743,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Compare em detalhes os três modelos de jornada mais comuns no Brasil: volume de folgas anuais, cansaço físico, custos de deslocamento, convivência familiar e qual escala é ideal para cada perfil profissional.',
     category: 'Leis Trabalhistas',
-    publishedAt: '2026-12-08',
-    updatedAt: '2026-12-10',
+    publishedAt: '2026-11-28',
+    updatedAt: '2026-11-28',
     readingTime: '10 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -3822,8 +3822,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Entenda a proteção legal conferida pelo Artigo 386 da CLT e confirmada pelo STF no Tema 1046: a cada duas semanas de trabalho no comércio ou serviços, a mulher tem direito irrevogável a folgar no domingo.',
     category: 'Leis Trabalhistas',
-    publishedAt: '2026-12-08',
-    updatedAt: '2026-12-10',
+    publishedAt: '2026-11-29',
+    updatedAt: '2026-11-29',
     readingTime: '10 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -3898,8 +3898,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Aprenda o passo a passo para gravar um vídeo profissional pelo celular para vagas no comércio, hotelaria e escritórios de Olímpia: roteiro, postura, enquadramento e erros que eliminam.',
     category: 'Currículo',
-    publishedAt: '2026-12-10',
-    updatedAt: '2026-12-10',
+    publishedAt: '2026-11-30',
+    updatedAt: '2026-11-30',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -3966,10 +3966,10 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Guia prático para quem mora em Severínia, Cajobi, Barretos, Bebedouro ou Altair e trabalha em Olímpia: opções de transporte coletivo, caronas corporativas e direitos do vale-transporte intermunicipal.',
     category: 'Mercado Regional',
-    publishedAt: '2026-12-10',
-    updatedAt: '2026-12-10',
+    publishedAt: '2026-12-01',
+    updatedAt: '2026-12-01',
     readingTime: '9 min de leitura',
-    author: 'Equipe Editorial RH Olímpia',
+    author: 'Consultoria de Carreira RH Olímpia',
     keywords: [
       'trabalho intermunicipal Olímpia',
       'transporte Severínia Olímpia',
@@ -4031,8 +4031,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Guia prático para vencer a timidez e mostrar liderança colaborativa em dinâmicas coletivas: simulações de atendimento, resolução de problemas em grupo e o que os recrutadores avaliam.',
     category: 'Entrevistas',
-    publishedAt: '2026-12-09',
-    updatedAt: '2026-12-10',
+    publishedAt: '2026-12-02',
+    updatedAt: '2026-12-02',
     readingTime: '10 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -4097,8 +4097,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Guia para estudantes e recém-formados do ensino médio em Olímpia: onde fazer cursos gratuitos com certificado, programas Jovem Aprendiz e as qualificações que mais abrem portas no mercado local.',
     category: 'Primeiro Emprego',
-    publishedAt: '2026-12-09',
-    updatedAt: '2026-12-10',
+    publishedAt: '2026-12-03',
+    updatedAt: '2026-12-03',
     readingTime: '9 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -4165,8 +4165,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Entenda como funciona o regime intermitente no turismo e eventos de Olímpia: prazo de convocação de 72 horas, liberdade de recusa sem justa causa, quitação imediata de verbas e recibo detalhado.',
     category: 'Direitos e Contratos',
-    publishedAt: '2026-12-09',
-    updatedAt: '2026-12-10',
+    publishedAt: '2026-12-04',
+    updatedAt: '2026-12-04',
     readingTime: '10 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -4244,8 +4244,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Saiba quando a atribuição de novas tarefas gera direito a acréscimo de 10% a 40% no salário ou reenquadramento funcional, as regras da CLT e como produzir provas sem atrito.',
     category: 'Leis Trabalhistas',
-    publishedAt: '2026-12-09',
-    updatedAt: '2026-12-10',
+    publishedAt: '2026-12-05',
+    updatedAt: '2026-12-05',
     readingTime: '10 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -4320,8 +4320,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Estratégias de gestão de pessoas para resorts, hotéis e lojas de Olímpia aproveitarem a mão de obra temporária já treinada, convertendo os melhores talentos em colaboradores permanentes com menor custo.',
     category: 'Para Empresas',
-    publishedAt: '2026-12-09',
-    updatedAt: '2026-12-10',
+    publishedAt: '2026-12-06',
+    updatedAt: '2026-12-06',
     readingTime: '10 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -4386,6 +4386,472 @@ export const BLOG_ARTICLES: BlogArticle[] = [
         question: 'Qual a principal vantagem da efetivação de temporários para o comércio de rua de Olímpia?',
         answer:
           'A segurança de contar com um profissional de confiança que já conhece a clientela habitual e a rotina do comércio local, aumentando as vendas e diminuindo falhas no caixa.',
+      },
+    ],
+  },
+
+  // --- Novos Artigos para Cada Categoria (Lote 1: Currículo, Mercado Regional, Entrevistas, Primeiro Emprego) ---
+  {
+    slug: 'curriculo-com-inteligencia-artificial-chatgpt-dicas-erros',
+    title: 'Currículo com Inteligência Artificial: como usar ChatGPT para aprimorar seu texto sem criar clichês genéricos',
+    excerpt:
+      'Aprenda comandos práticos para melhorar a clareza do resumo profissional e das realizações no currículo usando IA, evitando respostas artificiais que recrutadores descartam na triagem.',
+    category: 'Currículo',
+    publishedAt: '2026-12-07',
+    updatedAt: '2026-12-07',
+    readingTime: '9 min de leitura',
+    author: 'Consultoria de Carreira RH Olímpia',
+    keywords: [
+      'currículo com IA',
+      'ChatGPT para currículo',
+      'resumo profissional inteligência artificial',
+      'dicas de currículo Olímpia',
+      'como fazer currículo',
+    ],
+    sections: [
+      {
+        heading: 'A ascensão da inteligência artificial na elaboração de currículos',
+        paragraphs: [
+          'Ferramentas de IA generativa tornaram-se aliadas poderosas de quem está em busca de recolocação ou do primeiro emprego em Olímpia e região. No entanto, o uso incorreto tem gerado um efeito colateral preocupante: milhares de currículos idênticos, repletos de adjetivos genéricos como "profissional altamente motivado, dinâmico e focado em sinergias".',
+          'Recrutadores experientes identificam imediatamente textos pasteurizados gerados sem supervisão humana. A inteligência artificial não deve inventar quem você é, mas ajudá-lo a organizar, lapidar e quantificar suas experiências reais com objetividade.',
+          'Neste guia, você aprenderá a formular comandos (prompts) eficazes que extraem o melhor da tecnologia sem perder a autenticidade e a aderência às vagas locais.',
+        ],
+        bullets: [
+          'Uso inteligente: revisão gramatical, reestruturação de frases longas e sugestão de verbos de ação;',
+          'Risco do copia e cola: textos excessivamente rebuscados não combinam com a realidade de vagas operacionais e geram desconfiança na entrevista;',
+          'Privacidade de dados: nunca insira documentos pessoais sensíveis (como CPF, RG ou endereço completo) em prompts de IA pública.',
+        ],
+      },
+      {
+        heading: '3 prompts práticos para transformar o seu currículo',
+        paragraphs: [
+          'Copie e adapte os modelos de instrução abaixo para obter sugestões assertivas:',
+          '1. Para o Resumo Profissional: "Atuo na área de [ex: recepção de hotel / vendas no comércio] há [X] anos em Olímpia. Minhas maiores qualidades são [pontualidade, atendimento ao cliente, caixa]. Reescreva um resumo profissional de 3 linhas, em tom direto, sem palavras rebuscadas e focado em resultados."',
+          '2. Para transformar tarefas em realizações: "Minha função era repor mercadorias no supermercado. Ajude-me a reescrever isso destacando controle de validade, organização de gôndolas e redução de perdas de produtos."',
+          '3. Para alinhar com a vaga: "Leia esta descrição da vaga [colar trecho da vaga] e compare com as minhas experiências [colar histórico]. Aponte quais palavras-chave importantes eu esqueci de citar no meu currículo."',
+        ],
+      },
+      {
+        heading: 'O que nunca deixar a inteligência artificial fazer por você',
+        paragraphs: [
+          'Jamais permita que a ferramenta invente softwares que você não domina, idiomas que você não fala ou cursos que não concluiu.',
+          'Lembre-se: o currículo garante a chamada para a entrevista, mas é na conversa pessoal que o recrutador testa suas histórias. A incoerência entre o papel e a fala presencial é a causa número um de reprovação imediata.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Os recrutadores usam ferramentas para detectar texto feito por IA no currículo?',
+        answer:
+          'Muitas plataformas de triagem já contam com sinalizadores de IA, mas o maior detector é o próprio olho do selecionador, que percebe clichês artificiais logo nas primeiras linhas.',
+      },
+      {
+        question: 'Posso pedir para a IA criar um currículo do zero se não tenho experiência?',
+        answer:
+          'Você deve fornecer suas atividades reais (trabalhos voluntários, projetos escolares, cursos). A IA pode ajudar a estruturar essas vivências de forma profissional.',
+      },
+      {
+        question: 'É melhor salvar o currículo final em Word ou em PDF?',
+        answer:
+          'Sempre em formato PDF padrão, garantindo que a formatação não se desconfigure ao ser aberto no celular ou computador do recrutador.',
+      },
+    ],
+  },
+  {
+    slug: 'agroindustria-e-usinas-sucroalcooleiras-olimpia-barretos-vagas',
+    title: 'Agroindústria e Setor Sucroalcooleiro em Olímpia e Barretos: funções em alta, safra, entressafra e requisitos',
+    excerpt:
+      'Entenda como funciona a contratação nas usinas de açúcar, etanol, bioenergia e citricultura regional: cargos técnicos, logística, manutenção e como se preparar para o ciclo produtivo.',
+    category: 'Mercado Regional',
+    publishedAt: '2026-12-08',
+    updatedAt: '2026-12-08',
+    readingTime: '10 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'usinas Olímpia Barretos vagas',
+      'agroindústria noroeste paulista',
+      'empregos safra cana açúcar',
+      'manutenção industrial usina',
+      'mercado regional agronegócio',
+    ],
+    sections: [
+      {
+        heading: 'A força do agronegócio e das bioindústrias no noroeste paulista',
+        paragraphs: [
+          'Embora Olímpia seja amplamente conhecida pelo turismo das águas quentes, a microrregião que abrange Severínia, Cajobi, Guaraci, Barretos e Bebedouro abriga um dos mais pujantes polos agroindustriais do planeta.',
+          'Usinas de açúcar, etanol e cogeração de energia elétrica a partir da biomassa da cana, além de processadoras de suco de laranja e frigoríficos, empregam dezenas de milhares de profissionais em regimes formais com estabilidade e pacotes atrativos de benefícios.',
+          'Com a mecanização total da colheita e a digitalização do campo, o perfil da mão de obra mudou drasticamente: o mercado busca profissionais técnicos, operadores qualificados de máquinas e especialistas em manutenção industrial.',
+        ],
+        bullets: [
+          'Ciclo da Safra (geralmente de abril a dezembro): pico de produção industrial, moagem contínua e logística pesada de transporte;',
+          'Ciclo da Entressafra (janeiro a março): desmontagem, reforma preventiva de caldeiras, moendas, esteiras e manutenção geral da frota;',
+          'Benefícios diferenciados: transporte fretado para cidades da comarca, plano de saúde, refeitório industrial e participação nos lucros e resultados (PLR).',
+        ],
+      },
+      {
+        heading: 'As 5 funções mais requisitadas pelas usinas da nossa região',
+        paragraphs: [
+          '1. Mecânico de Manutenção Industrial e Automotiva: profissionais com conhecimento em hidráulica, pneumática, solda e motores a diesel para caminhões e colhedoras.',
+          '2. Eletricista e Instrumentista Industrial: responsáveis pela automação de painéis, caldeiras e processos de destilação contínua.',
+          '3. Operador de Máquinas Agrícolas (Colhedoras e Tratores): exige CNH categoria C, D ou E e cursos específicos de operação de máquinas computadorizadas com GPS.',
+          '4. Auxiliar de Laboratório Industrial e Controle de Qualidade: testes químicos de sacarose (POL), teor alcoólico e pureza da água industrial.',
+          '5. Técnico em Segurança do Trabalho: fiscalização rigorosa de normas como NR-12 (máquinas), NR-33 (espaços confinados) e NR-35 (trabalho em altura).',
+        ],
+      },
+      {
+        heading: 'Como ingressar no setor mesmo sem experiência prévia',
+        paragraphs: [
+          'Muitas usinas da região abrem anualmente programas de formação técnica em parceria com o SENAI de Barretos e Sertãozinho, selecionando jovens aprendizes e ajudantes para capacitação interna.',
+          'Ter cursos básicos de segurança do trabalho (especialmente NRs) e carteira de habilitação atualizada multiplica suas chances de convocação nos processos seletivos sazonais.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Quem trabalha na usina é dispensado na entressafra?',
+        answer:
+          'Não necessariamente. A grande maioria dos operadores de máquinas e equipes de fábrica é mantida na entressafra para executar a manutenção pesada e reforma dos equipamentos industriais.',
+      },
+      {
+        question: 'As usinas oferecem transporte para quem mora em Severínia ou Cajobi?',
+        answer:
+          'Sim, a imensa maioria dos grupos sucroenergéticos mantém linhas diárias de ônibus fretados que passam pelos bairros centrais e periféricos de cidades vizinhas.',
+      },
+      {
+        question: 'Qual a escolaridade mínima exigida para operador de colhedora de cana?',
+        answer:
+          'Geralmente exige-se ensino fundamental completo ou médio, CNH categoria C ou D e certificado de curso de operação de colhedora mecanizada.',
+      },
+    ],
+  },
+  {
+    slug: 'como-explicar-gap-periodo-sem-trabalhar-entrevista-emprego',
+    title: 'Como explicar períodos sem trabalhar (Gaps no Currículo) na entrevista sem constrangimento',
+    excerpt:
+      'Dicas para justificar pausas na carreira por maternidade, estudos, transição profissional ou cuidados com familiares de forma transparente, transmitindo maturidade e foco no futuro.',
+    category: 'Entrevistas',
+    publishedAt: '2026-12-08',
+    updatedAt: '2026-12-08',
+    readingTime: '9 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'gap no currículo entrevista',
+      'período sem trabalhar como justificar',
+      'pausa na carreira como explicar',
+      'perguntas difíceis entrevista',
+      'dicas de entrevista de emprego',
+    ],
+    sections: [
+      {
+        heading: 'Gaps no currículo são normais e acontecem com os melhores profissionais',
+        paragraphs: [
+          'Ficar alguns meses ou até anos fora do mercado formal de trabalho é uma realidade comum na vida de qualquer pessoa. Maternidade, cuidados intensivos com pais idosos, dedicação integral aos estudos, tratamentos de saúde ou até o fechamento de uma empresa anterior são situações plenamente compreensíveis.',
+          'O problema nunca é o intervalo em si, mas a insegurança ou as tentativas de mentir quando a pergunta inevitável surge: "O que você fez durante esse período em que não consta registro em carteira?".',
+          'Recrutadores em Olímpia e região valorizam candidatos transparentes, que explicam o motivo da pausa de forma serena e rapidamente direcionam a conversa para a sua motivação e prontidão atual para voltar a produzir.',
+        ],
+        bullets: [
+          'Nunca invente empresas fantasmas: mentiras sobre vínculos anteriores são facilmente desmentidas na checagem da Carteira Digital;',
+          'Seja conciso: explique a razão em 2 ou 3 frases sem entrar em detalhes íntimos desnecessários;',
+          'Conecte com o presente: enfatize que a situação que motivou a pausa está 100% resolvida e que sua energia está voltada ao trabalho.',
+        ],
+      },
+      {
+        heading: 'Exemplos práticos de respostas para cada situação comum',
+        paragraphs: [
+          '1. Pausa para maternidade ou cuidados com a família: "Optei por me dedicar aos primeiros anos do meu filho. Durante esse período, mantive-me ativa fazendo cursos online de [X]. Hoje meu filho já está na escola/com suporte familiar e minha disponibilidade de horários é total."',
+          '2. Demissão e busca prolongada por emprego: "Após a saída da última empresa, aproveitei os primeiros meses para me qualificar na área de [X] e atuei com vendas autônomas para complementar a renda. Agora estou focado em retomar minha trajetória formal."',
+          '3. Pausa para tratamento de saúde pessoal: "Passei por uma questão de saúde que exigiu repouso temporário. O tratamento foi concluído com sucesso, recebi alta médica definitiva e estou com disposição plena para reassumir uma rotina intensa."',
+        ],
+      },
+      {
+        heading: 'Destaque o que você aprendeu durante o intervalo',
+        paragraphs: [
+          'Se durante o período sem registro você realizou bicos, cuidou de finanças domésticas, fez cursos gratuitos ou participou de projetos voluntários em Olímpia, mencione essas vivências como desenvolvimento de resiliência e planejamento.',
+          'Isso demonstra ao entrevistador que você é uma pessoa dinâmica, que não se acomoda mesmo diante de adversidades.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Devo colocar o motivo do período sem trabalhar escrito no currículo?',
+        answer:
+          'Não é necessário detalhar no currículo. Deixe para explicar presencialmente na entrevista com tranquilidade e tom positivo.',
+      },
+      {
+        question: 'Trabalho informal (como Uber ou confeitaria caseira) conta como experiência?',
+        answer:
+          'Sim! Atividades autônomas mostram iniciativa, responsabilidade financeira e atendimento ao público, sendo muito bem vistas por recrutadores.',
+      },
+      {
+        question: 'O que fazer se o entrevistador insistir em perguntas pessoais desconfortáveis?',
+        answer:
+          'Responda com elegância focando na sua capacidade profissional: "Essa questão familiar foi plenamente solucionada e hoje meu foco absoluto é cumprir com excelência as metas desta vaga."',
+      },
+    ],
+  },
+  {
+    slug: 'comunicacao-assertiva-ambiente-corporativo-jovens-iniciantes',
+    title: 'Comunicação Assertiva para Jovens Iniciantes: como falar com chefes, colegas e clientes com segurança',
+    excerpt:
+      'Guia de sobrevivência no primeiro emprego: como tirar dúvidas sem medo de errar, etiqueta em mensagens de WhatsApp corporativo, postura em reuniões e como pedir orientações.',
+    category: 'Primeiro Emprego',
+    publishedAt: '2026-12-09',
+    updatedAt: '2026-12-09',
+    readingTime: '8 min de leitura',
+    author: 'Consultoria de Carreira RH Olímpia',
+    keywords: [
+      'comunicação assertiva primeiro emprego',
+      'etiqueta profissional jovem aprendiz',
+      'como falar com o chefe sem medo',
+      'postura no primeiro trabalho',
+      'dicas primeiro emprego',
+    ],
+    sections: [
+      {
+        heading: 'O medo de perguntar e a importância da comunicação no início de carreira',
+        paragraphs: [
+          'Para quem acaba de ingressar no primeiro emprego ou estágio em Olímpia, o ambiente de trabalho pode parecer intimidador. É muito comum o jovem ter vergonha de fazer perguntas para não parecer despreparado, preferindo tentar adivinhar como a tarefa deve ser feita.',
+          'Esse é o erro mais perigoso no início da carreira: errar por falta de alinhamento gera retrabalho para a equipe e prejuízos no atendimento aos clientes. Nenhum gestor espera que um iniciante saiba tudo, mas todos esperam que ele tenha a humildade e a clareza de pedir instruções.',
+          'Comunicação assertiva é a capacidade de expressar ideias, dúvidas e necessidades de forma clara, educada e firme, sem ser agressivo e sem se anular pela timidez.',
+        ],
+        bullets: [
+          'Tenha sempre um bloco de anotações: anote o passo a passo das explicações para não precisar perguntar o mesmo procedimento cinco vezes;',
+          'Pergunte com foco na solução: em vez de dizer apenas "não sei fazer", diga: "Entendi até esta etapa, você pode me orientar como concluo o restante?";',
+          'Assuma pequenos erros imediatamente: avise seu supervisor com rapidez para corrigir o problema antes que ele chegue ao cliente final.',
+        ],
+      },
+      {
+        heading: 'Etiqueta no WhatsApp e e-mail corporativo',
+        paragraphs: [
+          'Muitas empresas utilizam grupos de WhatsApp para alinhamentos rápidos. Nunca confunda o grupo da empresa com o chat dos amigos:',
+          '1. Evite gírias excessivas, figurinhas informais e áudios longos de vários minutos.',
+          '2. Respeite os horários contratuais e responda com mensagens pontuais confirmando o recebimento das tarefas ("Ciente, vou providenciar").',
+          '3. Em e-mails, comece sempre com uma saudação formal ("Bom dia, [Nome]"), seja direto no assunto e encerre com cordialidade ("Atenciosamente, [Seu Nome]").',
+        ],
+      },
+      {
+        heading: 'Como lidar com feedbacks e críticas sem levar para o lado pessoal',
+        paragraphs: [
+          'Quando um líder chamar sua atenção sobre uma tarefa mal executada, respire fundo e ouça até o fim sem interromper para dar desculpas.',
+          'Feedback no trabalho não é um ataque à sua pessoa, mas uma bússola para o seu crescimento profissional. Agradeça o toque e pergunte o que pode fazer de diferente na próxima entrega.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Posso usar fone de ouvido durante o expediente de trabalho?',
+        answer:
+          'Apenas se a empresa expressamente autorizar e se a sua função não exigir atendimento direto ao público ou comunicação constante com a equipe.',
+      },
+      {
+        question: 'O que fazer se um colega mais velho for grosseiro ao me ensinar?',
+        answer:
+          'Mantenha o respeito, foque na tarefa e, se o comportamento for repetitivo e desrespeitoso, converse calmamente com o RH ou com o gestor responsável pelo setor.',
+      },
+      {
+        question: 'Como avisar que vou me atrasar por imprevisto no transporte?',
+        answer:
+          'Envie uma mensagem educada ao seu supervisor imediato antes do horário de entrada, informando o ocorrido e estimando o horário aproximado de chegada à empresa.',
+      },
+    ],
+  },
+  {
+    slug: 'equipamentos-de-protecao-individual-epi-direitos-recusa-clt',
+    title:
+      'EPI no Trabalho: Direitos do Empregado, Deveres da Empresa e Quando Recusar a Atividade por Risco Grave',
+    excerpt:
+      'A legislação trabalhista garante que todo EPI deve ser fornecido gratuitamente e em perfeito estado. Entenda seus direitos, as obrigações da empresa e quando o trabalhador pode se recusar a operar sem proteção.',
+    category: 'Direitos e Contratos',
+    publishedAt: '2026-12-09',
+    updatedAt: '2026-12-09',
+    readingTime: '7 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'EPI CLT direitos',
+      'NR 06 equipamento protecao individual',
+      'recusa de trabalho risco grave e iminente',
+      'quem paga o EPI no trabalho',
+      'seguranca do trabalho olimpia e regiao',
+    ],
+    sections: [
+      {
+        heading: 'O que diz a Norma Regulamentadora 06 (NR-06) e o Artigo 166 da CLT',
+        paragraphs: [
+          'O fornecimento de Equipamento de Proteção Individual (EPI) é obrigação inegociável do empregador, expressa tanto no artigo 166 da Consolidação das Leis do Trabalho (CLT) quanto na Norma Regulamentadora nº 06 (NR-06) do Ministério do Trabalho e Emprego.',
+          'A empresa é obrigada a fornecer ao empregado, gratuitamente, EPI adequado ao risco, em perfeito estado de conservação e funcionamento, sempre que as medidas de proteção coletiva não forem viáveis ou não oferecerem proteção completa contra os riscos de acidentes e doenças ocupacionais.',
+          'Qualquer desconto em holerite referente ao custo do EPI é estritamente ilegal, exceto em situações comprovadas de dolo (quando o colaborador estraga propositalmente o equipamento) e com previsão contratual prévia.',
+        ],
+        bullets: [
+          'Fornecimento 100% gratuito: a empresa não pode cobrar mensalidade, caução ou taxa de reposição por desgaste natural;',
+          'Certificado de Aprovação (CA) válido: todo EPI deve obrigatoriamente possuir o número do CA emitido pelo Ministério do Trabalho gravado de forma legível;',
+          'Substituição imediata: se o EPI for danificado ou extraviado involuntariamente durante a jornada, o empregador deve substituí-lo sem custo antes do retorno à função.',
+        ],
+      },
+      {
+        heading: 'Deveres do trabalhador e o uso obrigatório do equipamento',
+        paragraphs: [
+          'Assim como a empresa tem o dever de fornecer, fiscalizar e treinar, o empregado tem o dever legal de utilizar o EPI exclusivamente para a finalidade a que se destina.',
+          'A recusa injustificada do empregado em usar o EPI fornecido constitui ato faltoso, sujeito a penalidades graduais que começam com advertência verbal e escrita, passam por suspensão disciplinar e podem culminar em demissão por justa causa (art. 158 da CLT).',
+          'Portanto, o profissional deve zelar pela conservação do material, comunicar qualquer alteração que o torne impróprio para uso e cumprir rigorosamente as normas internas de segurança da empresa.',
+        ],
+      },
+      {
+        heading: 'O Direito de Recusa ao trabalho: quando o trabalhador pode parar a atividade?',
+        paragraphs: [
+          'O chamado Direito de Recusa está amparado pela NR-01 e pelo princípio fundamental da dignidade humana. Quando o trabalhador constatar uma situação de trabalho que envolva risco grave e iminente à sua vida ou integridade física decorrente da ausência de EPIs ou falhas severas nas proteções coletivas, ele tem o respaldo jurídico para interromper imediatamente a atividade.',
+          'Para exercer esse direito com segurança jurídica, o empregado deve comunicar imediatamente o seu supervisor direto, o cipeiro ou o técnico de segurança do trabalho da empresa, relatando os motivos da paralisação.',
+          'O colaborador não pode sofrer nenhum tipo de sanção disciplinar, corte salarial ou represália por exercer o direito de recusa de boa-fé até que as condições seguras sejam plenamente restabelecidas.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'A empresa pode descontar do meu salário se o EPI estragar trabalhando?',
+        answer:
+          'Não. O desgaste natural decorrente do uso diário na operação é de responsabilidade exclusiva do empregador, que deve fornecer novo equipamento sem custo.',
+      },
+      {
+        question: 'Posso levar o EPI para casa após o expediente?',
+        answer:
+          'Depende da norma interna da empresa e do tipo de equipamento. Itens de uso pessoal diário (como calçados de segurança ou óculos) podem ser guardados pelo colaborador conforme orientações da CIPA, enquanto equipamentos pesados ou de uso compartilhado devem permanecer nos armários da empresa.',
+      },
+      {
+        question: 'O que fazer se a empresa se recusar a fornecer luvas ou máscaras em área insalubre?',
+        answer:
+          'Comunique formalmente o departamento de RH, a CIPA ou a delegacia regional do trabalho/sindicato da categoria. Trabalhar sem proteção adequada gera passivo trabalhista de adicional de insalubridade e indenizações.',
+      },
+    ],
+  },
+  {
+    slug: 'regras-banco-de-horas-acordo-individual-coletivo-limites-clt',
+    title:
+      'Banco de Horas na CLT: Acordo Individual x Coletivo, Limite Diário e Regras de Pagamento',
+    excerpt:
+      'O banco de horas é um mecanismo legal para compensar jornadas extraordinárias sem pagamento imediato. Conheça os limites de 2h diárias, prazos de compensação e direitos em caso de rescisão.',
+    category: 'Leis Trabalhistas',
+    publishedAt: '2026-12-10',
+    updatedAt: '2026-12-10',
+    readingTime: '7 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'banco de horas CLT regras',
+      'acordo individual de compensacao',
+      'horas extras compensacao banco de horas',
+      'limite horas extras diarias CLT',
+      'quitacao de banco de horas rescisao',
+    ],
+    sections: [
+      {
+        heading: 'Como funciona o Banco de Horas após a Reforma Trabalhista (Lei 13.467/2017)',
+        paragraphs: [
+          'O banco de horas é um sistema de compensação que permite à empresa creditar as horas trabalhadas além da jornada normal para que sejam usufruídas como folga ou redução de expediente em outro dia, sem a necessidade de pagamento imediato como hora extra remunerada.',
+          'Com a Reforma Trabalhista, o banco de horas passou a poder ser instituído por acordo individual escrito direto entre empregado e empregador, desde que a compensação ocorra no prazo máximo de 6 (seis) meses (art. 59, § 5º da CLT).',
+          'Caso o prazo de compensação seja de até 1 (um) ano, a legislação continua exigindo a celebração de Acordo ou Convenção Coletiva de Trabalho com a participação do respectivo sindicato de trabalhadores.',
+        ],
+        bullets: [
+          'Acordo tácito ou individual no mesmo mês: a compensação dentro do próprio mês trabalhado dispensa formalidades complexas;',
+          'Acordo individual escrito: validade de até 6 meses para que o saldo de horas seja zerado por meio de folgas compensatórias;',
+          'Acordo coletivo com sindicato: prazo estendido de até 1 ano para compensação das horas acumuladas.',
+        ],
+      },
+      {
+        heading: 'Limites legais da jornada e o teto de 2 horas extras diárias',
+        paragraphs: [
+          'Mesmo com o banco de horas implementado, a empresa não pode exigir jornadas ilimitadas. O artigo 59 da CLT estabelece expressamente que a jornada de trabalho só pode ser prorrogada em até 2 (duas) horas suplementares por dia.',
+          'Exigir que o colaborador trabalhe 12 ou 14 horas diárias de forma rotineira descaracteriza a validade do acordo de banco de horas perante a Justiça do Trabalho, gerando a condenação da empresa ao pagamento integral de todas as horas excedentes acrescidas do adicional de 50%.',
+          'Além disso, o descanso semanal remunerado (DSR) e os intervalos intra e interjornada (mínimo de 11 horas entre uma jornada e outra) continuam sendo de cumprimento obrigatório e inegociável.',
+        ],
+      },
+      {
+        heading: 'O que acontece com o saldo positivo ou negativo na rescisão do contrato?',
+        paragraphs: [
+          'Se o contrato de trabalho for encerrado (seja por pedido de demissão, demissão com ou sem justa causa) e o colaborador tiver saldo positivo no banco de horas, essas horas não podem ser perdidas: a empresa deve pagá-las como horas extras na rescisão, com acréscimo mínimo legal de 50% (ou percentual maior estipulado em convenção coletiva).',
+          'Por outro lado, caso o colaborador esteja com saldo negativo de horas (devendo horas à empresa) e seja dispensado sem justa causa, a jurisprudência majoritária entende que a empresa não pode descontar esse débito do acerto rescisório, salvo se houver cláusula expressa no acordo coletivo ou culpa exclusiva do empregado por faltas injustificadas.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Tenho direito de escolher em que dias vou folgar para compensar as horas?',
+        answer:
+          'Em regra, a concessão da folga compensatória depende de alinhamento com a gestão para não prejudicar o fluxo operacional, mas muitas convenções coletivas preveem aviso prévio e concordância mútua entre líder e liderado.',
+      },
+      {
+        question: 'Se passar do prazo de 6 meses sem folga, a empresa é obrigada a me pagar?',
+        answer:
+          'Sim. Vencido o período pactuado no acordo individual sem a devida compensação, as horas excedentes tornam-se exigíveis e devem ser quitadas na folha de pagamento seguinte com o adicional de horas extras (mínimo de 50%).',
+      },
+      {
+        question: 'Quem trabalha em regime de tempo parcial pode ter banco de horas?',
+        answer:
+          'A CLT permite prorrogação da jornada em regime parcial apenas até o limite de 6 horas diárias, mediante compensação direta na semana seguinte, sendo vedado o banco de horas de longo prazo.',
+      },
+    ],
+  },
+  {
+    slug: 'como-reduzir-absenteismo-atestados-equipes-comercio-hotelaria',
+    title:
+      'Como Reduzir o Absenteísmo e o Excesso de Atestados em Equipes do Comércio e Hotelaria',
+    excerpt:
+      'Faltas repentinas e atestados em série desestruturam escalas no comércio e na hotelaria de Olímpia. Descubra como líderes e empresários podem agir preventivamente para manter a equipe engajada e saudável.',
+    category: 'Para Empresas',
+    publishedAt: '2026-12-10',
+    updatedAt: '2026-12-10',
+    readingTime: '8 min de leitura',
+    author: 'Consultoria de Carreira RH Olímpia',
+    keywords: [
+      'reduzir absenteismo comercio e hotelaria',
+      'gestao de atestados medicos empresa',
+      'sobrecarga de equipe turnover olimpia',
+      'escala de trabalho saudavel comercio',
+      'clima organizacional e retencao de talentos',
+    ],
+    sections: [
+      {
+        heading: 'O impacto do absenteísmo nas operações intensivas de atendimento',
+        paragraphs: [
+          'Em cidades turísticas como Olímpia e nas cidades vizinhas do interior paulista, os setores hoteleiro, gastronômico e comercial operam sob constante pressão de público, especialmente nos fins de semana e temporadas de férias escolares.',
+          'Quando um recepcionista, garçom, camareira ou estoquista falta sem aviso prévio, a sobrecarga recai imediatamente sobre os colegas de turno. Esse estresse em cadeia eleva o cansaço geral, prejudica o atendimento aos hóspedes e clientes e estimula novos episódios de faltas e atestados.',
+          'Tratar o absenteísmo apenas como um problema disciplinar é um erro estratégico. Na imensa maioria dos casos, o excesso de atestados médicos é sintoma de exaustão física, ergonomia deficiente ou desmotivação gerencial.',
+        ],
+      },
+      {
+        heading: 'Diagnóstico de causas: separando problemas de saúde, ergonomia e liderança tóxica',
+        paragraphs: [
+          'Para atacar a raiz do problema, o setor de Recursos Humanos e a diretoria devem analisar métricas detalhadas dos atestados médicos entregues:',
+          '1. CID mais frequentes: se há predominância de dores osteomusculares (tendinites, lombalgias), revise o peso de cargas e pausas ergonômicas de camareiras e estoquistas.',
+          '2. Concentração setorial: se um determinado departamento ou turno tem o triplo de faltas em relação aos demais, o gargalo costuma estar no estilo de liderança do encarregado ou na cobrança desmedida de metas.',
+          '3. Dias críticos: picos de faltas às segundas-feiras ou logo após feriados exigem revisão nos critérios de concessão de folgas e transparência na escala de revezamento.',
+        ],
+      },
+      {
+        heading: 'Plano de ação: 4 medidas práticas para reter talentos e estabilizar a operação',
+        paragraphs: [
+          'Empresas que conseguem reduzir o absenteísmo em mais de 40% adotam um conjunto harmônico de valorização, saúde preventiva e flexibilidade:',
+        ],
+        bullets: [
+          'Publicação antecipada das escalas: divulgue a escala mensal com no mínimo 10 a 15 dias de antecedência para que os colaboradores consigam planejar sua vida familiar e consultas médicas programadas;',
+          'Entrevista de retorno ao trabalho (acolhimento): após ausências médicas, o RH ou líder deve conversar com o profissional de forma humanizada, compreendendo se há necessidade de readequação provisória;',
+          'Programa de ergonomia e ginástica laboral: pausas ativas de 10 minutos diários em setores de alto esforço reduzem drasticamente afastamentos ortopédicos;',
+          'Reconhecimento e bonificação por assiduidade coletiva: premie a equipe inteira que mantiver a operação plena com metas claras e recompensas tangíveis (folgas bônus ou vales extras).',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'A empresa pode recusar um atestado médico emitido por médico particular?',
+        answer:
+          'Não, desde que o atestado contenha o CRM do médico, assinatura e data válidas. A recusa injustificada é passível de processo trabalhista e danos morais.',
+      },
+      {
+        question: 'É permitido ligar para o colaborador no dia em que ele está de atestado?',
+        answer:
+          'Não. O período de atestado médico é destinado exclusivamente ao repouso e tratamento da saúde do empregado. Demandar tarefas ou pressionar o colaborador durante a licença configura assédio moral.',
+      },
+      {
+        question: 'Como saber se uma taxa de absenteísmo está alta na hotelaria?',
+        answer:
+          'Na hotelaria e comércio, taxas de absenteísmo acima de 4% a 5% já indicam um sinal de alerta vermelho, exigindo auditoria imediata de processos internos e clima laboral.',
       },
     ],
   },

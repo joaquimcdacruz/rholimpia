@@ -436,7 +436,8 @@ export async function renderPublicPageHtml(
     }
   }
 
-  const activeTab = route.kind === 'tab' ? route.tab : 'vagas';
+  const rawTab = route.kind === 'tab' ? route.tab : 'vagas';
+  const activeTab = rawTab === 'contato' ? 'fale-conosco' : rawTab;
   const seo = buildTabSeoPayload(activeTab, base, jobs);
 
   let bodyInner = '';
@@ -495,6 +496,22 @@ export async function renderPublicPageHtml(
             )
             .join('')}
         </ul>
+      </section>
+    `);
+  } else if (activeTab === 'fale-conosco') {
+    bodyInner = renderPortalShellHtml(`
+      <section class="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+        <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900">${escapeHtml(seo.title)}</h1>
+        <p class="text-sm text-slate-700">${escapeHtml(seo.description)}</p>
+        <p class="text-sm text-slate-700">Atendimento direto para candidatos e empresas de Olímpia e região: contato@rholimpia.com.br</p>
+      </section>
+    `);
+  } else if (activeTab === 'privacidade' || activeTab === 'termos') {
+    bodyInner = renderPortalShellHtml(`
+      <section class="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+        <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900">${escapeHtml(seo.title)}</h1>
+        <p class="text-sm text-slate-700">${escapeHtml(seo.description)}</p>
+        <p class="text-sm text-slate-700">Portal RH Olímpia · Transparência, proteção de dados pessoais (LGPD) e segurança para candidatos e empresas.</p>
       </section>
     `);
   } else {

@@ -215,7 +215,8 @@ export function parseRouteFromPathAndSearch(
     return { kind: 'tab', tab: 'vagas', searchQuery: querySearch.trim() };
   }
 
-  const segment = cleanPath.replace(/^\/+/, '');
+  const rawSegment = cleanPath.replace(/^\/+/, '').toLowerCase();
+  const segment = rawSegment === 'contato' ? 'fale-conosco' : rawSegment;
   return {
     kind: 'tab',
     tab: segment || 'inicio',

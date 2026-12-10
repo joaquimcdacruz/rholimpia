@@ -134,7 +134,7 @@ export function ResumeControlView({
   const [desiredRole, setDesiredRole] = useState('');
   const [desiredDepartments, setDesiredDepartments] = useState<JobCategory[]>([]);
   const [preferredStoreUnit, setPreferredStoreUnit] = useState('');
-  const [experienceLevel, setExperienceLevel] = useState<string>(EXPERIENCE_LEVEL_OPTIONS[2]);
+  const [experienceLevel, setExperienceLevel] = useState<string>('');
   const [salaryExpectation, setSalaryExpectation] = useState('');
   const [educationLevel, setEducationLevel] = useState<string>(EDUCATION_LEVEL_OPTIONS[3]);
   const [summary, setSummary] = useState('');
@@ -192,7 +192,7 @@ export function ResumeControlView({
       setDesiredRole(activeResume.desiredRole);
       setDesiredDepartments(activeResume.desiredDepartments || []);
       setPreferredStoreUnit(activeResume.preferredStoreUnit || '');
-      setExperienceLevel(activeResume.experienceLevel || EXPERIENCE_LEVEL_OPTIONS[2]);
+      setExperienceLevel(activeResume.experienceLevel || '');
       setSalaryExpectation(activeResume.salaryExpectation || '');
       setEducationLevel(activeResume.educationLevel || '');
       setSummary(activeResume.summary);
@@ -300,7 +300,7 @@ export function ResumeControlView({
       desiredRole: desiredRole.trim(),
       desiredDepartments: desiredDepartments.length > 0 ? desiredDepartments : undefined,
       preferredStoreUnit: preferredStoreUnit.trim() || undefined,
-      experienceLevel: experienceLevel || 'Pleno',
+      experienceLevel: experienceLevel || '',
       salaryExpectation: salaryExpectation.trim() || undefined,
       educationLevel: educationLevel.trim() || undefined,
       summary,
@@ -370,7 +370,7 @@ export function ResumeControlView({
     setDesiredRole(candidate?.desiredRole || '');
     setDesiredDepartments([]);
     setPreferredStoreUnit('');
-    setExperienceLevel(candidate?.experienceLevel || EXPERIENCE_LEVEL_OPTIONS[2]);
+    setExperienceLevel(candidate?.experienceLevel || '');
     setSalaryExpectation('');
     setEducationLevel(EDUCATION_LEVEL_OPTIONS[3]);
     setSummary(candidate?.summary || '');
@@ -979,9 +979,9 @@ export function ResumeControlView({
                   <label className="block text-xs font-medium text-slate-700 mb-1">
                     Privacidade do currículo
                   </label>
-                  <div className="w-full inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold border border-emerald-200 rounded-lg bg-emerald-50/70 text-emerald-900">
-                    <Lock className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
-                    <span className="truncate">Somente você e empresas aplicadas</span>
+                  <div className="w-full inline-flex items-start gap-2 px-3 py-2 text-xs font-semibold border border-emerald-200 rounded-lg bg-emerald-50/70 text-emerald-900">
+                    <Lock className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
+                    <span className="leading-snug break-words">Somente você e empresas aplicadas</span>
                   </div>
                 </div>
 
@@ -1029,7 +1029,7 @@ export function ResumeControlView({
                   [
                     { id: 'all', label: 'Visão completa' },
                     { id: 'pessoais', label: '1. Pessoais' },
-                    { id: 'objetivo', label: '2. Objetivo e Lojas' },
+                    { id: 'objetivo', label: '2. Objetivo e Áreas' },
                     { id: 'resumo', label: '3. Resumo e Skills' },
                     { id: 'experiencias', label: '4. Experiências' },
                     { id: 'formacao', label: '5. Formação e Cursos' },
@@ -1342,6 +1342,7 @@ export function ResumeControlView({
                       onChange={(e) => setExperienceLevel(e.target.value)}
                       className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600"
                     >
+                      <option value="">Selecione seu nível de experiência</option>
                       {EXPERIENCE_LEVEL_OPTIONS.map((lv) => (
                         <option key={lv} value={lv}>
                           {lv}
@@ -1379,29 +1380,34 @@ export function ResumeControlView({
                   </div>
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-medium text-slate-700 mb-1">
-                      Loja / Unidade de preferência no Iquegami
+                      Região ou unidade de preferência (opcional)
                     </label>
                     <select
                       value={preferredStoreUnit}
                       onChange={(e) => setPreferredStoreUnit(e.target.value)}
                       className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600"
                     >
-                      <option value="">Qualquer unidade próxima à minha cidade</option>
-                      {IQUEGAMI_STORES.map((store) => (
-                        <option
-                          key={store.number}
-                          value={`${store.name} (${store.city} — ${store.neighborhood})`}
-                        >
-                          {store.name} · {store.city} ({store.neighborhood})
-                        </option>
-                      ))}
+                      <option value="">Qualquer empresa ou unidade próxima à minha cidade</option>
+                      <option value="Centro / Região Central">Centro / Região Central</option>
+                      <option value="Parques, Hotéis e Resorts">Parques, Hotéis e Resorts</option>
+                      <option value="Distrito Industrial / Rodovias">Distrito Industrial / Rodovias</option>
+                      <optgroup label="Unidades parceiras — Iquegami Supermercados">
+                        {IQUEGAMI_STORES.map((store) => (
+                          <option
+                            key={store.number}
+                            value={`${store.name} (${store.city} — ${store.neighborhood})`}
+                          >
+                            {store.name} · {store.city} ({store.neighborhood})
+                          </option>
+                        ))}
+                      </optgroup>
                     </select>
                   </div>
                 </div>
 
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-2">
-                    Setores de interesse no supermercado (selecione um ou mais)
+                    Áreas e setores de interesse profissional (selecione um ou mais)
                   </label>
                   <div className="flex flex-wrap gap-2">
                     {CATEGORY_OPTIONS.filter((c): c is JobCategory => c !== 'Todas').map((cat) => {
@@ -1876,7 +1882,7 @@ export function ResumeControlView({
                         onChange={(e) => setWorkedAtIquegamiBefore(e.target.checked)}
                         className="w-4 h-4 accent-red-600"
                       />
-                      <span>Já trabalhei no Iquegami Supermercados anteriormente</span>
+                      <span>Já trabalhei anteriormente em empresa parceira do portal</span>
                     </label>
                   </div>
                   <div>

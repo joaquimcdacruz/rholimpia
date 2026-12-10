@@ -165,7 +165,7 @@ export function HeroSection({
                     className="h-8 w-auto object-contain"
                   />
                   <span className="text-[11px] font-semibold text-slate-600 text-right">
-                    {IQUEGAMI_BRAND.storesCount} lojas · {IQUEGAMI_BRAND.citiesCount} cidades
+                    {IQUEGAMI_BRAND.storesCount} unidades da rede
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 leading-relaxed">
@@ -194,9 +194,9 @@ export function HeroSection({
           </div>
           <div>
             <p className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">
-              {IQUEGAMI_BRAND.citiesCount}+ cidades
+              8 cidades
             </p>
-            <p className="text-sm text-slate-600 mt-0.5">Olímpia e interior paulista</p>
+            <p className="text-sm text-slate-600 mt-0.5">Olímpia e região atendidas</p>
           </div>
           <div>
             <p className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">

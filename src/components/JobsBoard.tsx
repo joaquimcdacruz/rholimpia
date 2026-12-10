@@ -17,11 +17,10 @@ import {
   CONTRACT_OPTIONS,
   MODALITY_OPTIONS,
   formatRelativeDate,
+  formatShortDate,
   getJobStatusMeta,
 } from '../utils/formatters';
 import { buildJobPath } from '../utils/urlSlug';
-import { MuseAffiliateBanner } from './MuseAffiliateBanner';
-import { RecommendationsBanner } from './RecommendationsBanner';
 import { ShareJobButton } from './ShareJobButton';
 
 interface JobsBoardProps {
@@ -31,6 +30,8 @@ interface JobsBoardProps {
   publicCompanies?: PublicCompany[];
   totalPortalJobs: number;
   loading: boolean;
+  jobsError?: string | null;
+  onRetryLoadJobs?: () => void;
   searchQuery: string;
   selectedCity: string;
   selectedCategory: string;
@@ -63,6 +64,8 @@ export function JobsBoard({
   publicCompanies = [],
   totalPortalJobs,
   loading,
+  jobsError = null,
+  onRetryLoadJobs,
   searchQuery,
   selectedCity,
   selectedCategory,
@@ -193,7 +196,11 @@ export function JobsBoard({
           </select>
 
           <p className="text-sm font-medium text-slate-700 tabular-nums shrink-0">
-            {sortedJobs.length} {sortedJobs.length === 1 ? 'vaga encontrada' : 'vagas encontradas'}
+            {loading
+              ? 'Carregando vagas...'
+              : jobsError
+                ? 'Falha ao carregar vagas'
+                : `${sortedJobs.length} ${sortedJobs.length === 1 ? 'vaga encontrada' : 'vagas encontradas'}`}
           </p>
         </div>
       </div>
@@ -349,12 +356,36 @@ export function JobsBoard({
         </div>
       )}
 
-      {/* Loading / Empty / Jobs Listing */}
+      {/* Loading / Error / Empty / Jobs Listing */}
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" aria-busy="true">
           {[1, 2, 3, 4, 5, 6].map((n) => (
-            <div key={n} className="h-52 bg-white border border-slate-200 rounded-2xl animate-pulse" />
+            <div key={n} className="h-52 bg-white border border-slate-200 rounded-2xl animate-pulse p-5 space-y-3">
+              <div className="h-3 w-24 bg-slate-200 rounded" />
+              <div className="h-5 w-3/4 bg-slate-200 rounded" />
+              <div className="h-3.5 w-1/2 bg-slate-100 rounded" />
+              <div className="h-4 w-1/3 bg-slate-200 rounded mt-4" />
+            </div>
           ))}
+        </div>
+      ) : jobsError ? (
+        <div className="bg-white border border-red-200 rounded-2xl p-8 text-center space-y-4">
+          <Briefcase className="w-9 h-9 text-red-600 mx-auto" />
+          <div className="space-y-1.5">
+            <h3 className="font-display text-lg font-semibold text-slate-900">
+              Não foi possível carregar o mural de vagas
+            </h3>
+            <p className="text-sm text-slate-600 max-w-lg mx-auto">{jobsError}</p>
+          </div>
+          {onRetryLoadJobs && (
+            <button
+              type="button"
+              onClick={onRetryLoadJobs}
+              className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer"
+            >
+              Tentar carregar novamente
+            </button>
+          )}
         </div>
       ) : sortedJobs.length === 0 ? (
         <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-4">
@@ -449,30 +480,41 @@ export function JobsBoard({
                           {job.title}
                         </a>
                       </h3>
-                      <div className="flex items-center gap-2 mt-1.5">
+                      <div className="flex items-start gap-2 mt-1.5">
                         {brand.logoUrl && (
                           <img
                             src={brand.logoUrl}
                             alt={job.company}
                             referrerPolicy="no-referrer"
-                            className="h-4 w-auto max-w-[56px] object-contain shrink-0"
+                            className="h-4 w-auto max-w-[56px] object-contain shrink-0 mt-0.5"
                           />
                         )}
-                        {onSelectCompany ? (
-                          <button
-                            type="button"
-                            onClick={() => onSelectCompany(job.company)}
-                            className="text-xs sm:text-sm font-medium text-slate-700 hover:text-teal-700 truncate cursor-pointer text-left"
-                          >
-                            {job.company}
-                            {job.neighborhood ? ` · ${job.neighborhood}` : ''}
-                          </button>
-                        ) : (
-                          <p className="text-xs sm:text-sm font-medium text-slate-700 truncate">
-                            {job.company}
-                            {job.neighborhood ? ` · ${job.neighborhood}` : ''}
-                          </p>
-                        )}
+                        <div className="min-w-0">
+                          {onSelectCompany ? (
+                            <button
+                              type="button"
+                              onClick={() => onSelectCompany(job.company)}
+                              className="text-xs sm:text-sm font-medium text-slate-700 hover:text-teal-700 break-words cursor-pointer text-left leading-snug"
+                            >
+                              {job.hiringCompany && job.hiringCompany.trim().toLowerCase() !== job.company.trim().toLowerCase()
+                                ? `${job.hiringCompany} (via ${job.company})`
+                                : job.company}
+                              {job.neighborhood ? ` · ${job.neighborhood}` : ''}
+                            </button>
+                          ) : (
+                            <p className="text-xs sm:text-sm font-medium text-slate-700 break-words leading-snug">
+                              {job.hiringCompany && job.hiringCompany.trim().toLowerCase() !== job.company.trim().toLowerCase()
+                                ? `${job.hiringCompany} (via ${job.company})`
+                                : job.company}
+                              {job.neighborhood ? ` · ${job.neighborhood}` : ''}
+                            </p>
+                          )}
+                          {job.company.trim().toLowerCase() === 'rh olímpia' && !job.hiringCompany && (
+                            <p className="text-[11px] text-slate-500">
+                              Recrutamento para empresa parceira
+                            </p>
+                          )}
+                        </div>
                       </div>
                     </div>
 
@@ -512,6 +554,11 @@ export function JobsBoard({
                     <span aria-hidden="true">·</span>
                     <span>{job.modality}</span>
                     <span aria-hidden="true">·</span>
+                    <span>
+                      {(job.vacanciesCount ?? 1)}{' '}
+                      {(job.vacanciesCount ?? 1) === 1 ? 'vaga' : 'vagas'}
+                    </span>
+                    <span aria-hidden="true">·</span>
                     <span>{formatRelativeDate(job.createdAt)}</span>
                   </div>
 
@@ -521,7 +568,9 @@ export function JobsBoard({
                         Candidatura enviada
                       </span>
                     ) : (
-                      <span className="text-xs text-slate-400">Página exclusiva da vaga</span>
+                      <span className="text-xs text-slate-500">
+                        {job.expiresAt ? `Inscrições até ${formatShortDate(job.expiresAt)}` : 'Página da vaga'}
+                      </span>
                     )}
                     <a
                       href={jobHref}
@@ -602,7 +651,11 @@ export function JobsBoard({
                           className="h-4 w-auto max-w-[56px] object-contain shrink-0"
                         />
                       )}
-                      <span>{job.company}</span>
+                      <span>
+                        {job.hiringCompany && job.hiringCompany.trim().toLowerCase() !== job.company.trim().toLowerCase()
+                          ? `${job.hiringCompany} (via ${job.company})`
+                          : job.company}
+                      </span>
                     </span>
                     <span className="text-slate-300" aria-hidden="true">
                       ·
@@ -615,6 +668,13 @@ export function JobsBoard({
                     </span>
                     <span>
                       {job.contractType} · {job.modality}
+                    </span>
+                    <span className="text-slate-300" aria-hidden="true">
+                      ·
+                    </span>
+                    <span>
+                      {(job.vacanciesCount ?? 1)}{' '}
+                      {(job.vacanciesCount ?? 1) === 1 ? 'vaga' : 'vagas'}
                     </span>
                     <span className="text-slate-300" aria-hidden="true">
                       ·
@@ -660,12 +720,6 @@ export function JobsBoard({
           })}
         </div>
       )}
-
-      {/* Recomendações e Ferramentas para os usuários */}
-      <div className="mt-10 space-y-6">
-        <MuseAffiliateBanner compact />
-        <RecommendationsBanner compact />
-      </div>
     </section>
   );
 }

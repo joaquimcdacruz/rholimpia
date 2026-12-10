@@ -11,13 +11,11 @@ import {
   MessageCircle,
   ShieldCheck,
 } from 'lucide-react';
-import { getCompanyLogo } from '../data/iquegamiStores';
+import { getCompanyLogo, resolveCompanyDescription } from '../data/iquegamiStores';
 import type { Application, CandidateProfile, Job, PublicCompany, ResumeRecord } from '../types';
-import { formatRelativeDate, getJobStatusMeta } from '../utils/formatters';
+import { formatRelativeDate, formatShortDate, getJobStatusMeta } from '../utils/formatters';
 import { buildJobWhatsAppShareUrl } from '../utils/urlDeepLink';
 import { buildCompanyPath, buildJobPath } from '../utils/urlSlug';
-import { MuseAffiliateBanner } from './MuseAffiliateBanner';
-import { RecommendationsBanner } from './RecommendationsBanner';
 import { ShareJobButton } from './ShareJobButton';
 
 interface JobDetailPageViewProps {
@@ -350,7 +348,26 @@ export function JobDetailPageView({
                   <span>{formatRelativeDate(job.createdAt)}</span>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {!isCompanyOnly && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!hasSavedResume) {
+                          onGoToResumes(job.id);
+                          return;
+                        }
+                        document.getElementById('candidatura-vaga')?.scrollIntoView({
+                          behavior: 'smooth',
+                          block: 'start',
+                        });
+                      }}
+                      className="inline-flex items-center gap-1.5 px-4 min-h-[38px] bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <span>{existingApp ? 'Ver minha candidatura' : 'Candidatar-se'}</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  )}
                   <ShareJobButton job={job} variant="button" align="right" />
                   {candidate && !isCompanyOnly && (
                     <button
@@ -400,8 +417,10 @@ export function JobDetailPageView({
                         <Building2 className="w-4 h-4 text-slate-500" aria-hidden="true" />
                       )}
                     </span>
-                    <span className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-teal-700 transition-colors">
-                      {job.company}
+                    <span className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-teal-700 transition-colors break-words">
+                      {job.hiringCompany && job.hiringCompany.trim().toLowerCase() !== job.company.trim().toLowerCase()
+                        ? job.hiringCompany
+                        : job.company}
                     </span>
                   </a>
 
@@ -440,16 +459,35 @@ export function JobDetailPageView({
                     </>
                   )}
                 </div>
+
+                {(job.company.trim().toLowerCase() === 'rh olímpia' ||
+                  (job.hiringCompany &&
+                    job.hiringCompany.trim().toLowerCase() !== job.company.trim().toLowerCase())) && (
+                  <p className="text-xs text-teal-900 bg-teal-50/80 border border-teal-200 rounded-lg px-3 py-2">
+                    {job.hiringCompany &&
+                    job.hiringCompany.trim().toLowerCase() !== job.company.trim().toLowerCase() ? (
+                      <>
+                        Empresa contratante: <strong>{job.hiringCompany}</strong> · Vaga anunciada e
+                        gerenciada por intermédio de <strong>{job.company}</strong>.
+                      </>
+                    ) : (
+                      <>
+                        Recrutamento conduzido pelo <strong>RH Olímpia</strong> para empresa
+                        parceira contratante na região.
+                      </>
+                    )}
+                  </p>
+                )}
               </div>
 
               {/* Structured Compensation & Schedule Strip */}
-              <div className="pt-5 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-5">
+              <div className="pt-5 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 <div>
                   <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
                     Remuneração
                   </p>
                   <p className="font-mono text-base font-bold text-slate-900 tabular-nums mt-1">
-                    {job.salaryDisplay || 'Salário a combinar'}
+                    {job.salaryDisplay || 'A combinar'}
                   </p>
                 </div>
                 <div>
@@ -466,6 +504,16 @@ export function JobDetailPageView({
                   </p>
                   <p className="text-sm font-semibold text-slate-800 mt-1">
                     {job.contractType} · {job.modality}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                    Vagas &amp; Encerramento
+                  </p>
+                  <p className="text-sm font-semibold text-slate-800 mt-1 tabular-nums">
+                    {(job.vacanciesCount ?? 1)}{' '}
+                    {(job.vacanciesCount ?? 1) === 1 ? 'vaga' : 'vagas'}
+                    {job.expiresAt ? ` · Até ${formatShortDate(job.expiresAt)}` : ''}
                   </p>
                 </div>
               </div>
@@ -529,7 +577,7 @@ export function JobDetailPageView({
           {/* Sticky Right Application & Employer Sidebar */}
           <aside className="lg:col-span-4 space-y-6 lg:sticky lg:top-20">
             {/* Application Card */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+            <div id="candidatura-vaga" className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 scroll-mt-24">
               <div className="space-y-1">
                 <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
                   Candidatura online
@@ -793,22 +841,22 @@ export function JobDetailPageView({
                 </div>
                 <div className="min-w-0">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                    Empresa anunciante
+                    {job.hiringCompany && job.hiringCompany.trim().toLowerCase() !== job.company.trim().toLowerCase()
+                      ? 'Anunciada por'
+                      : 'Empresa anunciante'}
                   </p>
-                  <h3 className="font-display text-base font-bold text-slate-900 truncate mt-0.5">
+                  <h3 className="font-display text-base font-bold text-slate-900 break-words mt-0.5">
                     {job.company}
                   </h3>
-                  <p className="text-xs text-slate-500 mt-0.5 truncate">
+                  <p className="text-xs text-slate-500 mt-0.5 break-words">
                     {job.companySector} · {job.city}, SP
                   </p>
                 </div>
               </div>
 
-              {companyProfile?.description && (
-                <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
-                  {companyProfile.description}
-                </p>
-              )}
+              <p className="text-xs text-slate-600 leading-relaxed">
+                {resolveCompanyDescription(job.company, companyProfile?.description)}
+              </p>
 
               <a
                 href={buildCompanyPath(job.company)}
@@ -899,11 +947,6 @@ export function JobDetailPageView({
             </div>
           </section>
         )}
-
-        <div className="space-y-6">
-          <MuseAffiliateBanner compact />
-          <RecommendationsBanner compact />
-        </div>
       </div>
     </div>
   );

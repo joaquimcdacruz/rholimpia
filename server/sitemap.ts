@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { BLOG_ARTICLES, mergeBlogArticles, type BlogArticle } from '../src/data/blogArticles.ts';
+import { resolveCompanyDescription } from '../src/data/iquegamiStores.ts';
 import type { Job, PublicCompany } from '../src/types.ts';
+import { sanitizePublicJob } from '../src/utils/jobSanitizer.ts';
 import { buildBlogPostPath, buildCompanyPath, buildJobPath, slugifyUrlSegment } from '../src/utils/urlSlug.ts';
 
 export const FALLBACK_SEED_JOBS: Job[] = [
@@ -398,7 +400,7 @@ export async function fetchPublicPortalCatalog(forceRefresh = false): Promise<Pu
           sector: String(fields.sector || 'Comércio e Serviços'),
           city: String(fields.city || 'Olímpia'),
           neighborhood: String(fields.neighborhood || ''),
-          description: String(fields.description || ''),
+          description: resolveCompanyDescription(companyName, fields.description),
           logoUrl: typeof fields.logoUrl === 'string' ? fields.logoUrl : undefined,
           profilePhotoUrl:
             typeof fields.profilePhotoUrl === 'string' ? fields.profilePhotoUrl : undefined,
@@ -433,42 +435,52 @@ export async function fetchPublicPortalCatalog(forceRefresh = false): Promise<Pu
         jobUpdatedAtById[id] = String(
           fields.updatedAt || d.updateTime || fields.createdAt || d.createTime || ''
         );
-        jobs.push({
-          id,
-          title: String(fields.title || 'Oportunidade').trim(),
-          company: isConf ? 'RH Olímpia' : rawCompany,
-          companySector: isConf
-            ? 'Comércio e Serviços'
-            : String(fields.companySector || 'Comércio e Serviços'),
-          companyVerified: isConf ? true : Boolean(fields.companyVerified),
-          city: String(fields.city || 'Olímpia'),
-          neighborhood: String(fields.neighborhood || ''),
-          category: (fields.category || 'Administrativo & RH') as Job['category'],
-          contractType: (fields.contractType || 'CLT') as Job['contractType'],
-          modality: (fields.modality || 'Presencial') as Job['modality'],
-          schedule: String(fields.schedule || 'Horário comercial'),
-          salaryMin: typeof fields.salaryMin === 'number' ? fields.salaryMin : null,
-          salaryMax: typeof fields.salaryMax === 'number' ? fields.salaryMax : null,
-          salaryDisplay: String(fields.salaryDisplay || 'A combinar'),
-          benefits: Array.isArray(fields.benefits) ? fields.benefits.map(String) : [],
-          description: String(fields.description || ''),
-          requirements: Array.isArray(fields.requirements) ? fields.requirements.map(String) : [],
-          responsibilities: Array.isArray(fields.responsibilities)
-            ? fields.responsibilities.map(String)
-            : [],
-          status: 'Ativa',
-          featured: Boolean(fields.featured),
-          planTier: (fields.planTier || 'Gratuito') as Job['planTier'],
-          applicantsCount: 0,
-          viewsCount: 0,
-          createdAt: String(fields.createdAt || d.createTime || new Date().toISOString()),
-          expiresAt: String(
-            fields.expiresAt || new Date(Date.now() + 30 * 86400000).toISOString()
-          ),
-          employerId: typeof fields.employerId === 'string' ? fields.employerId : undefined,
-          companyLogoUrl:
-            typeof fields.companyLogoUrl === 'string' ? fields.companyLogoUrl : undefined,
-        });
+        jobs.push(
+          sanitizePublicJob({
+            id,
+            title: String(fields.title || 'Oportunidade').trim(),
+            company: isConf ? 'RH Olímpia' : rawCompany,
+            companySector: isConf
+              ? 'Comércio e Serviços'
+              : String(fields.companySector || 'Comércio e Serviços'),
+            companyVerified: isConf ? true : Boolean(fields.companyVerified),
+            hiringCompany:
+              typeof fields.hiringCompany === 'string' ? fields.hiringCompany : undefined,
+            isThirdPartyAnnouncement:
+              typeof fields.isThirdPartyAnnouncement === 'boolean'
+                ? fields.isThirdPartyAnnouncement
+                : undefined,
+            vacanciesCount:
+              typeof fields.vacanciesCount === 'number' ? fields.vacanciesCount : undefined,
+            city: String(fields.city || 'Olímpia'),
+            neighborhood: String(fields.neighborhood || ''),
+            category: (fields.category || 'Administrativo & RH') as Job['category'],
+            contractType: (fields.contractType || 'CLT') as Job['contractType'],
+            modality: (fields.modality || 'Presencial') as Job['modality'],
+            schedule: String(fields.schedule || 'Horário comercial'),
+            salaryMin: typeof fields.salaryMin === 'number' ? fields.salaryMin : null,
+            salaryMax: typeof fields.salaryMax === 'number' ? fields.salaryMax : null,
+            salaryDisplay: String(fields.salaryDisplay || 'A combinar'),
+            benefits: Array.isArray(fields.benefits) ? fields.benefits.map(String) : [],
+            description: String(fields.description || ''),
+            requirements: Array.isArray(fields.requirements) ? fields.requirements.map(String) : [],
+            responsibilities: Array.isArray(fields.responsibilities)
+              ? fields.responsibilities.map(String)
+              : [],
+            status: 'Ativa',
+            featured: Boolean(fields.featured),
+            planTier: (fields.planTier || 'Gratuito') as Job['planTier'],
+            applicantsCount: 0,
+            viewsCount: 0,
+            createdAt: String(fields.createdAt || d.createTime || new Date().toISOString()),
+            expiresAt: String(
+              fields.expiresAt || new Date(Date.now() + 30 * 86400000).toISOString()
+            ),
+            employerId: typeof fields.employerId === 'string' ? fields.employerId : undefined,
+            companyLogoUrl:
+              typeof fields.companyLogoUrl === 'string' ? fields.companyLogoUrl : undefined,
+          })
+        );
       }
       jobs.sort((a, b) => {
         if (a.featured !== b.featured) return a.featured ? -1 : 1;

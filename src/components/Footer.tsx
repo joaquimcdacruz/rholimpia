@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { Lock } from 'lucide-react';
-import { PORTAL_BRAND } from '../data/iquegamiStores';
+import {
+  PORTAL_BRAND,
+  PORTAL_REGIONAL_CITIES,
+  PORTAL_REGIONAL_CITIES_COUNT,
+} from '../data/iquegamiStores';
 import type { ActiveTab } from './Header';
 
 interface FooterProps {
@@ -45,7 +49,7 @@ export function Footer({
               profissionais em busca de novas oportunidades e crescimento na região de Olímpia e interior paulista.
             </p>
             <p className="text-xs text-slate-500 leading-relaxed">
-              Cidades integradas: Olímpia · Bebedouro · Catanduva · Barretos · Guaraci · Severínia · São José do Rio Preto e região.
+              {PORTAL_REGIONAL_CITIES_COUNT} cidades atendidas: {PORTAL_REGIONAL_CITIES.join(' · ')}.
             </p>
             <p className="text-xs text-slate-500">
               Site oficial:{' '}

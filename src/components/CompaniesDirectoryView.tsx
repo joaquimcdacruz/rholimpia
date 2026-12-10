@@ -14,7 +14,13 @@ import {
   Store,
   X,
 } from 'lucide-react';
-import { IQUEGAMI_BRAND, IQUEGAMI_STORES, getCompanyLogo } from '../data/iquegamiStores';
+import {
+  IQUEGAMI_BRAND,
+  IQUEGAMI_STORES,
+  PORTAL_REGIONAL_CITIES_COUNT,
+  getCompanyLogo,
+  resolveCompanyDescription,
+} from '../data/iquegamiStores';
 import type { EmployerAccount, Job, PublicCompany } from '../types';
 import {
   buildCompanyWhatsAppShareUrl,
@@ -185,13 +191,10 @@ export function CompaniesDirectoryView({
         city,
         cities: city ? [city] : [],
         neighborhood: emp?.neighborhood || pc?.neighborhood || fallback?.neighborhood || '',
-        description:
-          emp?.description ||
-          pc?.description ||
-          fallback?.description ||
-          (isIquegami
-            ? 'Rede supermercadista com 23 unidades distribuídas em Olímpia e região, oferecendo oportunidades contínuas em operação de loja, logística, atendimento e liderança.'
-            : 'Empresa anunciante no portal RH Olímpia com processos seletivos abertos para candidatos da região.'),
+        description: resolveCompanyDescription(
+          displayName,
+          emp?.description || pc?.description || fallback?.description
+        ),
         logoUrl: emp?.logoUrl || pc?.logoUrl || fallback?.logoUrl || getCompanyLogo(displayName),
         profilePhotoUrl: emp?.profilePhotoUrl || pc?.profilePhotoUrl || fallback?.profilePhotoUrl || null,
         bannerUrl: emp?.bannerUrl || pc?.bannerUrl || null,
@@ -323,7 +326,7 @@ export function CompaniesDirectoryView({
     [companiesWithOpenJobs]
   );
 
-  const citiesServedCount = Math.max(availableCities.length - 1, 1);
+  const citiesServedCount = PORTAL_REGIONAL_CITIES_COUNT;
 
   const hasActiveFilters =
     searchQuery.trim().length > 0 || selectedCity !== 'Todas' || selectedSector !== 'Todos';
@@ -387,25 +390,25 @@ export function CompaniesDirectoryView({
                 </button>
 
                 <div className="min-w-0 pt-0.5">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <h2 className="font-display text-lg font-bold text-slate-900 leading-snug truncate">
+                  <div className="flex items-start gap-1.5 min-w-0">
+                    <h2 className="font-display text-lg font-bold text-slate-900 leading-snug break-words">
                       <button
                         type="button"
                         onClick={() => onSelectCompany(comp.name)}
-                        className="text-left hover:text-teal-700 transition-colors cursor-pointer truncate block max-w-full"
+                        className="text-left hover:text-teal-700 transition-colors cursor-pointer break-words block max-w-full"
                       >
                         {comp.name}
                       </button>
                     </h2>
                     {comp.verified && (
                       <ShieldCheck
-                        className="w-4 h-4 text-emerald-600 shrink-0"
+                        className="w-4 h-4 text-emerald-600 shrink-0 mt-1"
                         aria-label="Empresa verificada"
                       />
                     )}
                   </div>
 
-                  <p className="text-xs text-slate-500 mt-1 leading-relaxed truncate">
+                  <p className="text-xs text-slate-500 mt-1 leading-relaxed break-words">
                     {comp.sector}
                   </p>
                 </div>
@@ -652,7 +655,7 @@ export function CompaniesDirectoryView({
                     {citiesServedCount}
                   </p>
                   <p className="text-[11px] sm:text-xs text-slate-300 mt-1.5 leading-snug">
-                    {citiesServedCount === 1 ? 'Cidade atendida' : 'Cidades atendidas'}
+                    Cidades atendidas
                   </p>
                 </div>
               </div>

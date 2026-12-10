@@ -41,6 +41,16 @@
           "type": "string",
           "maxLength": 260000
         },
+        "hiringCompany": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "isThirdPartyAnnouncement": {
+          "type": "boolean"
+        },
+        "vacanciesCount": {
+          "type": "number"
+        },
         "city": {
           "type": "string",
           "minLength": 2,

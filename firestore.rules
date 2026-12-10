@@ -182,7 +182,8 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'id', 'title', 'company', 'companySector', 'companyVerified',
-          'employerId', 'companyLogoUrl', 'companyProfilePhotoUrl', 'city',
+          'employerId', 'companyLogoUrl', 'companyProfilePhotoUrl',
+          'hiringCompany', 'isThirdPartyAnnouncement', 'vacanciesCount', 'city',
           'neighborhood', 'category', 'contractType', 'modality', 'schedule',
           'salaryMin', 'salaryMax', 'salaryDisplay', 'benefits', 'description',
           'requirements', 'responsibilities', 'screeningQuestions', 'status', 'featured', 'planTier',
@@ -197,6 +198,9 @@ service cloud.firestore {
         && (!('employerId' in data) || isValidId(data.employerId))
         && isOptionalStringBounded(data, 'companyLogoUrl', 260000)
         && isOptionalStringBounded(data, 'companyProfilePhotoUrl', 260000)
+        && isOptionalStringBounded(data, 'hiringCompany', 120)
+        && isOptionalBool(data, 'isThirdPartyAnnouncement')
+        && (!('vacanciesCount' in data) || (data.vacanciesCount is number && data.vacanciesCount >= 1 && data.vacanciesCount <= 500))
         && isStringBounded(data.city, 2, 80)
         && isStringBounded(data.neighborhood, 0, 80)
         && isStringBounded(data.category, 2, 80)
@@ -229,6 +233,9 @@ service cloud.firestore {
         && (!('companyVerified' in data) || data.companyVerified is bool)
         && (!('companyLogoUrl' in data) || isOptionalStringBounded(data, 'companyLogoUrl', 260000))
         && (!('companyProfilePhotoUrl' in data) || isOptionalStringBounded(data, 'companyProfilePhotoUrl', 260000))
+        && (!('hiringCompany' in data) || isOptionalStringBounded(data, 'hiringCompany', 120))
+        && (!('isThirdPartyAnnouncement' in data) || isOptionalBool(data, 'isThirdPartyAnnouncement'))
+        && (!('vacanciesCount' in data) || (data.vacanciesCount is number && data.vacanciesCount >= 1 && data.vacanciesCount <= 500))
         && (!('city' in data) || isStringBounded(data.city, 2, 80))
         && (!('neighborhood' in data) || isStringBounded(data.neighborhood, 0, 80))
         && (!('category' in data) || isStringBounded(data.category, 2, 80))
@@ -759,7 +766,8 @@ service cloud.firestore {
             && existing().createdByUid == request.auth.uid
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'title', 'company', 'companySector',
-              'companyLogoUrl', 'companyProfilePhotoUrl', 'city',
+              'companyLogoUrl', 'companyProfilePhotoUrl',
+              'hiringCompany', 'isThirdPartyAnnouncement', 'vacanciesCount', 'city',
               'neighborhood', 'category', 'contractType', 'modality', 'schedule',
               'salaryMin', 'salaryMax', 'salaryDisplay', 'benefits', 'description',
               'requirements', 'responsibilities', 'screeningQuestions', 'status', 'featured', 'planTier',
@@ -775,7 +783,8 @@ service cloud.firestore {
             isSiteAdmin()
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'title', 'company', 'companySector', 'companyVerified', 'employerId',
-              'companyLogoUrl', 'companyProfilePhotoUrl', 'city',
+              'companyLogoUrl', 'companyProfilePhotoUrl',
+              'hiringCompany', 'isThirdPartyAnnouncement', 'vacanciesCount', 'city',
               'neighborhood', 'category', 'contractType', 'modality', 'schedule',
               'salaryMin', 'salaryMax', 'salaryDisplay', 'benefits', 'description',
               'requirements', 'responsibilities', 'screeningQuestions', 'status', 'featured', 'planTier',

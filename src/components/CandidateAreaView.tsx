@@ -27,7 +27,6 @@ import {
   getChannelStatusMeta,
   getJobStatusMeta,
 } from '../utils/formatters';
-import { RecommendationsBanner } from './RecommendationsBanner';
 import { ShareJobButton } from './ShareJobButton';
 
 interface CandidateAreaViewProps {
@@ -257,7 +256,7 @@ export function CandidateAreaView({
           >
             Controle de Currículo
           </button>
-          {candidate ? (
+          {candidate && (
             <div className="grid grid-cols-2 sm:flex items-center gap-2.5">
               <button
                 type="button"
@@ -279,16 +278,6 @@ export function CandidateAreaView({
                 </button>
               )}
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={handleGoogleAuth}
-              disabled={authBusy}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 min-h-[44px] bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <LogIn className="w-4 h-4" aria-hidden="true" />
-              <span>{authBusy ? 'Conectando...' : 'Entrar / Cadastrar com Google'}</span>
-            </button>
           )}
         </div>
       </div>
@@ -344,7 +333,7 @@ export function CandidateAreaView({
         <div>
           <p className="text-xs text-slate-500">Alertas de vagas</p>
           <p className="font-mono text-base font-semibold text-slate-900 mt-1.5">
-            {alertActive ? 'Ativos' : 'Pausados'}
+            {!candidate ? 'Inativos' : alertActive ? 'Ativos' : 'Pausados'}
           </p>
         </div>
       </div>
@@ -940,11 +929,6 @@ export function CandidateAreaView({
             </button>
           </form>
         ))}
-
-      {/* Recomendação para os usuários */}
-      <div className="pt-2">
-        <RecommendationsBanner compact />
-      </div>
     </section>
   );
 }

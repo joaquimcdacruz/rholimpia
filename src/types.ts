@@ -41,6 +41,9 @@ export interface Job {
   companyLogoUrl?: string;
   companyProfilePhotoUrl?: string;
   createdByUid?: string;
+  hiringCompany?: string;
+  isThirdPartyAnnouncement?: boolean;
+  vacanciesCount?: number;
   city: string;
   neighborhood: string;
   category: JobCategory;
@@ -81,6 +84,10 @@ export interface InterviewDetails {
 export interface JobUpdatePayload {
   title: string;
   companySector: string;
+  hiringCompany?: string;
+  isThirdPartyAnnouncement?: boolean;
+  vacanciesCount?: number;
+  expiresAt?: string;
   city: string;
   neighborhood: string;
   category: JobCategory;

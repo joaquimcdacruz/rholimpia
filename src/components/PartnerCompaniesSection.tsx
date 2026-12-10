@@ -1,5 +1,10 @@
 import { Building2, PlusCircle, ShieldCheck } from 'lucide-react';
-import { IQUEGAMI_BRAND, IQUEGAMI_STORES, getCompanyLogo } from '../data/iquegamiStores';
+import {
+  IQUEGAMI_BRAND,
+  IQUEGAMI_STORES,
+  getCompanyLogo,
+  resolveCompanyDescription,
+} from '../data/iquegamiStores';
 import type { CompanySummary, EmployerAccount, PublicCompany } from '../types';
 
 interface PartnerCompaniesSectionProps {
@@ -53,9 +58,7 @@ export function PartnerCompaniesSection({
       name: pc.companyName,
       sector: pc.sector || 'Comércio e Serviços',
       city: pc.city || 'Olímpia',
-      description:
-        pc.description ||
-        'Empresa cadastrada no portal RH Olímpia para divulgação de vagas e recrutamento ativo de candidatos.',
+      description: resolveCompanyDescription(pc.companyName, pc.description),
       logo: pc.logoUrl || getCompanyLogo(pc.companyName),
       profilePhoto: pc.profilePhotoUrl || null,
       verified: Boolean(pc.verified),
@@ -73,9 +76,7 @@ export function PartnerCompaniesSection({
       name: emp.companyName,
       sector: emp.sector || 'Comércio e Serviços',
       city: emp.city || 'Olímpia',
-      description:
-        emp.description ||
-        'Empresa cadastrada no portal RH Olímpia para divulgação de vagas e recrutamento ativo de candidatos.',
+      description: resolveCompanyDescription(emp.companyName, emp.description),
       logo: emp.logoUrl || getCompanyLogo(emp.companyName),
       profilePhoto: emp.profilePhotoUrl || null,
       verified: Boolean(emp.verified),
@@ -93,8 +94,7 @@ export function PartnerCompaniesSection({
       name: comp.name,
       sector: comp.sector || 'Comércio e Serviços',
       city: comp.city || 'Olímpia',
-      description:
-        'Empresa parceira com oportunidades abertas no portal RH Olímpia para candidatura direta.',
+      description: resolveCompanyDescription(comp.name),
       logo: comp.logoUrl || getCompanyLogo(comp.name),
       profilePhoto: comp.profilePhotoUrl || null,
       verified: Boolean(comp.verified),

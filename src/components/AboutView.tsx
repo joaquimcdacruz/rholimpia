@@ -10,7 +10,11 @@ import {
   Phone,
   ShieldCheck,
 } from 'lucide-react';
-import { PORTAL_BRAND } from '../data/iquegamiStores';
+import {
+  PORTAL_BRAND,
+  PORTAL_REGIONAL_CITIES,
+  PORTAL_REGIONAL_CITIES_COUNT,
+} from '../data/iquegamiStores';
 import type { ActiveTab } from './Header';
 
 interface AboutViewProps {
@@ -62,24 +66,28 @@ export function AboutView({
         <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-1">
             <p className="font-display text-2xl font-extrabold text-slate-900 tabular-nums">
-              {openJobsCount > 0 ? `${openJobsCount}+` : 'Diário'}
+              {openJobsCount > 0 ? openJobsCount : 'Mural ativo'}
             </p>
             <p className="text-xs font-semibold uppercase tracking-wider text-teal-800">
               Vagas Ativas no Mural
             </p>
             <p className="text-xs text-slate-600 leading-relaxed pt-1">
-              Oportunidades atualizadas no comércio, turismo, serviços, indústria e administração.
+              Oportunidades atualizadas diariamente no comércio, turismo, serviços, indústria e
+              administração.
             </p>
           </div>
           <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-1">
             <p className="font-display text-2xl font-extrabold text-slate-900 tabular-nums">
-              {companiesCount > 0 ? `${companiesCount}+` : 'Local'}
+              {companiesCount > 0
+                ? `${companiesCount} ${companiesCount === 1 ? 'empresa' : 'empresas'}`
+                : `${PORTAL_REGIONAL_CITIES_COUNT} cidades`}
             </p>
             <p className="text-xs font-semibold uppercase tracking-wider text-teal-800">
               Empresas & Parceiros
             </p>
             <p className="text-xs text-slate-600 leading-relaxed pt-1">
-              Empregadores da Estância Turística de Olímpia e municípios vizinhos do interior SP.
+              Empregadores atuantes em {PORTAL_REGIONAL_CITIES_COUNT} cidades da região de Olímpia e
+              interior paulista.
             </p>
           </div>
           <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-1">
@@ -103,8 +111,8 @@ export function AboutView({
               <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
                 Atuamos como ponte direta entre talentos e empregadores em{' '}
                 <strong>
-                  Olímpia, Severínia, Guaraci, Cajobi, Bebedouro, Barretos, Catanduva e São José do
-                  Rio Preto
+                  {PORTAL_REGIONAL_CITIES_COUNT} cidades da região:{' '}
+                  {PORTAL_REGIONAL_CITIES.join(', ')}
                 </strong>
                 . Nosso foco é reduzir a distância entre quem precisa trabalhar e as empresas locais
                 que geram emprego e renda na região.

@@ -21,8 +21,6 @@ import { formatRelativeDate, getJobStatusMeta } from '../utils/formatters';
 import { buildJobPath } from '../utils/urlSlug';
 import { CompanyRegistrationModal } from './CompanyRegistrationModal';
 import { PartnerCompaniesSection } from './PartnerCompaniesSection';
-import { MuseAffiliateBanner } from './MuseAffiliateBanner';
-import { RecommendationsBanner } from './RecommendationsBanner';
 import { ShareJobButton } from './ShareJobButton';
 import type { CompanySummary, EmployerAccount, Job, PublicCompany } from '../types';
 
@@ -341,9 +339,11 @@ export function HomeLandingView({
                             onClick={() =>
                               onSelectCompany ? onSelectCompany(job.company) : onNavigate('vagas')
                             }
-                            className="text-xs sm:text-sm font-medium text-slate-700 hover:text-teal-700 truncate cursor-pointer text-left"
+                            className="text-xs sm:text-sm font-medium text-slate-700 hover:text-teal-700 break-words cursor-pointer text-left leading-snug"
                           >
-                            {job.company}
+                            {job.hiringCompany && job.hiringCompany.trim().toLowerCase() !== job.company.trim().toLowerCase()
+                              ? `${job.hiringCompany} (via ${job.company})`
+                              : job.company}
                           </button>
                         </div>
 
@@ -478,12 +478,6 @@ export function HomeLandingView({
             </p>
           </div>
         </div>
-      </section>
-
-      {/* Recomendações e Afiliados para usuários */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        <MuseAffiliateBanner />
-        <RecommendationsBanner />
       </section>
 
       {/* Editorial Guides Preview for Career Content & AdSense Richness */}

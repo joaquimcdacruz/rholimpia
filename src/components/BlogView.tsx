@@ -670,7 +670,7 @@ export function BlogView({
                     </span>
                   </div>
 
-                  <h2 className="font-display text-lg font-bold text-slate-900 leading-snug group-hover:text-teal-800 transition-colors">
+                  <h2 className="font-display text-lg font-bold text-slate-900 leading-snug break-words group-hover:text-teal-800 transition-colors">
                     <a
                       href={`/blog/${article.slug}`}
                       onClick={(e) => {
@@ -678,7 +678,7 @@ export function BlogView({
                         onSelectArticle(article.slug);
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                       }}
-                      className="hover:text-teal-800 transition-colors"
+                      className="hover:text-teal-800 transition-colors break-words"
                     >
                       {article.title}
                     </a>
@@ -689,33 +689,33 @@ export function BlogView({
                   </p>
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                  <span className="inline-flex items-center gap-1 text-slate-500">
-                    <Calendar className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-                    <span>Publicado em {formatPtDate(article.publishedAt)}</span>
-                  </span>
-                  <a
-                    href={`/blog/${article.slug}`}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      onSelectArticle(article.slug);
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className="inline-flex items-center gap-1 font-semibold text-teal-800 hover:text-teal-950"
-                  >
-                    <span>Ler artigo</span>
-                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                  </a>
+                <div className="pt-3 border-t border-slate-100 space-y-2">
+                  <p className="text-[11px] text-slate-500 font-medium">
+                    Por <span className="text-slate-700 font-semibold">{article.author}</span>
+                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                    <span className="inline-flex items-center gap-1 text-slate-500">
+                      <Calendar className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                      <span>Publicado em {formatPtDate(article.publishedAt)}</span>
+                    </span>
+                    <a
+                      href={`/blog/${article.slug}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onSelectArticle(article.slug);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="inline-flex items-center gap-1 font-semibold text-teal-800 hover:text-teal-950"
+                    >
+                      <span>Ler artigo</span>
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </a>
+                  </div>
                 </div>
               </article>
             ))}
           </div>
         )}
-
-        {/* Divulgação do Agente de IA Muse */}
-        <div className="pt-4">
-          <MuseAffiliateBanner />
-        </div>
       </div>
     </div>
   );

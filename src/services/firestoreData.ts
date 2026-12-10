@@ -22,6 +22,13 @@ import {
   type BlogFaqItem,
   type BlogSection,
 } from '../data/blogArticles';
+import { resolveCompanyDescription } from '../data/iquegamiStores';
+import {
+  cleanBenefitsAndExtractSalary,
+  normalizeBrazilianPortugueseText,
+  normalizeJobCategory,
+  sanitizePublicJob,
+} from '../utils/jobSanitizer';
 
 export type PortalUserRole = {
   role?: 'candidate' | 'employer' | 'admin' | null;
@@ -139,7 +146,7 @@ function buildValidResumeFields(
       desiredRole: clampString(raw.desiredRole, 120),
       desiredDepartments: clampStringArray(raw.desiredDepartments, 12, 80),
       preferredStoreUnit: clampString(raw.preferredStoreUnit, 120),
-      experienceLevel: clampString(raw.experienceLevel || 'Pleno', 40),
+      experienceLevel: clampString(raw.experienceLevel || '', 40),
       salaryExpectation: clampString(raw.salaryExpectation, 60),
       educationLevel: clampString(raw.educationLevel, 60),
       summary: clampString(raw.summary, 2500),
@@ -710,30 +717,55 @@ export async function createJobDoc(userId: string, data: any) {
     data.planTier === 'Destaque 15d' || data.planTier === 'Patrocinado 30d'
       ? data.planTier
       : 'Gratuito';
+  const { benefits: cleanedBenefits, extractedSalaryDisplay } = cleanBenefitsAndExtractSalary(
+    data.benefits,
+    data.salaryDisplay
+  );
+  const hiringCompany = clampString(data.hiringCompany, 120).trim();
+  const company = clampString(data.company, 120);
+  const isThirdPartyAnnouncement =
+    typeof data.isThirdPartyAnnouncement === 'boolean'
+      ? data.isThirdPartyAnnouncement
+      : Boolean(hiringCompany && hiringCompany.toLowerCase() !== company.toLowerCase());
+  const rawVacancies = Number(data.vacanciesCount);
+  const vacanciesCount =
+    Number.isFinite(rawVacancies) && rawVacancies >= 1 ? Math.min(500, Math.floor(rawVacancies)) : 1;
+
   const payload = stripUndefinedDeep({
     id: jobId,
-    title: clampString(data.title, 140),
-    company: clampString(data.company, 120),
-    companySector: clampString(data.companySector || 'Comércio e Serviços', 120),
+    title: normalizeBrazilianPortugueseText(clampString(data.title, 140)),
+    company,
+    companySector: normalizeJobCategory(clampString(data.companySector || 'Comércio e Serviços', 120)),
     companyVerified: Boolean(data.companyVerified),
     employerId: data.employerId ? clampString(data.employerId, 128) : undefined,
     companyLogoUrl: data.companyLogoUrl ? clampString(data.companyLogoUrl, 260000) : undefined,
     companyProfilePhotoUrl: data.companyProfilePhotoUrl
       ? clampString(data.companyProfilePhotoUrl, 260000)
       : undefined,
+    hiringCompany: hiringCompany || undefined,
+    isThirdPartyAnnouncement,
+    vacanciesCount,
     city: clampString(data.city || 'Olímpia', 80),
     neighborhood: clampString(data.neighborhood, 80),
-    category: clampString(data.category, 80),
+    category: normalizeJobCategory(clampString(data.category, 80)),
     contractType: data.contractType || 'CLT',
     modality: data.modality || 'Presencial',
-    schedule: clampString(data.schedule, 120),
+    schedule: normalizeBrazilianPortugueseText(clampString(data.schedule, 120)),
     salaryMin: typeof data.salaryMin === 'number' ? data.salaryMin : null,
     salaryMax: typeof data.salaryMax === 'number' ? data.salaryMax : null,
-    salaryDisplay: clampString(data.salaryDisplay, 80),
-    benefits: clampStringArray(data.benefits, 15, 100),
-    description: clampString(data.description, 4000),
-    requirements: clampStringArray(data.requirements, 20, 200),
-    responsibilities: clampStringArray(data.responsibilities, 20, 200),
+    salaryDisplay: clampString(extractedSalaryDisplay, 80),
+    benefits: clampStringArray(cleanedBenefits, 15, 100),
+    description: normalizeBrazilianPortugueseText(clampString(data.description, 4000)),
+    requirements: clampStringArray(
+      Array.isArray(data.requirements) ? data.requirements.map((x: any) => normalizeBrazilianPortugueseText(x)) : [],
+      20,
+      200
+    ),
+    responsibilities: clampStringArray(
+      Array.isArray(data.responsibilities) ? data.responsibilities.map((x: any) => normalizeBrazilianPortugueseText(x)) : [],
+      20,
+      200
+    ),
     screeningQuestions: Array.isArray(data.screeningQuestions)
       ? clampStringArray(data.screeningQuestions, 5, 200)
       : undefined,
@@ -767,6 +799,9 @@ export async function updateJobDoc(jobId: string, data: any) {
     'companySector',
     'companyLogoUrl',
     'companyProfilePhotoUrl',
+    'hiringCompany',
+    'isThirdPartyAnnouncement',
+    'vacanciesCount',
     'city',
     'neighborhood',
     'category',
@@ -790,6 +825,31 @@ export async function updateJobDoc(jobId: string, data: any) {
   for (const key of allowedKeys) {
     if (key in data && data[key] !== undefined) {
       patch[key] = data[key];
+    }
+  }
+  if ('title' in patch) patch.title = normalizeBrazilianPortugueseText(clampString(patch.title, 140));
+  if ('category' in patch) patch.category = normalizeJobCategory(clampString(patch.category, 80));
+  if ('companySector' in patch) {
+    patch.companySector = normalizeJobCategory(clampString(patch.companySector, 120));
+  }
+  if ('description' in patch) {
+    patch.description = normalizeBrazilianPortugueseText(clampString(patch.description, 4000));
+  }
+  if ('schedule' in patch) {
+    patch.schedule = normalizeBrazilianPortugueseText(clampString(patch.schedule, 120));
+  }
+  if ('hiringCompany' in patch) {
+    patch.hiringCompany = clampString(patch.hiringCompany, 120).trim();
+  }
+  if ('vacanciesCount' in patch) {
+    const n = Number(patch.vacanciesCount);
+    patch.vacanciesCount = Number.isFinite(n) && n >= 1 ? Math.min(500, Math.floor(n)) : 1;
+  }
+  if ('benefits' in patch || 'salaryDisplay' in patch) {
+    const cleaned = cleanBenefitsAndExtractSalary(patch.benefits, patch.salaryDisplay);
+    if ('benefits' in patch) patch.benefits = clampStringArray(cleaned.benefits, 15, 100);
+    if ('salaryDisplay' in patch || !patch.salaryDisplay) {
+      patch.salaryDisplay = clampString(cleaned.extractedSalaryDisplay, 80);
     }
   }
   if ('planTier' in patch) {
@@ -846,7 +906,7 @@ export async function createCandidateDoc(userId: string, data: any) {
     city: clampString(data.city || 'Olímpia', 80),
     neighborhood: clampString(data.neighborhood, 80),
     desiredRole: clampString(data.desiredRole, 120),
-    experienceLevel: clampString(data.experienceLevel || 'Pleno', 40),
+    experienceLevel: clampString(data.experienceLevel || '', 40),
     summary: clampString(data.summary, 1500),
     skills: clampStringArray(data.skills, 25, 80),
     experiences: clampMapArray(data.experiences, 15),
@@ -919,7 +979,7 @@ export async function ensureCandidateProfileDoc(user: User, patch?: any) {
       city: clampString(patch?.city || 'Olímpia', 80),
       neighborhood: clampString(patch?.neighborhood || '', 80),
       desiredRole: clampString(patch?.desiredRole || '', 120),
-      experienceLevel: clampString(patch?.experienceLevel || 'Pleno', 40),
+      experienceLevel: clampString(patch?.experienceLevel || '', 40),
       summary: clampString(patch?.summary || '', 1500),
       skills: clampStringArray(patch?.skills, 25, 80),
       experiences: clampMapArray(patch?.experiences, 15),
@@ -1389,12 +1449,72 @@ export function mapPublicCompanyDoc(id: string, data: any) {
 }
 
 export function mapJobDoc(id: string, data: any) {
-  return {
+  return sanitizePublicJob({
     ...data,
     id,
     createdAt: toIso(data.createdAt),
     updatedAt: toIso(data.updatedAt),
-  };
+  });
+}
+
+export async function repairPublishedJobsAndCompaniesByAdmin() {
+  try {
+    const jobsSnap = await getDocs(collection(db, 'jobs'));
+    const batch = writeBatch(db);
+    let dirtyCount = 0;
+
+    for (const d of jobsSnap.docs) {
+      const raw = d.data();
+      const mapped = mapJobDoc(d.id, raw);
+      const needsFix =
+        mapped.description !== raw.description ||
+        mapped.category !== raw.category ||
+        mapped.salaryDisplay !== raw.salaryDisplay ||
+        JSON.stringify(mapped.benefits || []) !== JSON.stringify(raw.benefits || []);
+
+      if (needsFix) {
+        batch.update(d.ref, {
+          title: mapped.title,
+          category: mapped.category,
+          companySector: mapped.companySector,
+          salaryDisplay: mapped.salaryDisplay,
+          benefits: mapped.benefits,
+          description: mapped.description,
+          requirements: mapped.requirements,
+          responsibilities: mapped.responsibilities,
+          schedule: mapped.schedule,
+          vacanciesCount: mapped.vacanciesCount ?? 1,
+          updatedAt: serverTimestamp(),
+        });
+        dirtyCount++;
+      }
+    }
+
+    const compSnap = await getDocs(collection(db, 'publicCompanies'));
+    for (const d of compSnap.docs) {
+      const raw = d.data();
+      const richDesc = resolveCompanyDescription(raw.companyName || '', raw.description || '');
+      if (richDesc !== (raw.description || '')) {
+        batch.update(d.ref, {
+          description: richDesc,
+          updatedAt: serverTimestamp(),
+        });
+        batch.update(doc(db, 'employers', d.id), {
+          description: richDesc,
+          updatedAt: serverTimestamp(),
+        });
+        dirtyCount++;
+      }
+    }
+
+    if (dirtyCount > 0) {
+      await batch.commit();
+      triggerPublicSeoSync();
+    }
+    return dirtyCount;
+  } catch {
+    return 0;
+  }
 }
 
 export function mapCandidateDoc(id: string, data: any) {

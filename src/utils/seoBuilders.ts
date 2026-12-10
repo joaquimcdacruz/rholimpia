@@ -106,6 +106,12 @@ export const TAB_BASE_META: Record<string, { title: string; description: string;
       'Entre em contato com a equipe do RH Olímpia por e-mail, WhatsApp ou formulário de atendimento para candidatos e empresas.',
     keywords: ['contato RH Olímpia', 'atendimento portal de empregos'],
   },
+  contato: {
+    title: 'Fale Conosco e Atendimento — RH Olímpia',
+    description:
+      'Entre em contato com a equipe do RH Olímpia por e-mail, WhatsApp ou formulário de atendimento para candidatos e empresas.',
+    keywords: ['contato RH Olímpia', 'atendimento portal de empregos'],
+  },
 };
 
 export interface ComputedSeoPayload {

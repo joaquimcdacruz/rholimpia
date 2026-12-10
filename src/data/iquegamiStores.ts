@@ -35,6 +35,48 @@ export const IQUEGAMI_BRAND = {
   heroIllustrationPath: '/assets/aistudio/20240327133829_c56cb409.jpg',
 };
 
+export const PORTAL_REGIONAL_CITIES = [
+  'Olímpia',
+  'Severínia',
+  'Guaraci',
+  'Cajobi',
+  'Bebedouro',
+  'Barretos',
+  'Catanduva',
+  'São José do Rio Preto',
+] as const;
+
+export const PORTAL_REGIONAL_CITIES_COUNT = PORTAL_REGIONAL_CITIES.length;
+
+export const KNOWN_COMPANY_DESCRIPTIONS: Record<string, string> = {
+  'rh olímpia':
+    'Hub oficial de recrutamento e seleção de Olímpia e região, conectando talentos locais a vagas operacionais, comerciais, administrativas e de serviços junto a empresas parceiras do noroeste paulista.',
+  'iquegami supermercados':
+    'Rede supermercadista fundada em Olímpia em 1965, com 23 lojas distribuídas em 12 cidades do interior paulista e mais de 2.700 colaboradores nas áreas de frente de caixa, perecíveis, logística e gestão.',
+  'supermercados iquegami':
+    'Rede supermercadista fundada em Olímpia em 1965, com 23 lojas distribuídas em 12 cidades do interior paulista e mais de 2.700 colaboradores nas áreas de frente de caixa, perecíveis, logística e gestão.',
+  'tropicalia terra e mar':
+    'Restaurante gastronômico em Olímpia especializado em culinária contemporânea de carnes e frutos do mar, com equipe estruturada de cozinha, salão, atendimento e bar.',
+};
+
+export function resolveCompanyDescription(companyName: string, rawDescription?: string | null): string {
+  const trimmed = String(rawDescription || '').trim();
+  const isGeneric =
+    !trimmed ||
+    trimmed.toLowerCase() === 'empresa cadastrada no portal rh olímpia.' ||
+    trimmed.toLowerCase() === 'empresa cadastrada no portal rh olímpia';
+
+  if (!isGeneric) return trimmed;
+
+  const normalized = companyName.trim().toLowerCase();
+  for (const [key, richDesc] of Object.entries(KNOWN_COMPANY_DESCRIPTIONS)) {
+    if (normalized === key || normalized.includes(key)) {
+      return richDesc;
+    }
+  }
+  return trimmed || 'Empresa ativa no Portal RH Olímpia contratando profissionais da região.';
+}
+
 export function getCompanyLogo(companyName: string): string | null {
   const normalized = companyName.trim().toLowerCase();
   if (normalized.includes('iquegami')) {

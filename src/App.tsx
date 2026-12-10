@@ -1,48 +1,29 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { collection, doc, limit, onSnapshot, query, where } from 'firebase/firestore';
+import { AboutView } from './components/AboutView';
+import { BlogView } from './components/BlogView';
+import { CandidateAreaView } from './components/CandidateAreaView';
+import { CompaniesDirectoryView } from './components/CompaniesDirectoryView';
+import { CompanyCareerPageView } from './components/CompanyCareerPageView';
+import { ContactView } from './components/ContactView';
+import { EmployerAreaView } from './components/EmployerAreaView';
 import { Footer } from './components/Footer';
 import { Header, type ActiveTab } from './components/Header';
 import { HeroSection } from './components/HeroSection';
 import { HomeLandingView } from './components/HomeLandingView';
+import { JobDetailPageView } from './components/JobDetailPageView';
 import { JobsBoard } from './components/JobsBoard';
 import { LgpdConsentBanner } from './components/LgpdConsentBanner';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { NotificationToast } from './components/NotificationToast';
+import { PrivacyPolicyView } from './components/PrivacyPolicyView';
+import { ResumeControlView } from './components/ResumeControlView';
+import { RhAccessView } from './components/RhAccessView';
 import { SectorsAndCompanies } from './components/SectorsAndCompanies';
+import { TermsOfUseView } from './components/TermsOfUseView';
 import { mergeBlogArticles, type BlogArticle } from './data/blogArticles';
 import { PORTAL_BRAND } from './data/iquegamiStores';
-
-const AboutView = lazy(() => import('./components/AboutView').then((m) => ({ default: m.AboutView })));
-const BlogView = lazy(() => import('./components/BlogView').then((m) => ({ default: m.BlogView })));
-const CandidateAreaView = lazy(() =>
-  import('./components/CandidateAreaView').then((m) => ({ default: m.CandidateAreaView }))
-);
-const CompaniesDirectoryView = lazy(() =>
-  import('./components/CompaniesDirectoryView').then((m) => ({ default: m.CompaniesDirectoryView }))
-);
-const CompanyCareerPageView = lazy(() =>
-  import('./components/CompanyCareerPageView').then((m) => ({ default: m.CompanyCareerPageView }))
-);
-const ContactView = lazy(() => import('./components/ContactView').then((m) => ({ default: m.ContactView })));
-const EmployerAreaView = lazy(() =>
-  import('./components/EmployerAreaView').then((m) => ({ default: m.EmployerAreaView }))
-);
-const JobDetailPageView = lazy(() =>
-  import('./components/JobDetailPageView').then((m) => ({ default: m.JobDetailPageView }))
-);
-const PrivacyPolicyView = lazy(() =>
-  import('./components/PrivacyPolicyView').then((m) => ({ default: m.PrivacyPolicyView }))
-);
-const ResumeControlView = lazy(() =>
-  import('./components/ResumeControlView').then((m) => ({ default: m.ResumeControlView }))
-);
-const RhAccessView = lazy(() =>
-  import('./components/RhAccessView').then((m) => ({ default: m.RhAccessView }))
-);
-const TermsOfUseView = lazy(() =>
-  import('./components/TermsOfUseView').then((m) => ({ default: m.TermsOfUseView }))
-);
 import { OperationType, auth, db, googleProvider, handleFirestoreError } from './firebase';
 import {
   checkUserPortalRole,
@@ -80,6 +61,7 @@ import {
   deleteEmployerDoc,
   deleteAllEmployersDoc,
   migrateConfidencialJobsToRhOlimpia,
+  repairPublishedJobsAndCompaniesByAdmin,
   seedDefaultJobsIfEmpty,
   toggleSavedJobDoc,
   updateApplicationDoc,
@@ -109,7 +91,7 @@ import type {
   ResumeRecord,
 } from './types';
 
-import { CATEGORY_OPTIONS, computeResumeCompleteness } from './utils/formatters';
+import { computeResumeCompleteness } from './utils/formatters';
 import {
   readInitialDeepLinkParams,
   slugifyCompany,
@@ -146,10 +128,12 @@ function getTabFromLocation(): ActiveTab {
   if (getBlogSlugFromLocation()) return 'blog';
   const hash = window.location.hash;
   if (hash.startsWith('#vaga=')) return 'vagas';
-  const rawHash = hash.replace(/^#/, '') as ActiveTab;
-  if (VALID_TABS.includes(rawHash)) return rawHash;
-  const pathTab = window.location.pathname.replace(/^\/+|\/+$/g, '') as ActiveTab;
-  return VALID_TABS.includes(pathTab) ? pathTab : 'inicio';
+  const rawHash = hash.replace(/^#/, '');
+  if (rawHash === 'contato') return 'fale-conosco';
+  if (VALID_TABS.includes(rawHash as ActiveTab)) return rawHash as ActiveTab;
+  const pathTab = window.location.pathname.replace(/^\/+|\/+$/g, '');
+  if (pathTab === 'contato') return 'fale-conosco';
+  return VALID_TABS.includes(pathTab as ActiveTab) ? (pathTab as ActiveTab) : 'inicio';
 }
 
 function getAuthErrorMessage(err: unknown): string {
@@ -235,6 +219,8 @@ export default function App() {
   const [toastNotifications, setToastNotifications] = useState<NotificationRecord[]>([]);
   const [cloudBlogPosts, setCloudBlogPosts] = useState<BlogArticle[]>([]);
   const [loadingJobs, setLoadingJobs] = useState(true);
+  const [publicJobsError, setPublicJobsError] = useState<string | null>(null);
+  const [retryJobsTrigger, setRetryJobsTrigger] = useState(0);
 
   // Filter states for public jobs board
   const [searchQuery, setSearchQuery] = useState(
@@ -591,6 +577,7 @@ export default function App() {
       setAllCandidates([]);
 
       const activeJobsQuery = query(collection(db, 'jobs'), where('status', '==', 'Ativa'));
+      setPublicJobsError(null);
       unsubs.push(
         onSnapshot(
           activeJobsQuery,
@@ -602,9 +589,15 @@ export default function App() {
                 return b.createdAt.localeCompare(a.createdAt);
               });
             setRawJobs(list);
+            setPublicJobsError(null);
             setLoadingJobs(false);
           },
-          (err) => handleFirestoreError(err, OperationType.LIST, 'jobs')
+          () => {
+            setPublicJobsError(
+              'Não foi possível carregar as vagas agora. Verifique sua conexão e tente novamente.'
+            );
+            setLoadingJobs(false);
+          }
         )
       );
 
@@ -740,6 +733,7 @@ export default function App() {
     portalRole.isEmployer,
     firebaseUser,
     clearSubscriptions,
+    retryJobsTrigger,
   ]);
 
   const ranConfidentialMigrationRef = useRef(false);
@@ -759,6 +753,15 @@ export default function App() {
       void migrateConfidencialJobsToRhOlimpia(firebaseUser?.uid);
     }
   }, [authReady, rawJobs, publicCompanies, employers, firebaseUser]);
+
+  const ranAdminDataRepairRef = useRef(false);
+  useEffect(() => {
+    if (!authReady || checkingAdmin || !portalRole.isSiteAdmin || ranAdminDataRepairRef.current) {
+      return;
+    }
+    ranAdminDataRepairRef.current = true;
+    void repairPublishedJobsAndCompaniesByAdmin();
+  }, [authReady, checkingAdmin, portalRole.isSiteAdmin]);
 
   const publicCompanyByName = useMemo(() => {
     const map = new Map<string, PublicCompany>();
@@ -917,18 +920,17 @@ export default function App() {
   }, [pendingReturnJobId, activePublicJobs]);
 
   const availableJobCategories = useMemo(() => {
-    const base = CATEGORY_OPTIONS.filter((c) => c !== 'Todas') as string[];
-    const seen = new Set(base.map((c) => c.toLowerCase()));
-    const extras: string[] = [];
+    const seen = new Set<string>();
+    const activeCats: string[] = [];
     for (const job of activePublicJobs) {
       const cat = job.category.trim();
       if (cat.length >= 2 && !seen.has(cat.toLowerCase())) {
         seen.add(cat.toLowerCase());
-        extras.push(cat);
+        activeCats.push(cat);
       }
     }
-    extras.sort((a, b) => a.localeCompare(b, 'pt-BR'));
-    return ['Todas', ...base, ...extras];
+    activeCats.sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    return ['Todas', ...activeCats];
   }, [activePublicJobs]);
 
   const filteredPublicJobs = useMemo(() => {
@@ -2041,13 +2043,6 @@ export default function App() {
       />
 
       <main className="flex-1 print:flex-none">
-        <Suspense
-          fallback={
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-              <div className="h-48 bg-white border border-slate-200 rounded-xl animate-pulse" />
-            </div>
-          }
-        >
         {selectedCareerCompany ? (
           <CompanyCareerPageView
             key={selectedCareerCompany}
@@ -2159,6 +2154,12 @@ export default function App() {
                   publicCompanies={publicCompanies}
                   totalPortalJobs={activePublicJobs.length}
                   loading={loadingJobs}
+                  jobsError={publicJobsError}
+                  onRetryLoadJobs={() => {
+                    setLoadingJobs(true);
+                    setPublicJobsError(null);
+                    setRetryJobsTrigger((n) => n + 1);
+                  }}
                   searchQuery={searchQuery}
                   selectedCity={selectedCity}
                   selectedCategory={selectedCategory}
@@ -2383,6 +2384,11 @@ export default function App() {
                 onSignInGoogle={handleSwitchGoogleAccount}
                 onSignOut={handleSignOutAll}
                 onBackToPublic={() => handleNavigate('vagas')}
+                onAuthEmployer={handleAuthEmployer}
+                onCompanyRegistered={() => {
+                  setEmployerInitialMode('manage');
+                  setActiveTab('empresa');
+                }}
               />
             )}
 
@@ -2468,11 +2474,15 @@ export default function App() {
                   onSignInGoogle={handleSwitchGoogleAccount}
                   onSignOut={handleSignOutAll}
                   onBackToPublic={() => handleNavigate('vagas')}
+                  onAuthEmployer={handleAuthEmployer}
+                  onCompanyRegistered={() => {
+                    setEmployerInitialMode('manage');
+                    setActiveTab('empresa');
+                  }}
                 />
               ))}
           </div>
         )}
-        </Suspense>
       </main>
 
       <NotificationToast
