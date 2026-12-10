@@ -3507,6 +3507,389 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       },
     ],
   },
+
+  // --- Especial Escala 5x2 (Artigos 1, 2 e 3) ---
+  {
+    slug: 'como-montar-escala-5x2-comercio-supermercados-revezamento',
+    title: 'Como organizar a Escala 5x2 no Comércio e Supermercados: modelos práticos de revezamento e cobertura de fins de semana',
+    excerpt:
+      'Guia prático para gestores e colaboradores do comércio e supermercados em Olímpia e região: como estruturar folgas duplas em revezamento, cobrir sábados e domingos com turmas alternadas e cumprir a CLT.',
+    category: 'Leis Trabalhistas',
+    publishedAt: '2026-04-02',
+    updatedAt: '2026-12-09',
+    readingTime: '10 min de leitura',
+    author: 'Equipe Jurídica e Editorial RH Olímpia',
+    keywords: [
+      'escala 5x2 comércio',
+      'escala 5x2 supermercados',
+      'revezamento folga 5x2',
+      'escala de trabalho varejo',
+      'leis trabalhistas Olímpia',
+      'regras folgas comércio',
+    ],
+    sections: [
+      {
+        heading: 'O desafio da escala 5x2 no comércio varejista e supermercados',
+        paragraphs: [
+          'No comércio de rua, shopping centers e redes de supermercados em Olímpia e cidades vizinhas (Severínia, Cajobi, Barretos e Bebedouro), o fluxo de clientes atinge seu pico justamente nas noites de sexta-feira, aos sábados e domingos.',
+          'Muitos gestores imaginam equivocadamente que adotar a escala 5x2 significaria fechar as portas no fim de semana. Na prática moderna do varejo, a escala 5x2 é operada com maestria por meio de grupos de revezamento escalonados.',
+          'Dessa forma, o estabelecimento permanece com atendimento ininterrupto nos 7 dias da semana, enquanto cada colaborador individualmente desfruta de 2 dias de descanso garantidos a cada ciclo de 5 dias trabalhados.',
+        ],
+        bullets: [
+          'Turmas alternadas: divisão da equipe em grupos com dias de folga descentralizados ao longo da semana;',
+          'Garantia legal do descanso: respeito ao intervalo interjornada de 11 horas e intervalo intrajornada de refeição;',
+          'Previsibilidade para o trabalhador: escala afixada com no mínimo 15 a 30 dias de antecedência para planejamento pessoal.',
+        ],
+      },
+      {
+        heading: 'Modelos práticos de revezamento para supermercados e lojas',
+        paragraphs: [
+          'Para estruturar a escala 5x2 com eficiência no varejo, as empresas costumam dividir suas equipes operacionais em 3 turmas principais:',
+          '1. Turma A (Segunda a Sexta): atende a operação diária regular da loja e folga aos sábados e domingos. Indicada para setores administrativos, compras, financeiro e abastecimento de início de semana.',
+          '2. Turma B (Terça a Sábado): folga aos domingos e segundas-feiras. Garante força total de atendimento durante o sábado, dia de compras mais movimentado da maioria dos supermercados e lojas de Olímpia.',
+          '3. Turma C (Quarta a Domingo): folga às segundas e terças-feiras. Garante cobertura de caixa, reposição, padaria e açougue durante todo o domingo e feriados em que o comércio abre.',
+          'A cada mês ou quinzena, pode haver revezamento rotativo entre as turmas B e C para que todos os colaboradores tenham fins de semana completos com a família em períodos equilibrados.',
+        ],
+      },
+      {
+        heading: 'Folgas consecutivas ou fracionadas: o que diz a legislação',
+        paragraphs: [
+          'Embora o modelo ideal e mais benéfico para a saúde do trabalhador seja a concessão de 2 dias consecutivos de descanso (por exemplo, sábado e domingo, ou domingo e segunda), a jurisprudência trabalhista permite que as folgas sejam concedidas em dias alternados (por exemplo, folga na quarta e no domingo), desde que haja concordância em convenção ou acordo coletivo.',
+          'Contudo, o descanso semanal remunerado oficial (DSR de 24 horas consecutivas) não pode ser fracionado em períodos inferiores a um dia completo.',
+        ],
+      },
+      {
+        heading: 'Afixação da escala e comunicação com a equipe',
+        paragraphs: [
+          'A Portaria MTP nº 671 e o Artigo 74 da CLT exigem que o quadro de horários e a escala de revezamento sejam afixados em local visível ou disponibilizados eletronicamente com antecedência suficiente.',
+          'Mudanças repentinas de escala sem aviso prévio desestabilizam a vida social do colaborador e podem caracterizar abuso de poder diretivo por parte da liderança.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Supermercado que abre aos domingos pode colocar todos os funcionários na escala 5x2?',
+        answer:
+          'Sim, utilizando o sistema de revezamento de turmas escalonadas. O supermercado garante atendimento diário com folgas distribuídas de forma que nenhum colaborador trabalhe mais de 5 dias consecutivos sem seus 2 dias de descanso.',
+      },
+      {
+        question: 'O colaborador pode escolher seus dias fixos de folga na escala 5x2?',
+        answer:
+          'A definição da escala faz parte do poder diretivo da empresa, mas bons departamentos de RH costumam alinhar preferências familiares e períodos de estudo para promover um clima organizacional positivo.',
+      },
+      {
+        question: 'Se um feriado cair no dia da minha folga semanal na escala 5x2, eu ganho outro dia de folga?',
+        answer:
+          'Não. Pela regra geral da CLT, se o feriado coincidir com um dia em que o trabalhador já estaria de folga por escala pré-determinada, o descanso é considerado usufruído e não há obrigação legal de folga extra compensatória.',
+      },
+    ],
+  },
+  {
+    slug: 'escala-5x2-hotelaria-resorts-parques-olimpia-operacao-continua',
+    title: 'Escala 5x2 na Hotelaria, Resorts e Parques de Olímpia: mantendo operações 24/7 com qualidade de vida e folgas duplas',
+    excerpt:
+      'Entenda como os grandes complexos hoteleiros e atrações turísticas de Olímpia podem implementar a escala 5x2 nos setores de governança, recepção, cozinha e lazer sem comprometer a excelência do atendimento.',
+    category: 'Leis Trabalhistas',
+    publishedAt: '2026-04-05',
+    updatedAt: '2026-12-09',
+    readingTime: '11 min de leitura',
+    author: 'Equipe Jurídica e Editorial RH Olímpia',
+    keywords: [
+      'escala 5x2 hotelaria',
+      'escala 5x2 resorts Olímpia',
+      'turismo escala de trabalho',
+      'folgas hotelaria 5x2',
+      'trabalho 24 horas turismo',
+      'leis trabalhistas turismo',
+    ],
+    sections: [
+      {
+        heading: 'A realidade 24/7 da indústria hoteleira e do entretenimento em Olímpia',
+        paragraphs: [
+          'A Estância Turística de Olímpia recebe milhões de visitantes anualmente em seus resorts de águas termais, parques aquáticos temáticos e pousadas charmosas. Diferente de indústrias tradicionais, o turismo vive de portas abertas 24 horas por dia, 365 dias por ano.',
+          'Historicamente, o setor utilizou a pesada escala 6x1, que muitas vezes gerava exaustão crônica em camareiras, garçons, recepcionistas e salva-vidas, resultando em alta rotatividade (turnover) no meio da alta temporada de férias.',
+          'A introdução inteligente da escala 5x2 nos resorts tem sido uma verdadeira revolução: ao garantir 2 folgas semanais, os empreendimentos reduzem o absenteísmo, fidelizam profissionais qualificados e elevam substancialmente o padrão de acolhimento aos hóspedes.',
+        ],
+        bullets: [
+          'Redução do cansaço físico: trabalhos intensos como limpeza e arrumação de suítes demandam tempo real de recuperação muscular;',
+          'Retenção de talentos locais: colaboradores de Olímpia e cidades vizinhas preferem trabalhar em empreendimentos que respeitam o descanso familiar;',
+          'Atendimento impecável: funcionários bem descansados são muito mais atenciosos e gentis no contato diário com turistas.',
+        ],
+      },
+      {
+        heading: 'Como dividir a escala 5x2 por departamentos hoteleiros',
+        paragraphs: [
+          'Cada setor do hotel ou parque aquático possui uma dinâmica própria de ocupação, permitindo arranjos sob medida:',
+          'Recepção e Concierge: opera em 3 turnos fixos (manhã, tarde e noite). As folgas duplas são distribuídas ao longo de todos os dias da semana, mantendo a equipe completa nos horários de check-in (sextas-feiras) e check-out (domingos à tarde).',
+          'Governança e Camareiras: o volume mais intenso de arrumação ocorre nos dias de troca de hóspedes (quintas, sextas, domingos e segundas). A escala 5x2 concentra as folgas duplas nas terças e quartas-feiras, quando a ocupação do resort é naturalmente menor.',
+          'Alimentos & Bebidas (Cozinha e Salão): turnos escalonados cobrindo café da manhã, almoço e jantar temático, com escalas volantes garantindo 2 dias livres sem desfalcar os horários de refeição.',
+          'Recreação e Salva-Vidas: folgas concentradas no meio da semana (segundas a quintas), mantendo o efetivo completo aos sábados, domingos e feriados ensolarados.',
+        ],
+      },
+      {
+        heading: 'Adicional noturno e respeito aos intervalos na hotelaria',
+        paragraphs: [
+          'Nos turnos noturnos da escala 5x2 (das 22h às 5h do dia seguinte no meio urbano), é obrigatório o cômputo da hora noturna reduzida (52 minutos e 30 segundos) e o pagamento do adicional noturno mínimo de 20% sobre o valor da hora normal.',
+          'Além disso, a transição entre o turno de encerramento da jornada e o início da próxima deve respeitar rigidamente o intervalo interjornada de 11 horas consecutivas (Artigo 66 da CLT).',
+        ],
+      },
+      {
+        heading: 'Vantagem competitiva para o recrutamento regional em Olímpia',
+        paragraphs: [
+          'Os novos profissionais que ingressam no mercado de trabalho — especialmente jovens das gerações que valorizam o equilíbrio entre vida profissional e pessoal — buscam empresas que ofereçam jornadas sustentáveis.',
+          'Hotéis e restaurantes de Olímpia que divulgam vagas na escala 5x2 no portal RH Olímpia costumam preencher seus processos seletivos em menos da metade do tempo daqueles que ainda operam sob o modelo desgastante de 6 dias trabalhados para 1 de folga.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Camareira que trabalha na escala 5x2 pode receber horas extras na alta temporada?',
+        answer:
+          'Sim. Se a demanda do hotel exigir que ela faça horas excedentes à sua jornada diária contratual de 8h48min ou 8h, essas horas devem ser pagas como hora extra com acréscimo legal ou compensadas via banco de horas formalizado.',
+      },
+      {
+        question: 'É permitido colocar as 2 folgas da escala 5x2 em dias separados no setor de lazer?',
+        answer:
+          'Sim, desde que autorizado por acordo ou convenção coletiva da hotelaria. Porém, recomenda-se que as folgas sejam contínuas sempre que possível para garantir o descanso profundo e o lazer do colaborador.',
+      },
+      {
+        question: 'O trabalhador noturno da hotelaria na escala 5x2 tem direito a refeição no local?',
+        answer:
+          'Sim, a maioria das convenções coletivas de turismo e hotelaria da região de Olímpia e Barretos assegura o fornecimento gratuito de alimentação no local para os turnos de trabalho.',
+      },
+    ],
+  },
+  {
+    slug: 'calculo-horas-escala-5x2-jornada-8h48-compensacao-banco-de-horas',
+    title: 'Cálculo de Horas na Escala 5x2: como funciona a jornada de 8h48min, compensação semanal e banco de horas',
+    excerpt:
+      'Aprenda o cálculo exato da jornada de 8h48min diárias para compensar o sábado, o intervalo de almoço, as regras do banco de horas individual e como evitar passivos trabalhistas.',
+    category: 'Leis Trabalhistas',
+    publishedAt: '2026-04-08',
+    updatedAt: '2026-12-09',
+    readingTime: '9 min de leitura',
+    author: 'Equipe Jurídica e Editorial RH Olímpia',
+    keywords: [
+      'cálculo horas escala 5x2',
+      'jornada 8h48min',
+      'compensação sábado CLT',
+      'banco de horas escala 5x2',
+      'cálculo horas extras CLT',
+      'leis trabalhistas jornada',
+    ],
+    sections: [
+      {
+        heading: 'A matemática da jornada de 8h48min diárias na escala 5x2',
+        paragraphs: [
+          'A Constituição Federal estabelece no Artigo 7º, inciso XIII, o limite padrão de 8 horas diárias e 44 horas semanais de trabalho. Para quem trabalha 6 dias na semana (escala 6x1), essa conta resulta em 7 horas e 20 minutos por dia ou 8 horas de segunda a sexta mais 4 horas no sábado.',
+          'Quando a empresa opta pela escala 5x2 com compensação do sábado, as 44 horas semanais são divididas exatamente entre os 5 dias úteis de trabalho (de segunda a sexta-feira):',
+          '44 horas ÷ 5 dias = 8,8 horas diárias.',
+          'Atenção ao erro comum de conversão: 8,8 horas NÃO são 8 horas e 8 minutos, e sim 8 horas completas mais 0,8 de uma hora. Como 1 hora tem 60 minutos: 0,8 × 60 = 48 minutos. Portanto, a jornada diária compensatória é de exatamente 8 horas e 48 minutos.',
+        ],
+        bullets: [
+          '8 horas e 48 minutos por dia × 5 dias = 44 horas semanais exatas;',
+          'Sábado e domingo totalmente livres de trabalho em virtude da compensação diária prévia;',
+          'Não há hora extra na jornada de 8h48min porque ela corresponde ao regime de compensação semanal regular acordado.',
+        ],
+      },
+      {
+        heading: 'Intervalo de almoço e permanência na empresa',
+        paragraphs: [
+          'Para qualquer jornada contínua que ultrapasse 6 horas diárias, a CLT (Artigo 71) exige a concessão obrigatória de um intervalo intrajornada para refeição e descanso de, no mínimo, 1 hora e, no máximo, 2 horas.',
+          'Esse intervalo de almoço NÃO é remunerado e NÃO conta como tempo de trabalho. Por exemplo:',
+          'Se o colaborador inicia sua jornada às 08h00 e faz 1 hora de almoço das 12h00 às 13h00, o término de sua jornada de 8h48min ocorrerá exatamente às 17h48.',
+        ],
+      },
+      {
+        heading: 'Banco de horas e prorrogação de jornada na escala 5x2',
+        paragraphs: [
+          'Caso o colaborador na escala 5x2 precise ultrapassar as 8h48min contratadas em um determinado dia de pico, o Artigo 59 da CLT estabelece que a jornada extraordinária não pode exceder o limite máximo de 2 horas diárias (totalizando no máximo 10h48min de trabalho no dia).',
+          'Essas horas extras podem ser tratadas de duas formas:',
+          '1. Pagamento em dinheiro: no contracheque do mês, com o acréscimo mínimo legal de 50% (ou percentual maior previsto na convenção coletiva);',
+          '2. Compensação em banco de horas: mediante acordo individual escrito com compensação das folgas em até 6 meses, ou acordo coletivo com o sindicato para compensação em até 1 ano.',
+        ],
+      },
+      {
+        heading: 'O que o trabalhador deve conferir no espelho de ponto',
+        paragraphs: [
+          'Todo colaborador que atua sob controle de ponto eletrônico ou manual tem o direito de receber mensalmente o espelho de ponto assinado ou disponibilizado em aplicativo seguro.',
+          'É fundamental conferir se os minutos de entrada, almoço e saída estão registrados fielmente (evitando anotações britânicas uniformes, que são proibidas pela Súmula 338 do TST) e se eventuais minutos residuais estão devidamente creditados no banco de horas ou pagos como adicionais.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Quem trabalha 8 horas por dia de segunda a sexta cumpre quantas horas semanais?',
+        answer:
+          'Cumpre exatamente 40 horas semanais. Nesse caso, a empresa adota uma jornada mais benéfica que a constitucional de 44h, sem desconto no salário contratual.',
+      },
+      {
+        question: 'Se a empresa conceder apenas 40 minutos de almoço na jornada de 8h48min, o que acontece?',
+        answer:
+          'Pelo Artigo 71, § 4º, da CLT, a supressão do intervalo intrajornada obrigatório de 1 hora obriga a empresa a pagar o período suprimido com acréscimo de 50% sobre o valor da hora normal, com natureza indenizatória.',
+      },
+      {
+        question: 'Os 10 minutos de tolerância na entrada e saída valem para a jornada de 8h48min?',
+        answer:
+          'Sim. O Artigo 58, § 1º, da CLT determina que variações de até 5 minutos no registro de ponto, observado o limite máximo de 10 minutos diários, não são consideradas como atraso nem como hora extra.',
+      },
+    ],
+  },
+
+  // --- Especial Escala 5x2 (Artigos 4 e 5) ---
+  {
+    slug: 'escala-5x2-vs-6x1-vs-12x36-comparativo-folgas-direitos-saude',
+    title: 'Escala 5x2 vs. 6x1 vs. 12x36: comparativo completo de descanso, salários e saúde física e mental',
+    excerpt:
+      'Compare em detalhes os três modelos de jornada mais comuns no Brasil: volume de folgas anuais, cansaço físico, custos de deslocamento, convivência familiar e qual escala é ideal para cada perfil profissional.',
+    category: 'Leis Trabalhistas',
+    publishedAt: '2026-04-12',
+    updatedAt: '2026-12-09',
+    readingTime: '10 min de leitura',
+    author: 'Equipe Jurídica e Editorial RH Olímpia',
+    keywords: [
+      'escala 5x2 vs 6x1',
+      'comparativo escalas de trabalho',
+      'escala 12x36 CLT',
+      'diferença 5x2 e 6x1',
+      'qual melhor escala de trabalho',
+      'leis trabalhistas escalas',
+    ],
+    sections: [
+      {
+        heading: 'Visão geral das principais escalas praticadas no mercado brasileiro',
+        paragraphs: [
+          'A escolha do regime de jornada de trabalho define não apenas a rotina operacional de uma empresa, mas também a saúde e a qualidade de vida do trabalhador.',
+          'Em Olímpia e região, onde convivem setores industriais, redes comerciais, serviços públicos e grandes complexos de hospitalidade turística, três regimes se destacam no cotidiano profissional: a escala 5x2, a tradicional escala 6x1 e o regime especial 12x36 (doze horas de trabalho por trinta e seis horas ininterruptas de descanso).',
+          'Compreender as particularidades jurídicas, biológicas e financeiras de cada uma é indispensável para candidatos que analisam propostas de emprego e para gestores de RH que desejam reduzir o turnover.',
+        ],
+        bullets: [
+          'Escala 5x2: cinco dias trabalhados para dois dias de folga (em média 104 dias de folga por ano, sem contar férias e feriados);',
+          'Escala 6x1: seis dias de trabalho para apenas um dia de descanso semanal (cerca de 52 folgas anuais);',
+          'Escala 12x36: doze horas contínuas de plantão para trinta e seis horas de folga integral (cerca de 182 dias de descanso por ano, com dias de trabalho mais longos e extenuantes).',
+        ],
+      },
+      {
+        heading: 'Cansaço biológico, sono e custos de deslocamento urbano',
+        paragraphs: [
+          'Na escala 6x1, o trabalhador precisa se deslocar até a empresa 6 vezes por semana. Para quem mora nos bairros mais distantes de Olímpia ou reside em municípios vizinhos (como Severínia ou Cajobi), isso significa gastar 12 trajetos semanais de transporte coletivo, combustível e tempo no trânsito.',
+          'Na escala 5x2, com apenas 10 trajetos semanais, há uma economia direta de cerca de 17% nos custos e no desgaste diário de locomoção. Além disso, o cérebro e o sistema musculoesquelético contam com 48 horas contínuas para recomposição, reduzindo dramaticamente episódios de insônia crônica e fadiga.',
+          'Já a escala 12x36 apresenta a vantagem de folgas intercaladas frequentes, mas o dia de serviço de 12 horas exige alto vigor físico e mental, sendo indicada principalmente para portaria, segurança patrimonial, enfermagem e monitoramento de sistemas.',
+        ],
+      },
+      {
+        heading: 'Impacto nos salários, adicionais e benefícios',
+        paragraphs: [
+          'Um mito comum entre trabalhadores é acreditar que quem trabalha em escala 6x1 ganha mais do que quem atua na escala 5x2. O salário base é fixado por função e tempo de serviço, não pelo número de dias em que o colaborador põe os pés na empresa.',
+          'Ambos os modelos podem cumprir o teto de 44 horas semanais com idêntico salário mensal. A diferença reside nos adicionais:',
+        ],
+        bullets: [
+          'Vale-transporte: na escala 5x2, o colaborador recebe VT proporcional aos 5 dias úteis de deslocamento;',
+          'Alimentação: quem atua em 5x2 desfruta de 2 refeições diárias completas no descanso de sua própria casa;',
+          'Horas extras: na escala 5x2, convocações no 6º dia são pagas como extraordinárias, enquanto na 6x1 esse dia já faz parte da jornada comum ordinária.',
+        ],
+      },
+      {
+        heading: 'Qual escala escolher na hora de aceitar uma proposta de emprego?',
+        paragraphs: [
+          'Se o seu objetivo é manter equilíbrio com a família, ter tempo para cursos profissionalizantes, faculdade ou atividades físicas regulares, a escala 5x2 é comprovadamente superior.',
+          'A escala 12x36 atende perfeitamente quem busca dias livres inteiros durante a semana para projetos paralelos ou estudos concentrados.',
+          'Por sua vez, a escala 6x1 tem sido cada vez mais questionada por órgãos de saúde ocupacional, sindicatos e pelo Poder Legislativo, apontando para uma tendência clara de obsolescência nos próximos anos.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Quem trabalha 12x36 tem direito a folga em feriados?',
+        answer:
+          'Pelo Artigo 59-A, parágrafo único, da CLT (introduzido pela Reforma Trabalhista), a remuneração mensal pactuada na escala 12x36 já abrange os pagamentos devidos pelo descanso semanal e pelo trabalho prestado em feriados, sem pagamento em dobro automático, salvo disposição contrária em convenção coletiva.',
+      },
+      {
+        question: 'A escala 5x2 cansa mais durante a semana por ter 8h48min de trabalho?',
+        answer:
+          'Nos primeiros dias de adaptação, os 48 minutos a mais por dia podem parecer um pouco mais longos, mas a esmagadora maioria dos trabalhadores relata que ter dois dias inteiros de descanso no fim de semana compensa amplamente essa pequena diferença diária.',
+      },
+      {
+        question: 'É possível alternar entre escala 5x2 e 12x36 na mesma empresa?',
+        answer:
+          'Apenas se houver mudança de função ou setor e concordância formal expressa com assinatura de aditivo contratual e amparo na convenção coletiva da categoria profissional.',
+      },
+    ],
+  },
+  {
+    slug: 'direitos-mulher-folga-domingo-escala-5x2-artigo-386-clt-stf',
+    title: 'Escala 5x2 e o Trabalho da Mulher: folgas aos domingos a cada 15 dias pelo Artigo 386 da CLT e decisão do STF',
+    excerpt:
+      'Entenda a proteção legal conferida pelo Artigo 386 da CLT e confirmada pelo STF no Tema 1046: a cada duas semanas de trabalho no comércio ou serviços, a mulher tem direito irrevogável a folgar no domingo.',
+    category: 'Leis Trabalhistas',
+    publishedAt: '2026-04-15',
+    updatedAt: '2026-12-09',
+    readingTime: '10 min de leitura',
+    author: 'Equipe Jurídica e Editorial RH Olímpia',
+    keywords: [
+      'artigo 386 CLT',
+      'folga domingo mulher comércio',
+      'decisão STF folga quinzenal domingo',
+      'direitos da mulher trabalhadora',
+      'escala 5x2 mulher',
+      'leis trabalhistas mulher',
+    ],
+    sections: [
+      {
+        heading: 'O que diz o Artigo 386 da CLT e a validação constitucional pelo STF',
+        paragraphs: [
+          'O Capítulo da CLT dedicado à proteção do trabalho da mulher estabelece em seu Artigo 386 uma regra categórica e expressa: havendo trabalho aos domingos, será organizada uma escala de revezamento quinzenal que favoreça o repouso dominical das mulheres.',
+          'Isso significa que, no setor de comércio varejista, supermercados, shopping centers, restaurantes, pousadas e resorts, as colaboradoras do sexo feminino têm o direito legal de folgar aos domingos no máximo a cada duas semanas (ou seja, pelo menos um domingo de descanso a cada 15 dias corridos).',
+          'O Supremo Tribunal Federal (STF) pacificou em julgamento com repercussão geral (Tema 1046) que o Artigo 386 da CLT foi plenamente recepcionado pela Constituição Federal de 1988, reforçando que medidas protetivas compensatórias da desigualdade histórica e da dupla jornada feminina são legítimas e imperativas.',
+        ],
+        bullets: [
+          'Escala quinzenal obrigatória: no máximo um domingo trabalhado para o próximo domingo obrigatoriamente livre;',
+          'Inaplicabilidade de regras genéricas: a regra geral que permite descanso a cada 3 semanas no comércio aplica-se aos homens, prevalecendo a regra especial de 15 dias para as mulheres;',
+          'Nulidade de cláusula sindical restritiva: acordos coletivos não podem suprimir essa garantia mínima de higiene e saúde pública.',
+        ],
+      },
+      {
+        heading: 'Como conciliar o Artigo 386 com a Escala 5x2 no varejo e hotelaria',
+        paragraphs: [
+          'Ao planejar a escala 5x2 com revezamento de fins de semana para colaboradoras em Olímpia, os gestores de RH devem cruzar dois calendários:',
+          '1. A garantia dos 2 dias de folga semanais da escala 5x2 (por exemplo, folga no domingo e na segunda-feira);',
+          '2. O monitoramento rigoroso para que o domingo seja obrigatoriamente um dos dias de folga a cada 15 dias corridos.',
+          'Caso uma colaboradora trabalhe no domingo da primeira semana (folguando, por exemplo, na terça e na quarta), na segunda semana subsequente sua folga dupla deverá abranger impreterivelmente o domingo.',
+        ],
+      },
+      {
+        heading: 'Consequências e multas em caso de descumprimento pelo empregador',
+        paragraphs: [
+          'A jurisprudência uniforme das Varas do Trabalho da 15ª Região (Campinas/Ribeirão Preto/São José do Rio Preto) condena com frequência empresas que não respeitam a folga dominical quinzenal das mulheres ao pagamento daquele domingo trabalhado com acréscimo de 100% (remuneração em dobro), independentemente de a trabalhadora ter usufruído de folga compensatória em outro dia da semana.',
+          'Além disso, a fiscalização do Ministério do Trabalho e Emprego lavra autos de infração administrativa com multas pecuniárias aplicadas por cada trabalhadora prejudicada.',
+        ],
+      },
+      {
+        heading: 'Proteção à maternidade e equilíbrio da jornada feminina',
+        paragraphs: [
+          'Estudos sociológicos e trabalhistas demonstram que as mulheres ainda dedicam, em média, mais do que o dobro de horas semanais a afazeres domésticos e cuidados com filhos e familiares do que os homens.',
+          'Garantir a folga dominical quinzenal aliada aos dois dias de descanso semanal da escala 5x2 é um mecanismo vital para evitar o esgotamento físico, preservar os laços familiares e valorizar a presença feminina nos quadros operacionais e de liderança do mercado de Olímpia.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'A mulher pode assinar um documento abrindo mão da folga de domingo a cada 15 dias?',
+        answer:
+          'Não. As normas de proteção à saúde e à segurança do trabalho previstas na CLT são de ordem pública e possuem caráter indisponível, sendo juridicamente nulo qualquer termo de renúncia individual.',
+      },
+      {
+        question: 'Se a funcionária folgou no sábado e na segunda, mas trabalhou no domingo por duas semanas seguidas, está irregular?',
+        answer:
+          'Sim, está completamente irregular perante o Artigo 386 da CLT e a decisão do STF. O domingo deve ser incluído no descanso ao menos uma vez a cada 15 dias.',
+      },
+      {
+        question: 'Essa regra de folga quinzenal no domingo vale para hospitais e enfermagem?',
+        answer:
+          'A regra se aplica com rigor a todas as atividades em que haja escala em domingos, inclusive no comércio, serviços e hotelaria, sendo excepcionada apenas em regimes especiais expressamente autorizados por lei específica com intervalos superiores (como na escala 12x36).',
+      },
+    ],
+  },
 ];
 
 export function slugifyBlogTitle(input: string): string {
