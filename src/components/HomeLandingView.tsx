@@ -21,6 +21,7 @@ import { formatRelativeDate, getJobStatusMeta } from '../utils/formatters';
 import { buildJobPath } from '../utils/urlSlug';
 import { CompanyRegistrationModal } from './CompanyRegistrationModal';
 import { PartnerCompaniesSection } from './PartnerCompaniesSection';
+import { MuseAffiliateBanner } from './MuseAffiliateBanner';
 import { RecommendationsBanner } from './RecommendationsBanner';
 import { ShareJobButton } from './ShareJobButton';
 import type { CompanySummary, EmployerAccount, Job, PublicCompany } from '../types';
@@ -479,8 +480,9 @@ export function HomeLandingView({
         </div>
       </section>
 
-      {/* Recomendações para usuários */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* Recomendações e Afiliados para usuários */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <MuseAffiliateBanner />
         <RecommendationsBanner />
       </section>
 

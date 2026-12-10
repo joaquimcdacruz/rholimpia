@@ -20,6 +20,7 @@ import {
   getJobStatusMeta,
 } from '../utils/formatters';
 import { buildJobPath } from '../utils/urlSlug';
+import { MuseAffiliateBanner } from './MuseAffiliateBanner';
 import { RecommendationsBanner } from './RecommendationsBanner';
 import { ShareJobButton } from './ShareJobButton';
 
@@ -660,8 +661,9 @@ export function JobsBoard({
         </div>
       )}
 
-      {/* Recomendação para os usuários */}
-      <div className="mt-10">
+      {/* Recomendações e Ferramentas para os usuários */}
+      <div className="mt-10 space-y-6">
+        <MuseAffiliateBanner compact />
         <RecommendationsBanner compact />
       </div>
     </section>

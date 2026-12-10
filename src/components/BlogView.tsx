@@ -16,6 +16,7 @@ import {
   findBlogArticleBySlug,
   type BlogArticle,
 } from '../data/blogArticles';
+import { MuseAffiliateBanner } from './MuseAffiliateBanner';
 
 interface BlogViewProps {
   articles?: BlogArticle[];
@@ -277,6 +278,9 @@ export function BlogView({
             </div>
           </article>
 
+          {/* Divulgação do Agente de IA Muse */}
+          <MuseAffiliateBanner compact />
+
           {/* Related Articles */}
           <section className="space-y-4">
             <h2 className="font-display text-xl font-bold text-slate-900">
@@ -438,6 +442,11 @@ export function BlogView({
               </div>
             </article>
           ))}
+        </div>
+
+        {/* Divulgação do Agente de IA Muse */}
+        <div className="pt-4">
+          <MuseAffiliateBanner />
         </div>
       </div>
     </div>

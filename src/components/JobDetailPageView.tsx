@@ -16,6 +16,7 @@ import type { Application, CandidateProfile, Job, PublicCompany, ResumeRecord } 
 import { formatRelativeDate, getJobStatusMeta } from '../utils/formatters';
 import { buildJobWhatsAppShareUrl } from '../utils/urlDeepLink';
 import { buildCompanyPath, buildJobPath } from '../utils/urlSlug';
+import { MuseAffiliateBanner } from './MuseAffiliateBanner';
 import { RecommendationsBanner } from './RecommendationsBanner';
 import { ShareJobButton } from './ShareJobButton';
 
@@ -899,7 +900,10 @@ export function JobDetailPageView({
           </section>
         )}
 
-        <RecommendationsBanner compact />
+        <div className="space-y-6">
+          <MuseAffiliateBanner compact />
+          <RecommendationsBanner compact />
+        </div>
       </div>
     </div>
   );
