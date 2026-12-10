@@ -15,6 +15,7 @@ export type BlogCategory =
   | 'Entrevistas'
   | 'Primeiro Emprego'
   | 'Direitos e Contratos'
+  | 'Leis Trabalhistas'
   | 'Para Empresas';
 
 export interface BlogArticle {
@@ -41,6 +42,7 @@ export const BLOG_CATEGORIES: BlogCategory[] = [
   'Entrevistas',
   'Primeiro Emprego',
   'Direitos e Contratos',
+  'Leis Trabalhistas',
   'Para Empresas',
 ];
 
@@ -2950,7 +2952,474 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     ],
   },
 
+  // --- Leis Trabalhistas (Artigos 1, 2 e 3) ---
+  {
+    slug: 'lei-igualdade-salarial-14611-regras-fiscalizacao-direitos',
+    title: 'Lei de Igualdade Salarial (Lei 14.611): transparência remuneratória, relatórios semestrais e critérios legais de promoção',
+    excerpt:
+      'Entenda como funciona a Lei nº 14.611, as obrigações para empresas com 100 ou mais empregados, os critérios objetivos de equiparação do Artigo 461 da CLT e como o trabalhador pode reivindicar remuneração justa.',
+    category: 'Leis Trabalhistas',
+    publishedAt: '2026-03-12',
+    updatedAt: '2026-12-09',
+    readingTime: '10 min de leitura',
+    author: 'Equipe Jurídica e Editorial RH Olímpia',
+    keywords: [
+      'lei de igualdade salarial',
+      'lei 14611',
+      'equiparação salarial CLT',
+      'transparência salarial',
+      'leis trabalhistas Olímpia',
+      'direitos das mulheres no trabalho',
+    ],
+    sections: [
+      {
+        heading: 'O que prevê a Lei nº 14.611 e por que ela marca uma nova era trabalhista',
+        paragraphs: [
+          'Sancionada para assegurar a igualdade salarial e de critérios remuneratórios entre mulheres e homens na realização de trabalho de igual valor ou no exercício da mesma função, a Lei nº 14.611 instituiu mecanismos concretos de transparência e ampliou substancialmente o rigor das fiscalizações pelo Ministério do Trabalho e Emprego (MTE).',
+          'A legislação reforça o Artigo 461 da CLT, deixando claro que disparidades salariais baseadas exclusivamente em gênero, raça, etnia ou idade configuram infração gravíssima sujeita a indenizações judiciais e pesadas sanções administrativas.',
+          'Em Olímpia e nas cidades do interior paulista — onde setores como hotelaria, comércio, redes de supermercados e agroindústria contam com equipes expressivas — a transparência salarial tem incentivado a criação de planos formais de cargos e salários para resguardar a segurança jurídica dos empregadores.',
+        ],
+        bullets: [
+          'Trabalho de igual valor: prestado com igual produtividade e perfeição técnica entre pessoas na mesma localidade;',
+          'Diferença de tempo na função: não pode ser superior a 2 anos, e a diferença de tempo de serviço na mesma empresa não pode exceder 4 anos;',
+          'Incentivo à capacitação: obrigação de instituir programas de capacitação e ascensão profissional para mulheres.',
+        ],
+      },
+      {
+        heading: 'Relatório de Transparência Salarial: quem é obrigado a publicar',
+        paragraphs: [
+          'Empresas privadas com 100 ou mais empregados têm a obrigação legal de preencher declarações e publicar semestralmente o Relatório de Transparência Salarial e de Critérios Remuneratórios em seus sites ou redes sociais oficiais.',
+          'Esses relatórios contêm dados anonimizados extraídos do eSocial comparando valores médios de salários contratuais e remunerações complementares (bônus, gratificações e adicionais) por grupos ocupacionais da Classificação Brasileira de Ocupações (CBO).',
+          'Quando o relatório aponta desigualdade injustificada, a empresa é notificada a elaborar e executar no prazo de 90 dias um Plano de Ação para Mitigação da Desigualdade Salarial, contando com a participação ativa de entidades sindicais e comissões de empregados.',
+        ],
+      },
+      {
+        heading: 'Multas e penalidades aplicadas em caso de descumprimento',
+        paragraphs: [
+          'A legislação aumentou expressivamente o valor da multa administrativa prevista no Artigo 510 da CLT em caso de discriminação de gênero ou raça: o valor corresponde a 10 vezes o novo salário devido ao empregado discriminado, sendo duplicado em caso de reincidência, além de não afastar a possibilidade de indenização por danos morais.',
+          'Para a não disponibilização pública do Relatório de Transparência Salarial, a multa administrativa é de até 3% da folha de pagamento da empresa, limitada a 100 salários mínimos.',
+        ],
+        bullets: [
+          'Multa por discriminação salarial: 10 vezes o valor do salário corrigido (dobrada na reincidência);',
+          'Multa por omissão do relatório semestral: até 3% da folha de salários (teto de 100 salários mínimos vigentes);',
+          'Danos morais individuais: fixados pelo juiz do trabalho de acordo com a gravidade da ofensa.',
+        ],
+      },
+      {
+        heading: 'Como o trabalhador pode reivindicar a equiparação salarial na prática',
+        paragraphs: [
+          'Caso um trabalhador exerça exatamente a mesma função que um colega, com mesma produtividade e perfeição técnica, na mesma empresa e cidade, mas receba remuneração inferior sem que haja um quadro organizado de carreira homologado, ele tem direito à equiparação salarial.',
+          'O primeiro passo recomendado é conversar com o setor de RH ou gestor direto para entender os critérios praticados. Persistindo a recusa infundada, o profissional pode acionar o sindicato da categoria, registrar denúncia anônima na Ouvidoria do MTE ou pleitear judicialmente as diferenças salariais retroativas aos últimos 5 anos de contrato.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Empresas menores com menos de 100 funcionários podem praticar salários diferentes para a mesma função?',
+        answer:
+          'Não. O Artigo 461 da CLT proíbe a discriminação salarial em empresas de qualquer porte. A dispensa da obrigatoriedade do Relatório de Transparência para empresas menores não as isenta de pagar salários iguais para funções idênticas executadas com a mesma qualidade.',
+      },
+      {
+        question: 'Ter plano de cargos e salários isenta a empresa da equiparação salarial?',
+        answer:
+          'Sim, desde que o plano de cargos e salários preveja critérios alternados de antiguidade e merecimento e seja aplicado de forma impessoal e transparente a todos os colaboradores.',
+      },
+      {
+        question: 'O empregado pode ser demitido por pedir equiparação salarial?',
+        answer:
+          'A demissão retaliatória por reivindicação de direito legal é considerada abusiva e discriminatória pelos tribunais trabalhistas, podendo gerar direito à reintegração no cargo ou indenização substancial por danos morais.',
+      },
+    ],
+  },
+  {
+    slug: 'teletrabalho-home-office-leis-trabalhistas-clt-regras-atualizadas',
+    title: 'Leis trabalhistas no Home Office e Modelo Híbrido: controle de ponto, ajuda de custo e o que diz a CLT atualizada',
+    excerpt:
+      'Guia completo com as diretrizes da Lei nº 14.442 e dos Artigos 75-A a 75-F da CLT sobre teletrabalho, horas extras em jornada remota, fornecimento de equipamentos, ergonomia e transição presencial.',
+    category: 'Leis Trabalhistas',
+    publishedAt: '2026-03-15',
+    updatedAt: '2026-12-09',
+    readingTime: '9 min de leitura',
+    author: 'Equipe Jurídica e Editorial RH Olímpia',
+    keywords: [
+      'teletrabalho CLT',
+      'home office leis trabalhistas',
+      'lei 14442',
+      'ajuda de custo home office',
+      'controle de ponto trabalho remoto',
+      'direitos home office',
+    ],
+    sections: [
+      {
+        heading: 'Conceito legal de teletrabalho e modelo híbrido pela CLT atualizada',
+        paragraphs: [
+          'De acordo com o Artigo 75-B da CLT, teletrabalho ou trabalho remoto é a prestação de serviços preponderante ou totalmente fora das dependências do empregador, com a utilização de tecnologias de informação e comunicação que, por sua natureza, não configurem trabalho externo comum.',
+          'Um ponto fundamental trazido pela Lei nº 14.442 é que o comparecimento eventual ou periódico às dependências da empresa para reuniões, treinamentos ou dias híbridos fixos não descaracteriza o regime de teletrabalho.',
+          'Para profissionais que moram em Olímpia, Barretos, Severínia e Cajobi e prestam serviços remotos para polos como São Paulo, Ribeirão Preto ou Campinas, essa formalização garante clareza sobre jurisdição e regras contratuais aplicáveis.',
+        ],
+        bullets: [
+          'Aditivo contratual obrigatório: a modalidade deve constar expressamente no contrato de trabalho ou em termo aditivo;',
+          'Acordo individual: a alteração do presencial para teletrabalho exige mútuo consentimento formal entre as partes;',
+          'Retorno ao presencial por iniciativa do empregador: permitido unilateralmente, desde que respeitado o prazo mínimo de transição de 15 dias.',
+        ],
+      },
+      {
+        heading: 'Controle de jornada e horas extras: quem tem direito?',
+        paragraphs: [
+          'A legislação divide os trabalhadores em home office em dois regimes principais no tocante à jornada:',
+          '1. Teletrabalho por produção ou tarefa: o profissional não tem horário rígido de trabalho, é avaliado exclusivamente pelas entregas e metas e fica dispensado do controle de ponto (Art. 62, III, da CLT), não tendo direito a horas extras comuns.',
+          '2. Teletrabalho por jornada (horário fixo): quando a empresa exige horários determinados de conexão, login, reuniões ou cumprimento de escala diária (por exemplo, das 8h às 17h). Nesses casos, o registro de ponto eletrônico é obrigatório e eventuais horas que excedam o limite contratual devem ser pagas como horas extras ou inseridas em banco de horas devidamente formalizado.',
+        ],
+      },
+      {
+        heading: 'Ajuda de custo, energia elétrica, internet e equipamentos ergonômicos',
+        paragraphs: [
+          'O Artigo 75-D da CLT determina que as disposições relativas à responsabilidade pela aquisição, manutenção ou fornecimento dos equipamentos tecnológicos e da infraestrutura necessária (como notebook, teclado, monitor e cadeira ergonômica), bem como o reembolso de despesas comprovadamente incorridas pelo empregado, devem constar em contrato escrito.',
+          'A ajuda de custo mensal paga para compensar gastos extras com luz e internet tem natureza indenizatória, o que significa que não integra a remuneração para fins de FGTS, INSS, férias ou 13º salário, trazendo previsibilidade econômica para ambas as partes.',
+        ],
+      },
+      {
+        heading: 'Saúde, ergonomia e acidentes de trabalho em casa',
+        paragraphs: [
+          'O empregador tem o dever legal de instruir expressamente os empregados quanto às precauções a serem tomadas a fim de evitar doenças ocupacionais e acidentes de trabalho no ambiente doméstico.',
+          'O empregado deve assinar um termo de responsabilidade comprometendo-se a seguir as instruções fornecidas pelo setor de segurança e medicina do trabalho (SESMT). Acidentes ocorridos durante o horário de trabalho e em decorrência das atividades laborais em casa também demandam emissão de CAT (Comunicação de Acidente de Trabalho).',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'A empresa pode mandar o funcionário voltar ao trabalho presencial a qualquer momento?',
+        answer:
+          'Sim, mas a CLT exige notificação prévia por escrito com antecedência mínima de 15 dias corridos e assinatura do respectivo termo aditivo contratual para assegurar tempo hábil de adaptação.',
+      },
+      {
+        question: 'Trabalhador em home office pode usar auxílio-alimentação para pagar outras contas?',
+        answer:
+          'Não. O auxílio-alimentação e refeição (PAT) é legalmente destinado com exclusividade à aquisição de alimentos e refeições preparadas, sendo vedado o desvio de finalidade ou saque em dinheiro em espécie.',
+      },
+      {
+        question: 'Quem mora em Olímpia e trabalha para empresa de SP capital segue qual convenção coletiva?',
+        answer:
+          'A Lei 14.442 estabelece que se aplicam as disposições da convenção e do acordo coletivo de trabalho da base territorial do estabelecimento de lotação do empregado (onde seu contrato está formalmente vinculado).',
+      },
+    ],
+  },
+  {
+    slug: 'lei-cipa-mais-a-14457-prevencao-assedio-moral-e-sexual-trabalho',
+    title: 'Lei da CIPA+A (Lei 14.457) e Assédio no Trabalho: canais de denúncia obrigatórios, prevenção e direitos do colaborador',
+    excerpt:
+      'Saiba como a Lei nº 14.457 reformulou a CIPA para incluir o combate ao assédio sexual e moral, as regras para canais anônimos de denúncia, a rescisão indireta pelo Artigo 483 da CLT e como produzir provas lícitas.',
+    category: 'Leis Trabalhistas',
+    publishedAt: '2026-03-18',
+    updatedAt: '2026-12-09',
+    readingTime: '11 min de leitura',
+    author: 'Equipe Jurídica e Editorial RH Olímpia',
+    keywords: [
+      'lei 14457',
+      'CIPA+A assédio',
+      'assédio moral trabalho CLT',
+      'canal de denúncias empresa',
+      'rescisão indireta artigo 483',
+      'leis trabalhistas atualizadas',
+    ],
+    sections: [
+      {
+        heading: 'O que é a CIPA+A e por que ela passou a ser obrigatória em todo o Brasil',
+        paragraphs: [
+          'Criada pelo Programa Emprega + Mulheres (Lei nº 14.457), a tradicional Comissão Interna de Prevenção de Acidentes passou a se chamar oficialmente CIPA+A (Comissão Interna de Prevenção de Acidentes e de Assédio).',
+          'A nova legislação tornou obrigatória a inclusão de temas relacionados à prevenção e ao combate ao assédio sexual e a outras formas de violência nas normas internas da empresa, nos treinamentos periódicos dos colaboradores e nas atribuições formais dos cipeiros.',
+          'Em cidades turísticas como Olímpia, com centenas de empreendimentos na área de hospitalidade e comércio com equipes jovens e grande fluxo de pessoas, o fortalecimento de um ambiente corporativo respeitoso tornou-se imperativo ético e legal.',
+        ],
+        bullets: [
+          'Código de conduta explícito: regras claras contra assédio divulgadas amplamente a todo o quadro funcional;',
+          'Capacitação anual obrigatória: realização de palestras e treinamentos a cada 12 meses sobre igualdade, respeito e denúncias;',
+          'Canal de denúncias independente: mecanismos acessíveis e sigilosos para apuração de relatos de violência e perseguição.',
+        ],
+      },
+      {
+        heading: 'Diferença jurídica entre assédio moral e assédio sexual no ambiente de trabalho',
+        paragraphs: [
+          'Assédio moral caracteriza-se pela exposição reiterada e prolongada do trabalhador a situações humilhantes, constrangedoras, xingamentos, metas inatingíveis propositais, isolamento forçado ou desqualificação pública de sua competência profissional.',
+          'Já o assédio sexual no trabalho ocorre quando há conduta de natureza sexual indesejada, seja mediante chantagem (quando a recusa ou aceitação é condicionada à promoção ou manutenção do emprego) ou por intimidação ambiental que torne o ambiente de trabalho hostil e degradante.',
+          'Ambas as condutas são repudiadas pelo ordenamento jurídico e geram dever de indenizar por danos morais além de rescisão do contrato.',
+        ],
+      },
+      {
+        heading: 'Rescisão indireta (Artigo 483 da CLT): a "justa causa" cometida pelo empregador',
+        paragraphs: [
+          'Quando a empresa tolera atitudes abusivas de superiores, não investiga denúncias de assédio ou submete o colaborador a rigor excessivo e situações vexatórias, o trabalhador não precisa simplesmente pedir demissão e abrir mão de suas verbas rescisórias.',
+          'O Artigo 483 da CLT prevê a chamada rescisão indireta. Por meio dela, o colaborador rescinde o vínculo com direito a receber exatamente as mesmas verbas de uma demissão sem justa causa:',
+        ],
+        bullets: [
+          'Saldo de salário dos dias trabalhados;',
+          'Aviso prévio proporcional indenizado;',
+          '13º salário e férias vencidas e proporcionais com o terço constitucional;',
+          'Multa rescisória de 40% sobre o saldo integral do FGTS;',
+          'Liberação de guias para saque do FGTS e solicitação do seguro-desemprego.',
+        ],
+      },
+      {
+        heading: 'Como produzir provas lícitas para resguardar seus direitos sem infringir a lei',
+        paragraphs: [
+          'A jurisprudência trabalhista consolidou que a gravação ambiental feita por um dos interlocutores sem o conhecimento do outro é prova plenamente lícita quando utilizada para a própria defesa em juízo.',
+          'Mensagens de texto e áudios de WhatsApp corporativo ou pessoal, capturas de tela com cabeçalho de data e hora, e-mails trocados, testemunhos de colegas de equipe e relatórios médicos ou psicológicos atestando estresse agudo são instrumentos fundamentais para fundamentar a apuração na CIPA+A ou em ação judicial.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'O canal de denúncias da empresa é obrigado a manter o anonimato de quem denuncia?',
+        answer:
+          'Sim. A Lei 14.457 exige expressamente que os procedimentos para recebimento e acompanhamento de denúncias assegurem o total anonimato da pessoa denunciante e resguardem o sigilo das apurações internas.',
+      },
+      {
+        question: 'A empresa pode ser punida caso não apure uma denúncia de assédio feita pelo funcionário?',
+        answer:
+          'Sim. A inércia da empresa em averiguar e coibir condutas abusivas atrai responsabilidade civil objetiva por omissão, acarretando condenação em indenização por danos morais perante a Justiça do Trabalho.',
+      },
+      {
+        question: 'É preciso esperar a sentença da rescisão indireta para parar de trabalhar?',
+        answer:
+          'O Artigo 483, § 3º, da CLT autoriza expressamente o empregado a pleitear a rescisão indireta do contrato e afastar-se imediatamente do trabalho nos casos de rigor excessivo ou descumprimento de obrigações patronais.',
+      },
+    ],
+  },
 
+  // --- Leis Trabalhistas (Artigos 4, 5 e 6) ---
+  {
+    slug: 'fgts-digital-e-carteira-de-trabalho-digital-prazos-pagamentos-pix',
+    title: 'FGTS Digital e Carteira de Trabalho Digital: novo calendário até dia 20, Pix e direitos do trabalhador',
+    excerpt:
+      'Tudo o que você precisa saber sobre a modernização do FGTS Digital pela Lei nº 14.438, a mudança da data limite de recolhimento para o dia 20, quitação exclusiva via Pix e como acompanhar seus depósitos no celular.',
+    category: 'Leis Trabalhistas',
+    publishedAt: '2026-03-22',
+    updatedAt: '2026-12-09',
+    readingTime: '8 min de leitura',
+    author: 'Equipe Jurídica e Editorial RH Olímpia',
+    keywords: [
+      'FGTS digital',
+      'carteira de trabalho digital',
+      'prazo recolhimento FGTS dia 20',
+      'Pix FGTS digital',
+      'leis trabalhistas 2026',
+      'direitos do trabalhador CLT',
+    ],
+    sections: [
+      {
+        heading: 'O que é o FGTS Digital e o que mudou na rotina das empresas e trabalhadores',
+        paragraphs: [
+          'O FGTS Digital é uma plataforma integrada desenvolvida pelo Governo Federal e operacionalizada com base nas informações transmitidas pelos empregadores via eSocial, substituindo definitivamente a antiga plataforma da Caixa Econômica Federal (SEFIP/Conectividade Social).',
+          'Com a nova sistemática, a geração da guia de recolhimento (GRFGTS) é 100% automatizada e seu pagamento é realizado exclusivamente por meio de Pix (QR Code dinâmico ou chave copia e cola), garantindo a liquidação financeira instantânea.',
+          'Em Olímpia e cidades vizinhas como Severínia, Cajobi, Guaraci e Altair, tanto pequenas empresas quanto grandes empreendimentos turísticos ganharam agilidade contábil, enquanto os trabalhadores contam com fiscalização em tempo real.',
+        ],
+        bullets: [
+          'Novo vencimento legal: até o vigésimo dia de cada mês subsequente ao trabalhado (Lei nº 14.438);',
+          'Pagamento instantâneo via Pix: compensação imediata nas contas vinculadas do trabalhador sem atrasos bancários;',
+          'Acompanhamento transparente: saldo, depósitos mensais de 8% (ou 2% para aprendiz) notificados no app oficial do FGTS.',
+        ],
+      },
+      {
+        heading: 'Carteira de Trabalho Digital: prazo de anotação e unificação pelo CPF',
+        paragraphs: [
+          'A Carteira de Trabalho Digital (CTPS Digital) substituiu totalmente a carteira física de papel para todas as novas admissões. A identificação profissional do trabalhador é feita exclusivamente pelo número de seu CPF.',
+          'O empregador tem o prazo legal de até 5 dias úteis a contar do início das atividades para efetuar as anotações admissionais no sistema eSocial, ficando expressamente proibida a retenção da carteira física por mais de 48 horas (quando ainda solicitada para conferência histórica).',
+          'Qualquer alteração salarial, promoção, mudança de cargo, gozo de férias ou transferência de filial deve ser informada no eSocial até o dia 15 do mês seguinte ao da ocorrência.',
+        ],
+      },
+      {
+        heading: 'O que fazer quando a empresa não deposita o FGTS mensalmente',
+        paragraphs: [
+          'A falta de recolhimento contínuo do FGTS constitui falta grave do empregador, enquadrada na alínea "d" do Artigo 483 da CLT (não cumprimento das obrigações contratuais).',
+          'Se o trabalhador constatar ausência de depósitos no aplicativo do FGTS, ele pode:',
+        ],
+        bullets: [
+          'Verificar com o setor de Recursos Humanos ou contabilidade se houve alguma inconsistência cadastral;',
+          'Registrar denúncia anônima perante a fiscalização do trabalho por meio do portal de Inspeção do MTE;',
+          'Ingressar com ação judicial de cobrança ou pleitear a rescisão indireta com saque integral de todos os valores devidos com juros e correção monetária.',
+        ],
+      },
+      {
+        heading: 'Segurança jurídica para empresas: fim da bitributação e certidões automáticas',
+        paragraphs: [
+          'Para os empregadores locais, o FGTS Digital acabou com o retrabalho de preenchimento manual de guias e reduziu o risco de inconsistências no Certificado de Regularidade do FGTS (CRF).',
+          'A emissão do CRF — indispensável para participar de licitações públicas, obter financiamentos bancários e firmar contratos governamentais — passou a ser atualizada de forma muito mais célere após o pagamento via Pix.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'O empregado precisa entregar a carteira física azul na hora da contratação?',
+        answer:
+          'Não. Desde a vigência da Lei de Liberdade Econômica, a contratação é realizada exclusivamente pelo CPF via eSocial. A carteira física deve ser guardada pelo trabalhador apenas como registro de contratos anteriores.',
+      },
+      {
+        question: 'Se o dia 20 cair em sábado, domingo ou feriado bancário, quando vence o FGTS?',
+        answer:
+          'Diferente de algumas outras obrigações fiscais, quando o dia 20 não for dia útil, o recolhimento do FGTS Digital deve ser antecipado para o dia útil imediatamente anterior.',
+      },
+      {
+        question: 'Jovem Aprendiz tem direito a FGTS com a mesma alíquota?',
+        answer:
+          'A alíquota de recolhimento do FGTS para contratos de aprendizagem formal (Jovem Aprendiz) é de 2%, enquanto para os demais contratos CLT comuns a alíquota é de 8% sobre a remuneração bruta.',
+      },
+    ],
+  },
+  {
+    slug: 'demissao-comum-acordo-artigo-484-a-clt-regras-saques-calculos',
+    title: 'Demissão em Comum Acordo (Artigo 484-A da CLT): cálculos, multa do FGTS e saque de 80%',
+    excerpt:
+      'Guia completo sobre a rescisão consensual entre empresa e colaborador: como funcionam a metade do aviso prévio indenizado, a multa de 20% do FGTS, o saque de 80% do saldo e as diferenças em relação ao pedido de demissão.',
+    category: 'Leis Trabalhistas',
+    publishedAt: '2026-03-25',
+    updatedAt: '2026-12-09',
+    readingTime: '10 min de leitura',
+    author: 'Equipe Jurídica e Editorial RH Olímpia',
+    keywords: [
+      'artigo 484-A CLT',
+      'demissão por acordo',
+      'acordo mútuo rescisão',
+      'saque 80% FGTS acordo',
+      'multa 20% FGTS rescisão',
+      'leis trabalhistas rescisão consensual',
+    ],
+    sections: [
+      {
+        heading: 'Por que o Artigo 484-A foi criado pela Reforma Trabalhista',
+        paragraphs: [
+          'Antes da Reforma Trabalhista (Lei nº 13.467), era frequente a prática informal em que o colaborador pedia para ser demitido sem justa causa e prometia devolver por fora a multa de 40% do FGTS ao empregador para conseguir sacar o saldo do fundo e receber o seguro-desemprego.',
+          'Essa prática, além de ilegal e configuradora de estelionato contra o FAT (Fundo de Amparo ao Trabalhador), gerava enormes riscos de processo criminal e trabalhista para ambas as partes.',
+          'Com a introdução do Artigo 484-A na CLT, a lei criou uma via formal, segura e legal para quando ambas as partes concordam amigavelmente em encerrar a relação de emprego.',
+        ],
+        bullets: [
+          'Transparência e legalidade plena: formalizado por documento escrito assinado por empregado e empresa;',
+          'Equilíbrio financeiro: divide os custos rescisórios sem penalizar excessivamente nenhuma das partes;',
+          'Celeridade: pagamento das verbas rescisórias no prazo legal de até 10 dias corridos após o término do contrato.',
+        ],
+      },
+      {
+        heading: 'Quais verbas são pagas na totalidade e quais são reduzidas pela metade',
+        paragraphs: [
+          'Na demissão por acordo mútuo, o colaborador tem direito garantido ao pagamento integral das verbas trabalhistas de natureza adquirida, enquanto as verbas de caráter estritamente indenizatório são calculadas pela metade:',
+          '1. Verbas pagas na totalidade (100%): saldo de salário dos dias trabalhados no mês da rescisão, 13º salário proporcional e férias vencidas e proporcionais acrescidas do terço constitucional.',
+          '2. Verbas reduzidas pela metade (50%): aviso prévio, caso seja indenizado (se o aviso for trabalhado, o cumprimento é integral), e a indenização sobre o saldo do FGTS, que cai de 40% para 20%.',
+        ],
+      },
+      {
+        heading: 'Regras para saque do saldo do FGTS e a vedação ao seguro-desemprego',
+        paragraphs: [
+          'O trabalhador que encerra seu vínculo pelo Artigo 484-A tem direito a movimentar até 80% do saldo total depositado em sua conta vinculada do FGTS referente àquele contrato de trabalho.',
+          'Os 20% restantes do saldo permanecem guardados na conta vinculada do FGTS para saque em situações futuras permitidas por lei, tais como compra da casa própria, aposentadoria, doença grave ou término de 3 anos ininterruptos fora do regime da CLT.',
+          'ATENÇÃO: A legislação veda expressamente o recebimento das parcelas do seguro-desemprego na demissão por mútuo acordo. Caso a intenção do profissional seja ingressar no programa governamental de amparo, essa modalidade não é aplicável.',
+        ],
+      },
+      {
+        heading: 'Quadro comparativo: Dispensa sem Justa Causa vs. Acordo Mútuo vs. Pedido de Demissão',
+        paragraphs: [
+          'Para tomar uma decisão consciente, o trabalhador e o RH devem comparar com clareza os três modelos mais frequentes no mercado regional:',
+        ],
+        bullets: [
+          'Dispensa sem Justa Causa: Aviso prévio integral, multa de 40% do FGTS, saque de 100% do FGTS e direito ao seguro-desemprego;',
+          'Acordo Mútuo (Art. 484-A): Metade do aviso indenizado, multa de 20% do FGTS, saque de 80% do FGTS, sem direito ao seguro-desemprego;',
+          'Pedido de Demissão: Sem aviso prévio indenizado (o empregado cumpre ou pode sofrer desconto), sem multa rescisória, saldo do FGTS retido na conta e sem seguro-desemprego.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'A empresa é obrigada a aceitar o pedido de acordo mútuo feito pelo funcionário?',
+        answer:
+          'Não. O acordo previsto no Artigo 484-A da CLT é uma manifestação estritamente bilateral de vontade. Nenhuma das partes pode ser forçada a concordar.',
+      },
+      {
+        question: 'Qual o prazo para pagamento das verbas rescisórias no acordo mútuo?',
+        answer:
+          'O prazo para quitação de todas as verbas rescisórias é de até 10 dias corridos após o término do contrato, conforme regra unificada do Artigo 477, § 6º, da CLT.',
+      },
+      {
+        question: 'No acordo mútuo, o aviso prévio trabalhado também é reduzido pela metade?',
+        answer:
+          'Não. A redução de 50% prevista em lei aplica-se exclusivamente ao aviso prévio quando este for indenizado. Se as partes optarem pelo cumprimento trabalhado do aviso, a jornada deve ser cumprida integralmente.',
+      },
+    ],
+  },
+  {
+    slug: 'acidente-trabalho-doenca-ocupacional-burnout-estabilidade-clt',
+    title: 'Acidente de Trabalho e Doenças Ocupacionais (incluindo Burnout): emissão de CAT, afastamento e estabilidade de 12 meses',
+    excerpt:
+      'Entenda o que a CLT e a Lei nº 8.213/91 determinam sobre acidentes de trabalho, LER/DORT, esgotamento profissional (Burnout na CID-11), auxílio acidentário pelo INSS e a garantia de emprego no retorno.',
+    category: 'Leis Trabalhistas',
+    publishedAt: '2026-03-28',
+    updatedAt: '2026-12-09',
+    readingTime: '11 min de leitura',
+    author: 'Equipe Jurídica e Editorial RH Olímpia',
+    keywords: [
+      'acidente de trabalho CLT',
+      'doença ocupacional estabilidade',
+      'burnout doença do trabalho',
+      'emissão de CAT prazo',
+      'estabilidade 12 meses INSS B91',
+      'leis trabalhistas saúde do trabalhador',
+    ],
+    sections: [
+      {
+        heading: 'Definição legal de acidente típico, acidente de trajeto e doença ocupacional',
+        paragraphs: [
+          'A legislação previdenciária e trabalhista brasileira (Artigos 19 a 21 da Lei nº 8.213/91) classifica o acidente de trabalho em três modalidades essenciais que geram idêntica proteção ao trabalhador:',
+          '1. Acidente típico: ocorre no exercício do trabalho a serviço da empresa, provocando lesão corporal ou perturbação funcional que cause a morte ou a perda ou redução da capacidade para o trabalho.',
+          '2. Doença profissional e do trabalho: desencadeada pelo exercício de atividade peculiar a determinada função ou adquirida em decorrência das condições especiais em que o trabalho é realizado (como LER/DORT ou distúrbios da voz).',
+          '3. Acidente de trajeto: ocorrido no percurso da residência para o local de trabalho ou deste para aquela, qualquer que seja o meio de locomoção (incluindo veículo próprio ou transporte coletivo).',
+        ],
+        bullets: [
+          'Emissão obrigatória da CAT: dever incondicional da empresa até o primeiro dia útil seguinte ao do evento;',
+          'Primeiros 15 dias: responsabilidade financeira de pagamento do salário custeada pela própria empresa;',
+          'A partir do 16º dia: encaminhamento ao INSS para concessão de benefício previdenciário após perícia.',
+        ],
+      },
+      {
+        heading: 'A Síndrome de Burnout como doença ocupacional pela CID-11 da OMS',
+        paragraphs: [
+          'Desde a entrada em vigor da 11ª Revisão da Classificação Internacional de Doenças (CID-11) pela Organização Mundial da Saúde, a Síndrome de Burnout (esgotamento profissional crônico) foi categorizada expressamente como fenômeno ocupacional.',
+          'Isso significa que o estresse crônico gerado por assédio moral, cobrança desmedida de metas, jornadas exaustivas e falta de suporte organizacional não é tratado como mero problema emocional individual, mas como patologia decorrente do ambiente de trabalho.',
+          'Comprovado o nexo causal técnico perante a perícia médica do INSS ou perícia judicial, o colaborador com Burnout tem direito aos mesmos benefícios e proteções garantidos aos acidentados de trabalho típicos.',
+        ],
+      },
+      {
+        heading: 'Estabilidade provisória de 12 meses: regras do Artigo 118 da Lei nº 8.213/91',
+        paragraphs: [
+          'O segurado que sofreu acidente de trabalho ou foi acometido de doença ocupacional tem garantida, pelo prazo mínimo de 12 meses, a manutenção do seu contrato de trabalho na empresa após a cessação do auxílio por incapacidade temporária acidentário (antigo auxílio-doença acidentário - código B91).',
+          'Para que a estabilidade de 1 ano seja reconhecida, a Súmula 378 do Tribunal Superior do Trabalho (TST) exige dois requisitos cumulativos:',
+        ],
+        bullets: [
+          'Afastamento do trabalho superior a 15 dias corridos por motivo de saúde;',
+          'Concessão do benefício previdenciário de natureza acidentária (espécie B91) ou constatação judicial de que a enfermidade guarda relação de causa com o trabalho exercido.',
+        ],
+      },
+      {
+        heading: 'Obrigatoriedade de recolhimento do FGTS durante o afastamento acidentário',
+        paragraphs: [
+          'Um dos direitos mais importantes e frequentemente desconhecidos pelos colaboradores é que, durante todo o período em que o trabalhador estiver afastado recebendo o benefício acidentário (B91), o empregador continua legalmente obrigado a recolher mensalmente os 8% do FGTS na conta vinculada do funcionário (Art. 15, § 5º, da Lei 8.036/90).',
+          'Essa obrigação não existe nos afastamentos por doença comum sem nexo com o trabalho (código B31), o que torna a correta emissão da CAT e a classificação previdenciária vitais para a saúde financeira do trabalhador.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'O que o trabalhador pode fazer se a empresa se recusar a emitir a CAT?',
+        answer:
+          'Se a empresa se recusar a emitir a CAT, o documento pode ser cadastrado diretamente pelo próprio trabalhador, por seus dependentes, pelo sindicato da categoria, pelo médico que fez o atendimento ou por autoridade pública através do sistema eletrônico da Previdência Social.',
+      },
+      {
+        question: 'A empresa pode demitir o funcionário durante o período de estabilidade de 12 meses?',
+        answer:
+          'Somente por justa causa devidamente comprovada (Artigo 482 da CLT). A demissão sem justa causa durante o período estabilitário é nula, gerando direito à reintegração ao trabalho ou ao pagamento indenizado de todos os salários e reflexos até o fim dos 12 meses.',
+      },
+      {
+        question: 'O empregado em período de experiência tem direito à estabilidade acidentária?',
+        answer:
+          'Sim. O item III da Súmula 378 do TST garante que o empregado contratado sob contrato por prazo determinado ou de experiência tem direito à estabilidade provisória de 12 meses em caso de acidente de trabalho ou doença ocupacional.',
+      },
+    ],
+  },
 ];
 
 export function slugifyBlogTitle(input: string): string {

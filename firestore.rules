@@ -561,6 +561,7 @@ service cloud.firestore {
           'Entrevistas',
           'Primeiro Emprego',
           'Direitos e Contratos',
+          'Leis Trabalhistas',
           'Para Empresas'
         ]
         && isStringBounded(data.author, 2, 100)
