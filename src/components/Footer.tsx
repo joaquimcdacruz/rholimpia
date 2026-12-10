@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { ExternalLink, Lock } from 'lucide-react';
-import { IQUEGAMI_BRAND, PORTAL_BRAND } from '../data/iquegamiStores';
+import { Lock } from 'lucide-react';
+import { PORTAL_BRAND } from '../data/iquegamiStores';
 import type { ActiveTab } from './Header';
 
 interface FooterProps {
@@ -190,17 +190,6 @@ export function Footer({
                   </button>
                 </li>
               )}
-              <li>
-                <a
-                  href={IQUEGAMI_BRAND.website}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 hover:text-red-700 transition-colors text-xs text-slate-500 pt-1"
-                >
-                  <span>Parceiro fundador: {IQUEGAMI_BRAND.name}</span>
-                  <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                </a>
-              </li>
             </ul>
           </div>
         </div>
