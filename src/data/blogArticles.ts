@@ -3420,6 +3420,93 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       },
     ],
   },
+  {
+    slug: 'nova-lei-escala-5x2-fim-escala-6x1-regras-clt',
+    title: 'Escala 5x2 e o Fim da Escala 6x1: o que diz a legislação, projetos de lei e impactos para trabalhadores e empresas',
+    excerpt:
+      'Entenda o debate sobre a Proposta de Emenda à Constituição (PEC) que prevê a escala 5x2 e o fim da jornada 6x1, como a CLT e os acordos coletivos regulam as folgas semanais e o que muda na rotina de Olímpia e região.',
+    category: 'Leis Trabalhistas',
+    publishedAt: '2026-03-30',
+    updatedAt: '2026-12-09',
+    readingTime: '10 min de leitura',
+    author: 'Equipe Jurídica e Editorial RH Olímpia',
+    keywords: [
+      'escala 5x2 nova lei',
+      'fim da escala 6x1',
+      'PEC escala 5x2',
+      'jornada de trabalho CLT',
+      'descanso semanal remunerado DSR',
+      'leis trabalhistas Olímpia',
+      'regras folga CLT',
+    ],
+    sections: [
+      {
+        heading: 'O debate nacional sobre a Escala 5x2 e a Proposta de Emenda à Constituição (PEC)',
+        paragraphs: [
+          'A discussão sobre a escala de trabalho no Brasil ganhou enorme projeção social e política a partir da mobilização popular e da apresentação de Propostas de Emenda à Constituição (PECs) no Congresso Nacional que visam extinguir a tradicional escala 6x1 (seis dias de trabalho para apenas um único dia de descanso semanal).',
+          'O objetivo central dessas propostas legislativas é alterar o inciso XIII do Artigo 7º da Constituição Federal de 1988, estabelecendo uma jornada padrão máxima de trabalho de 36 a 40 horas semanais — em substituição ao atual limite de 44 horas — e assegurando a implementação da escala 5x2 (cinco dias de atividade com dois dias consecutivos de descanso) ou até 4x3 em determinados ramos produtivos.',
+          'Um ponto inegociável contido nos projetos de lei é o princípio da irredutibilidade salarial: a redução da carga semanal de trabalho não pode vir acompanhada de nenhum tipo de corte salarial ou de benefícios adquiridos pelo empregado.',
+        ],
+        bullets: [
+          'Fim da escala 6x1: garantia de pelo menos 2 dias de descanso semanal para recuperação física e mental;',
+          'Redução da jornada máxima semanal: transição do teto de 44 horas para 36 ou 40 horas sem redução de salário;',
+          'Qualidade de vida e produtividade: alinhamento com práticas de países desenvolvidos que registraram aumento de engajamento e redução de licenças médicas.',
+        ],
+      },
+      {
+        heading: 'Como a Escala 5x2 já funciona hoje pela CLT e pelos Acordos Coletivos',
+        paragraphs: [
+          'Enquanto a PEC segue o rito de tramitação e votação nas comissões da Câmara dos Deputados e do Senado Federal, a Consolidação das Leis do Trabalho (CLT) já ampara e regulamenta a adoção da escala 5x2 pelas empresas brasileiras mediante acordo individual escrito ou convenção coletiva de trabalho (CCT).',
+          'Na legislação em vigor, a empresa e o trabalhador podem acordar a compensação semanal de horários (Artigo 59 da CLT e Art. 7º, XIII da CF). Existem três arranjos principais adotados na prática:',
+          '1. Compensação das 44 horas semanais: o colaborador cumpre 8 horas e 48 minutos de segunda a sexta-feira para dispensar o trabalho no sábado, usufruindo de folga contínua no sábado e no domingo.',
+          '2. Jornada de 40 horas semanais: o profissional cumpre 8 horas diárias de segunda a sexta-feira, totalizando 40 horas semanais com dois dias integrais de folga.',
+          '3. Escala 5x2 em revezamento: aplicável em atividades contínuas (como hotelaria, hospitais e vigilância), onde os dois dias de descanso recaem em dias alternados da semana (por exemplo, folgas em segundas e terças ou terças e quartas), assegurando que ao menos uma folga a cada período máximo legal coincida com o domingo.',
+        ],
+      },
+      {
+        heading: 'Impactos e adaptações para empresas e trabalhadores em Olímpia e região',
+        paragraphs: [
+          'Na microrregião de Olímpia, Barretos, Bebedouro e Severínia, a economia local é fortemente impulsionada pela indústria do turismo (hotéis, resorts, pousadas e parques aquáticos), além de redes varejistas e agroindústrias que operam ininterruptamente nos fins de semana e feriados.',
+          'Para o empresariado, a transição para escalas mais benéficas ao descanso exige planejamento logístico apurado:',
+        ],
+        bullets: [
+          'Elaboração de escalas de revezamento inteligentes: divisão do quadro em grupos escalonados para manter o atendimento aos clientes de sexta a domingo sem sobrecarregar ninguém;',
+          'Atratividade em processos seletivos: empresas de Olímpia que oferecem escala 5x2 ou folgas duplas recebem até 3 vezes mais currículos qualificados do que concorrentes na escala 6x1;',
+          'Redução drástica de afastamentos e turnover: colaboradores que descansam dois dias por semana têm níveis significativamente menores de estresse, ansiedade e pedidos de demissão voluntária.',
+        ],
+      },
+      {
+        heading: 'Direitos do empregado na Escala 5x2: horas extras, feriados e convocação em dias de folga',
+        paragraphs: [
+          'O colaborador contratado para a escala 5x2 conta com proteções específicas na CLT relativas à sua remuneração e jornada:',
+          'Se for excepcionalmente convocado para trabalhar no seu dia de folga compensada (como no sábado), esse dia não pode ser considerado jornada comum. As horas trabalhadas devem ser pagas com o adicional de hora extra legal (mínimo de 50% ou percentual superior previsto na convenção sindical) ou ser integralmente compensadas com folga equivalente dentro do mesmo mês.',
+          'Já o trabalho prestado em domingos ou feriados não compensados atrai o pagamento em dobro (100%), conforme consagrado pela Lei nº 605/49 e pela Súmula 146 do Tribunal Superior do Trabalho (TST).',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'A escala 5x2 já é uma obrigação legal imediata para todo o comércio?',
+        answer:
+          'Não imediatamente para todo o comércio. Os projetos de lei e a PEC que extinguem a escala 6x1 estão em discussão no Congresso Nacional. No momento, a escala 5x2 é uma opção legal plenamente autorizada pela CLT e por acordos sindicais, que muitas empresas já adotam voluntariamente para atrair talentos.',
+      },
+      {
+        question: 'Quem passa da escala 6x1 para a 5x2 pode ter seu salário reduzido?',
+        answer:
+          'Não. O Artigo 7º, inciso VI, da Constituição Federal estabelece o princípio da irredutibilidade salarial. Nenhuma empresa pode reduzir o salário base do colaborador em decorrência da alteração da escala para 5x2.',
+      },
+      {
+        question: 'Empresas que funcionam 7 dias por semana (como hotéis em Olímpia) podem usar a escala 5x2?',
+        answer:
+          'Sim. Elas organizam a escala 5x2 em formato de revezamento, onde as folgas duplas de cada equipe ocorrem em dias escalonados ao longo da semana, garantindo que o empreendimento funcione todos os dias sem infringir o direito aos dois dias de descanso de cada colaborador.',
+      },
+      {
+        question: 'Se fui contratado em escala 5x2, a empresa pode me transferir para escala 6x1?',
+        answer:
+          'Não sem o seu consentimento formal e sem que haja previsão em acordo coletivo. O Artigo 468 da CLT proíbe alterações contratuais lesivas ao trabalhador, considerando nula qualquer mudança unilateral que piore suas condições de descanso.',
+      },
+    ],
+  },
 ];
 
 export function slugifyBlogTitle(input: string): string {
