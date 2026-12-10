@@ -3890,6 +3890,505 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       },
     ],
   },
+
+  // --- Novos Artigos por Categoria (Lote 1: Currículo, Mercado Regional, Entrevistas, Primeiro Emprego) ---
+  {
+    slug: 'curriculo-em-video-pitch-apresentacao-recrutamento',
+    title: 'Currículo em Vídeo e Vídeo de Apresentação: como gravar um pitch de 60 segundos que conquista os recrutadores',
+    excerpt:
+      'Aprenda o passo a passo para gravar um vídeo profissional pelo celular para vagas no comércio, hotelaria e escritórios de Olímpia: roteiro, postura, enquadramento e erros que eliminam.',
+    category: 'Currículo',
+    publishedAt: '2026-04-18',
+    updatedAt: '2026-12-09',
+    readingTime: '8 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'currículo em vídeo',
+      'vídeo de apresentação processo seletivo',
+      'pitch pessoal emprego',
+      'como gravar vídeo para vaga',
+      'dicas de currículo Olímpia',
+    ],
+    sections: [
+      {
+        heading: 'Por que o currículo em vídeo virou tendência nos processos seletivos',
+        paragraphs: [
+          'Em setores dinâmicos como a hospitalidade, vendas e atendimento de Olímpia e região, a simpatia, a clareza verbal e a energia comunicativa contam tanto quanto a experiência técnica descrita no papel.',
+          'Muitas empresas e agências de recrutamento têm solicitado aos candidatos um breve vídeo de 60 a 90 segundos como primeira etapa de triagem. Essa ferramenta permite avaliar postura, desenvoltura, vocabulário e a capacidade de síntese do candidato.',
+          'Gravar um bom vídeo não exige equipamentos caros de estúdio: com um smartphone simples, boa iluminação natural e um roteiro bem estruturado, você pode se destacar entre centenas de concorrentes.',
+        ],
+        bullets: [
+          'Duração ideal: entre 45 segundos e 1 minuto e meio (vídeos longos são descartados pelos recrutadores);',
+          'Enquadramento: gravação na horizontal ou vertical (conforme orientação da vaga), com corte da cintura para cima;',
+          'Áudio nítido: escolha um ambiente silencioso, sem ruídos de trânsito, animais ou conversas paralelas.',
+        ],
+      },
+      {
+        heading: 'Roteiro de 4 passos para o seu pitch de apresentação',
+        paragraphs: [
+          'Para não travar diante da câmera, siga esta estrutura cronometrada:',
+          '1. Apresentação inicial (15 segundos): seu nome completo, idade, cidade onde reside (ex: Olímpia ou Severínia) e a vaga ou área de interesse.',
+          '2. Formação e experiências de destaque (30 segundos): cite sua principal experiência ou formação relevante. Destaque um resultado concreto ou habilidade em atendimento, vendas, sistemas ou liderança.',
+          '3. Habilidades comportamentais e diferenciais (20 segundos): mencione o que faz você trabalhar bem em equipe, sua facilidade em aprender ou disponibilidade de horários.',
+          '4. Encerramento positivo (10 segundos): agradeça a oportunidade de participar da seleção e coloque-se à disposição para uma entrevista presencial ou online.',
+        ],
+      },
+      {
+        heading: 'Erros fatais que queimam sua candidatura no vídeo',
+        paragraphs: [
+          'Evite ler textos no papel ou na tela do computador com os olhos correndo de lado a lado; os recrutadores percebem imediatamente a falta de naturalidade.',
+          'Cuide da vestimenta: use roupas adequadas ao ambiente de trabalho pretendido (evite regatas, bonés, óculos de sol ou roupas excessivamente informais).',
+          'Atenção ao fundo da imagem: garanta uma parede neutra e organizada, sem bagunça visível ou movimentação de familiares ao fundo.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Onde devo enviar o vídeo se ele ficar muito pesado para o WhatsApp?',
+        answer:
+          'Grave na qualidade padrão HD do celular e envie pelo WhatsApp no formato de arquivo ou faça o upload no Google Drive/YouTube (como vídeo não listado) e compartilhe o link direto com o recrutador.',
+      },
+      {
+        question: 'Quem é tímido tem chances no currículo em vídeo?',
+        answer:
+          'Sim. Os recrutadores não buscam atores ou influenciadores digitais, mas pessoas autênticas, educadas e comprometidas. Treine duas ou três vezes em frente ao espelho antes de apertar o play.',
+      },
+      {
+        question: 'Posso usar filtros das redes sociais no vídeo de apresentação?',
+        answer:
+          'Não. Filtros com efeitos exagerados, orelhas de animais ou distorções faciais passam imagem pouco profissional. Use a câmera nativa do aparelho sem filtros.',
+      },
+    ],
+  },
+  {
+    slug: 'transporte-deslocamento-trabalhadores-intermunicipais-olimpia-regiao',
+    title: 'Trabalho Intermunicipal na Região de Olímpia: transporte, linhas de ônibus e adaptação entre cidades vizinhas',
+    excerpt:
+      'Guia prático para quem mora em Severínia, Cajobi, Barretos, Bebedouro ou Altair e trabalha em Olímpia: opções de transporte coletivo, caronas corporativas e direitos do vale-transporte intermunicipal.',
+    category: 'Mercado Regional',
+    publishedAt: '2026-04-20',
+    updatedAt: '2026-12-09',
+    readingTime: '9 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'trabalho intermunicipal Olímpia',
+      'transporte Severínia Olímpia',
+      'ônibus Cajobi Barretos Olímpia',
+      'vale-transporte intermunicipal CLT',
+      'mercado regional noroeste paulista',
+    ],
+    sections: [
+      {
+        heading: 'O fluxo diário de profissionais entre os municípios do noroeste paulista',
+        paragraphs: [
+          'Olímpia consolidou-se como o maior polo gerador de vagas de trabalho no setor de turismo e serviços da região, atraindo diariamente milhares de trabalhadores de cidades circunvizinhas como Severínia, Cajobi, Barretos, Bebedouro, Altair e Guaraci.',
+          'Ao mesmo tempo, indústrias alimentícias, frigoríficos e centros de distribuição instalados em Barretos e Bebedouro contratam expressivo número de olimpenses.',
+          'Esse intercâmbio de mão de obra torna a gestão do deslocamento intermunicipal um fator decisivo para a pontualidade, a saúde e o sucesso na carreira dos profissionais da nossa região.',
+        ],
+        bullets: [
+          'Linhas regulares de ônibus intermunicipais: horários matutinos e noturnos coordenados com trocas de turno fabris e hoteleiras;',
+          'Caronas corporativas e fretamento compartilhado: divisão de despesas de combustível entre colegas de trabalho;',
+          'Veículo próprio (moto ou carro): planejamento de custos de manutenção e estacionamento no centro e resorts.',
+        ],
+      },
+      {
+        heading: 'O que a CLT determina sobre o vale-transporte intermunicipal',
+        paragraphs: [
+          'A Lei nº 7.418/85 e o Decreto nº 95.247/87 garantem o benefício do vale-transporte a todo trabalhador formal, independentemente de a viagem ser urbana ou intermunicipal.',
+          'A empresa é obrigada a custear a parcela das passagens do transporte coletivo público que exceder o limite legal de 6% do salário básico do empregado.',
+          'Importante: o colaborador não pode ser obrigado a arcar com os custos de passagens intermunicipais do próprio bolso quando o transporte coletivo regular estiver disponível entre as cidades de residência e trabalho.',
+        ],
+      },
+      {
+        heading: 'Dicas práticas para manter o rendimento sem sofrer com o cansaço do trajeto',
+        paragraphs: [
+          'O deslocamento diário de ida e volta pode consumir de 1 a 2 horas. Para transformar esse tempo em qualidade de vida, muitos profissionais utilizam o trajeto para descansar, ouvir podcasts de desenvolvimento pessoal ou ler materiais educativos.',
+          'Mantenha sempre uma margem de segurança de 15 a 20 minutos nos horários de embarque nos terminais rodoviários regionais, especialmente em dias de chuva ou alta temporada turística na Rodovia Assis Chateaubriand (SP-425).',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'A empresa pode se recusar a contratar quem mora em outra cidade por causa do custo do transporte?',
+        answer:
+          'A empresa pode avaliar custos logísticos na triagem, mas excluir candidatos unicamente por morarem em municípios vizinhos com transporte regular disponível pode configurar conduta discriminatória na admissão.',
+      },
+      {
+        question: 'Quem vai de moto ou carro próprio pode receber o valor do vale-transporte em dinheiro?',
+        answer:
+          'A CLT vincula o vale-transporte ao uso do transporte público coletivo. A conversão em auxílio-combustível só é admitida se houver previsão em acordo ou convenção coletiva ou em caso de ausência total de linha regular de transporte coletivo.',
+      },
+      {
+        question: 'O tempo gasto no ônibus intermunicipal conta como hora de trabalho?',
+        answer:
+          'Não. Desde a Reforma Trabalhista (Artigo 58, § 2º, da CLT), o tempo de deslocamento entre a residência e o local de trabalho (antigas horas in itinere) não é considerado tempo à disposição do empregador.',
+      },
+    ],
+  },
+  {
+    slug: 'dinamica-de-grupo-processos-seletivos-varejo-hotelaria-olimpia',
+    title: 'Dinâmicas de Grupo em Processos Seletivos: como se destacar com naturalidade em vagas de varejo e hotelaria',
+    excerpt:
+      'Guia prático para vencer a timidez e mostrar liderança colaborativa em dinâmicas coletivas: simulações de atendimento, resolução de problemas em grupo e o que os recrutadores avaliam.',
+    category: 'Entrevistas',
+    publishedAt: '2026-04-22',
+    updatedAt: '2026-12-09',
+    readingTime: '10 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'dinâmica de grupo processo seletivo',
+      'entrevista coletiva emprego',
+      'como se comportar na dinâmica de grupo',
+      'vagas hotelaria Olímpia dinâmica',
+      'dicas entrevista de emprego',
+    ],
+    sections: [
+      {
+        heading: 'Por que empresas realizam dinâmicas coletivas em Olímpia',
+        paragraphs: [
+          'Em contratações para grandes contingentes de vagas — como inaugurações de lojas, reforço de equipes de parques aquáticos e abertura de temporadas em resorts — as dinâmicas de grupo são a forma mais rápida e realista de observar os candidatos em ação.',
+          'Em uma conversa individual, qualquer pessoa pode afirmar que sabe trabalhar sob pressão ou que tem facilidade para lidar com o público. Na dinâmica, o recrutador observa essas habilidades acontecendo ao vivo.',
+          'O objetivo não é descobrir quem fala mais alto ou quem assume o controle de forma autoritária, mas identificar quem sabe ouvir, construir soluções cooperativas e manter a calma e a empatia.',
+        ],
+        bullets: [
+          'Comunicação interpessoal: clareza na exposição de ideias sem interromper colegas;',
+          'Resiliência e flexibilidade: capacidade de aceitar ideias divergentes e negociar consensos;',
+          'Orientação ao cliente: foco constante na solução do problema e na satisfação do usuário final.',
+        ],
+      },
+      {
+        heading: 'Os 3 tipos de dinâmicas mais comuns e como se portar em cada uma',
+        paragraphs: [
+          '1. Apresentação cruzada: os candidatos formam duplas, conversam por 5 minutos e um apresenta a história do outro para a sala. Dica de ouro: anote os pontos fortes do colega e apresente-o com entusiasmo e respeito genuíno.',
+          '2. Estudo de caso ou simulação de crise: o grupo recebe um desafio hipotético (ex: um hóspede insatisfeito no check-in do resort ou uma fila enorme no caixa do supermercado). Dica: contribua com ideias práticas, organize o tempo do grupo e ajude os colegas mais calados a opinar.',
+          '3. Construção em equipe com recursos limitados: desafios com materiais simples (como montar uma estrutura com palitos e barbante). Dica: participe ativamente do planejamento e da execução sem criticar agressivamente as tentativas alheias.',
+        ],
+      },
+      {
+        heading: 'Comportamentos que eliminam candidatos na dinâmica',
+        paragraphs: [
+          'Monopolizar a palavra e não deixar os demais integrantes do grupo falarem é o erro mais comum de quem confunde liderança com arrogância.',
+          'No extremo oposto, a passividade total — ficar quieto o tempo todo sem contribuir com nenhuma ideia — impede que os avaliadores conheçam o seu potencial.',
+          'Mantenha o celular desligado ou no modo silencioso dentro da bolsa durante todo o processo seletivo.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Quem não é o porta-voz do grupo na apresentação final tem menos chances?',
+        answer:
+          'Não. Os recrutadores observam todo o processo de construção em equipe. Quem atuou na organização de ideias, controle de tempo e incentivo aos colegas é tão valorizado quanto quem faz a fala final.',
+      },
+      {
+        question: 'Como agir se outro candidato for grosseiro durante a dinâmica?',
+        answer:
+          'Mantenha a compostura, responda com tom calmo e profissional e redirecione o foco para a resolução da tarefa. Os avaliadores perceberão sua inteligência emocional imediatamente.',
+      },
+      {
+        question: 'O que vestir em uma dinâmica coletiva para hotelaria ou lojas?',
+        answer:
+          'Opte por roupas sóbrias, alinhadas e confortáveis (calça jeans escura ou sarja, camisa ou blusa lisa de manga e sapato ou tênis limpo e discreto), pois algumas dinâmicas envolvem movimentação na sala.',
+      },
+    ],
+  },
+  {
+    slug: 'conectar-ensino-medio-mercado-de-trabalho-olimpia-cursos-gratuitos',
+    title: 'Do Ensino Médio ao Primeiro Emprego: cursos gratuitos, programas Senac/Sebrae e certificados valorizados em Olímpia',
+    excerpt:
+      'Guia para estudantes e recém-formados do ensino médio em Olímpia: onde fazer cursos gratuitos com certificado, programas Jovem Aprendiz e as qualificações que mais abrem portas no mercado local.',
+    category: 'Primeiro Emprego',
+    publishedAt: '2026-04-24',
+    updatedAt: '2026-12-09',
+    readingTime: '9 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'primeiro emprego ensino médio',
+      'cursos gratuitos Olímpia Senac Sebrae',
+      'capacitação primeiro emprego',
+      'como conseguir emprego saindo da escola',
+      'jovem aprendiz Olímpia',
+    ],
+    sections: [
+      {
+        heading: 'O desafio da transição da escola para o mercado de trabalho',
+        paragraphs: [
+          'Concluir o ensino médio é uma vitória importante, mas muitos jovens de Olímpia, Severínia e região sentem-se inseguros ao se depararem com exigências de experiência prévia nos anúncios de vagas.',
+          'O segredo para superar essa barreira reside em demonstrar proatividade: recrutadores locais valorizam imensamente jovens que utilizaram seu tempo livre para fazer cursos livres, participar de palestras e conquistar certificados reconhecidos.',
+          'Em Olímpia, existem diversas oportunidades gratuitas ou acessíveis de qualificação que colocam o jovem na frente na disputa por vagas de estágio, auxiliar e atendimento.',
+        ],
+        bullets: [
+          'Programa Senac de Gratuidade (PSG): bolsas de estudo de 100% para cursos de formação inicial e continuada em comércio e serviços;',
+          'Cursos online gratuitos do Sebrae e Fundação Bradesco: qualificações com certificado rápido em informática, finanças e atendimento;',
+          'ETEC e cursos técnicos estaduais: formação técnica integrada com ampla aceitação no polo industrial e sucroalcooleiro regional.',
+        ],
+      },
+      {
+        heading: 'As 4 áreas de capacitação mais procuradas pelos empregadores locais',
+        paragraphs: [
+          '1. Atendimento ao Cliente e Hospitalidade: técnicas de comunicação, etiqueta profissional, empatia e resolução de conflitos, indispensáveis para a rede hoteleira e gastronômica.',
+          '2. Pacote Office e Informática Básica: domínio de Excel para planilhas de estoque, Word para documentos e organização de e-mails corporativos.',
+          '3. Técnicas de Vendas e Operação de Caixa: noções de fechamento financeiro, recebimento via maquininhas de cartão/Pix e fidelização de clientes.',
+          '4. Inglês Básico para Turismo: vocabulário receptivo de cumprimentos, orientações de localização e auxílio a turistas estrangeiros que visitam os parques termais.',
+        ],
+      },
+      {
+        heading: 'Como incluir cursos rápidos no currículo sem poluir o documento',
+        paragraphs: [
+          'No seu currículo, crie uma seção chamada "Cursos Complementares" e liste o nome do curso, a instituição certificadora, a carga horária em horas e o ano de conclusão.',
+          'Destaque no resumo inicial que você concluiu o ensino médio com dedicação a capacitações práticas voltadas ao setor de interesse.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Cursos feitos pela internet têm a mesma validade que cursos presenciais para o RH?',
+        answer:
+          'Sim. Para contratações em nível inicial, os recrutadores valorizam o conhecimento adquirido e a iniciativa do jovem em estudar por conta própria, não importando se o curso foi online ou presencial.',
+      },
+      {
+        question: 'Quem já terminou o ensino médio ainda pode se candidatar como Jovem Aprendiz?',
+        answer:
+          'Sim. A Lei da Aprendizagem contempla jovens entre 14 e 24 anos incompletos que estejam matriculados ou que já tenham concluído o ensino médio.',
+      },
+      {
+        question: 'Onde posso me inscrever para os cursos gratuitos do Senac em Barretos e região?',
+        answer:
+          'As inscrições do Programa Senac de Gratuidade são feitas diretamente pelo portal oficial do Senac São Paulo, com vagas abertas periodicamente por ordem de inscrição.',
+      },
+    ],
+  },
+
+  // --- Novos Artigos por Categoria (Lote 2: Direitos e Contratos, Leis Trabalhistas, Para Empresas) ---
+  {
+    slug: 'trabalho-intermitente-clt-regras-convocacao-recusa-direitos',
+    title: 'Contrato de Trabalho Intermitente na CLT: regras de convocação com 3 dias de antecedência, recusa e verbas imediatas',
+    excerpt:
+      'Entenda como funciona o regime intermitente no turismo e eventos de Olímpia: prazo de convocação de 72 horas, liberdade de recusa sem justa causa, quitação imediata de verbas e recibo detalhado.',
+    category: 'Direitos e Contratos',
+    publishedAt: '2026-04-26',
+    updatedAt: '2026-12-09',
+    readingTime: '10 min de leitura',
+    author: 'Equipe Jurídica e Editorial RH Olímpia',
+    keywords: [
+      'trabalho intermitente CLT',
+      'contrato intermitente turismo',
+      'convocação trabalho intermitente',
+      'direitos trabalhista intermitente',
+      'leis trabalhistas Olímpia',
+      'regras intermitente',
+    ],
+    sections: [
+      {
+        heading: 'O que caracteriza o contrato de trabalho intermitente na CLT',
+        paragraphs: [
+          'Introduzido pela Reforma Trabalhista (Artigo 452-A da CLT), o contrato de trabalho intermitente é a modalidade formal em que a prestação de serviços não é contínua, ocorrendo com alternância de períodos de prestação de serviços e de inatividade, determinados em horas, dias ou meses.',
+          'Em Olímpia, essa modalidade é amplamente utilizada por buffets, casas de shows, parques aquáticos em feriados prolongados e hotéis para reforço de garçons, monitores de recreação e auxiliares de limpeza.',
+          'Diferente do antigo "bico" informal, o trabalhador intermitente tem carteira de trabalho assinada, registro no eSocial e todos os direitos previdenciários e trabalhistas garantidos por lei.',
+        ],
+        bullets: [
+          'Registro em carteira obrigatório: menção expressa ao regime intermitente e ao valor da hora de trabalho (que não pode ser inferior ao salário mínimo por hora);',
+          'Período de inatividade: o trabalhador não recebe pelo tempo em que não foi convocado, mas tem total liberdade para prestar serviços a outros empregadores;',
+          'Convocação com antecedência mínima de 3 dias corridos: feita por qualquer meio de comunicação eficaz (como WhatsApp ou e-mail corporativo).',
+        ],
+      },
+      {
+        heading: 'Direito de recusa sem penalidade e prazo de resposta',
+        paragraphs: [
+          'Recebida a convocação, o trabalhador tem o prazo de 1 dia útil para responder se aceita ou recusa o chamado. O silêncio presume-se como recusa.',
+          'Ponto fundamental: a recusa à convocação NÃO desconstitui a subordinação jurídica e NÃO pode ser considerada como insubordinação ou justa causa. O colaborador tem o direito legal de recusar chamados que coincidam com outros compromissos pessoais ou profissionais.',
+          'Contudo, caso qualquer das partes aceite a convocação e descumpra sem justo motivo, a lei prevê multa de 50% da remuneração que seria devida, com compensação em 30 dias.',
+        ],
+      },
+      {
+        heading: 'Pagamento imediato ao final de cada período trabalhado',
+        paragraphs: [
+          'Ao final de cada período de prestação de serviços, o empregador tem o dever legal de efetuar imediatamente o pagamento das seguintes parcelas, com recibo discriminado:',
+        ],
+        bullets: [
+          'Remuneração das horas ou dias trabalhados;',
+          'Descanso semanal remunerado (DSR) proporcional;',
+          '13º salário proporcional;',
+          'Férias proporcionais acrescidas do terço constitucional;',
+          'Adicionais legais cabíveis (noturno, insalubridade ou periculosidade).',
+        ],
+      },
+      {
+        heading: 'Depósito do FGTS e contribuição previdenciária do intermitente',
+        paragraphs: [
+          'A empresa é responsável por recolher a contribuição previdenciária (INSS) e o FGTS com base nos valores pagos no período trabalhado e fornecer o comprovante ao colaborador.',
+          'A cada 12 meses de contrato, o trabalhador intermitente adquire direito de usufruir, nos 12 meses subsequentes, um mês de férias, período no qual não pode ser convocado pelo mesmo empregador.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'O trabalhador intermitente pode ter mais de um emprego ao mesmo tempo?',
+        answer:
+          'Sim. O Artigo 452-A, § 5º, da CLT autoriza expressamente o trabalhador a prestar serviços a outros contratantes durante os períodos de inatividade.',
+      },
+      {
+        question: 'O valor da hora do intermitente pode ser menor que o dos funcionários fixos?',
+        answer:
+          'Não. O valor da hora de trabalho do intermitente não pode ser inferior ao valor horário do salário mínimo nem inferior ao salário pago aos demais empregados da empresa que exerçam a mesma função.',
+      },
+      {
+        question: 'Quem é contratado como intermitente tem direito a seguro-desemprego em caso de rescisão?',
+        answer:
+          'A legislação atual não prevê a concessão de seguro-desemprego na rescisão do contrato intermitente, sendo este um dos pontos mais debatidos e que exige atenção do trabalhador.',
+      },
+    ],
+  },
+  {
+    slug: 'desvio-e-acumulo-de-funcao-clt-diferencas-adicionais-direitos',
+    title: 'Desvio e Acúmulo de Função na CLT: diferenças legais, adicionais salariais e o que fazer em caso de abuso',
+    excerpt:
+      'Saiba quando a atribuição de novas tarefas gera direito a acréscimo de 10% a 40% no salário ou reenquadramento funcional, as regras da CLT e como produzir provas sem atrito.',
+    category: 'Leis Trabalhistas',
+    publishedAt: '2026-04-28',
+    updatedAt: '2026-12-09',
+    readingTime: '10 min de leitura',
+    author: 'Equipe Jurídica e Editorial RH Olímpia',
+    keywords: [
+      'desvio de função CLT',
+      'acúmulo de função adicional salarial',
+      'diferença desvio e acúmulo de função',
+      'direitos trabalhistas acúmulo',
+      'processo trabalhista desvio',
+      'leis trabalhistas',
+    ],
+    sections: [
+      {
+        heading: 'Diferença conceitual entre desvio de função e acúmulo de função',
+        paragraphs: [
+          'No dia a dia das empresas em Olímpia e região, é comum que colaboradores assumam responsabilidades variadas. No entanto, existe uma linha jurídica nítida entre a flexibilidade saudável e a exploração ilegal de mão de obra:',
+          '1. Desvio de função: ocorre quando o trabalhador é formalmente contratado para exercer um cargo (ex: estoquista ou recepcionista), mas passa a executar rotineiramente e de forma exclusiva as atribuições de outro cargo superior (ex: comprador ou gerente), sem receber o salário correspondente àquela função de maior valor.',
+          '2. Acúmulo de função: ocorre quando o empregado continua exercendo todas as suas atividades habituais do cargo original, mas a empresa passa a exigir, cumulativamente, tarefas substanciais, complexas e desvinculadas pertencentes a outra profissão (ex: motorista de entrega que também atua como mecânico de frota e operador financeiro de cobrança).',
+        ],
+        bullets: [
+          'Desvio: gera direito a diferenças salariais retroativas para equiparar o salário ao da função exercida de fato;',
+          'Acúmulo: gera direito a um adicional percentual sobre o salário (geralmente fixado entre 10% e 40% pela jurisprudência ou convenção coletiva);',
+          'Tarefas complementares simples: ajudas pontuais e compatíveis com a condição pessoal não configuram acúmulo (Art. 456, parágrafo único, da CLT).',
+        ],
+      },
+      {
+        heading: 'O que diz o Artigo 456 da CLT e o jus variandi do empregador',
+        paragraphs: [
+          'O parágrafo único do Artigo 456 da CLT diz que, à falta de prova ou de cláusula expressa, entende-se que o empregado se obrigou a todo e qualquer serviço compatível com a sua condição pessoal. Isso fundamenta o poder diretivo (jus variandi) da empresa.',
+          'Contudo, os Tribunais Regionais do Trabalho (TRTs) pacificaram que esse poder encontra limites éticos e econômicos: o empregador não pode enriquecer sem causa exigindo que uma única pessoa exerça duas profissões distintas pelo salário de uma só.',
+        ],
+      },
+      {
+        heading: 'Como comprovar o desvio ou acúmulo de função na prática',
+        paragraphs: [
+          'Para resguardar seus direitos sem criar atritos desnecessários no ambiente de trabalho, o colaborador deve reunir registros objetivos de sua rotina:',
+        ],
+        bullets: [
+          'Mensagens de e-mail e WhatsApp corporativo contendo ordens explícitas para cumprimento das tarefas extras;',
+          'Relatórios de sistemas internos com o login do colaborador autorizando procedimentos exclusivos de cargos superiores;',
+          'Ordens de serviço, notas fiscais assinadas ou testemunhos de colegas de equipe que presenciam a rotina diária.',
+        ],
+      },
+      {
+        heading: 'Caminhos para resolução: conversa interna, sindicato ou via judicial',
+        paragraphs: [
+          'O primeiro passo inteligente é solicitar uma reunião com o gestor direto ou com o setor de Recursos Humanos, apresentando a evolução de suas atribuições e pleiteando formalmente uma readequação de cargo ou promoção salarial condizente.',
+          'Se a empresa for inflexível e mantiver a sobrecarga abusiva, o colaborador pode acionar o sindicato da categoria para mediação ou buscar a reparação das diferenças salariais perante a Justiça do Trabalho.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Operador de caixa que ajuda a limpar o chão no fim do expediente tem direito a acúmulo de função?',
+        answer:
+          'Se a limpeza for apenas da própria estação de trabalho imediata, a Justiça costuma entender como tarefa complementar acessória. Porém, se a empresa exigir a higienização pesada de todo o estabelecimento e banheiros, afastando a contratação de equipe de limpeza, pode configurar acúmulo indevido.',
+      },
+      {
+        question: 'Qual o percentual médio pago pelo acúmulo de função na Justiça?',
+        answer:
+          'Não há percentual fixo previsto expressamente na CLT. Os juízes costumam aplicar analogicamente adicionais entre 10% e 40% sobre o salário base, dependendo da gravidade e do tempo dedicado às atribuições acumuladas.',
+      },
+      {
+        question: 'Posso pedir demissão por rescisão indireta se a empresa me obrigar a acumular funções pesadas?',
+        answer:
+          'Sim. A exigência de serviços alheios ao contrato e superiores às forças do trabalhador autoriza a rescisão indireta pelo Artigo 483, alíneas "a" e "d", da CLT, com direito a todas as verbas rescisórias.',
+      },
+    ],
+  },
+  {
+    slug: 'retencao-talentos-pos-alta-temporada-olimpia-efetivacao-temporarios',
+    title: 'Retenção de Talentos Pós-Temporada em Olímpia: como avaliar e efetivar os melhores profissionais temporários',
+    excerpt:
+      'Estratégias de gestão de pessoas para resorts, hotéis e lojas de Olímpia aproveitarem a mão de obra temporária já treinada, convertendo os melhores talentos em colaboradores permanentes com menor custo.',
+    category: 'Para Empresas',
+    publishedAt: '2026-04-30',
+    updatedAt: '2026-12-09',
+    readingTime: '10 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'efetivação de temporários',
+      'retenção de talentos hotelaria',
+      'gestão de RH pós-temporada',
+      'como efetivar funcionário temporário',
+      'RH estratégico Olímpia',
+      'boas práticas de contratação',
+    ],
+    sections: [
+      {
+        heading: 'O custo oculto de recomeçar o recrutamento do zero a cada temporada',
+        paragraphs: [
+          'Ao final dos meses de férias escolares de verão e inverno, muitos hotéis, restaurantes e lojas de Olímpia simplesmente encerram os contratos temporários e dispensam profissionais que já assimilaram os processos internos, as regras de segurança e o padrão de excelência da casa.',
+          'Meses depois, na temporada seguinte, a empresa gasta novamente tempo, energia e verbas consideráveis para anunciar vagas, selecionar, fazer exames admissionais e treinar novos iniciantes do zero.',
+          'Um RH estratégico transforma a alta temporada em uma verdadeira vitrine de talentos: os profissionais temporários com melhor desempenho comportamental e técnico devem ser identificados precocemente para compor o quadro fixo ou formar um banco de talentos prioritário.',
+        ],
+        bullets: [
+          'Curva de aprendizado já superada: o colaborador efetivado já conhece os sistemas da empresa e o perfil dos clientes;',
+          'Economia de custos de admissão: redução drástica de gastos com novos anúncios e horas de treinamento inicial;',
+          'Clima organizacional positivo: sinaliza para as equipes temporárias que a dedicação e o comprometimento geram oportunidades reais de carreira.',
+        ],
+      },
+      {
+        heading: 'Critérios objetivos para avaliação e seleção dos temporários',
+        paragraphs: [
+          'Para evitar acusações de favoritismo e tomar decisões justas, estabeleça uma matriz simples de avaliação preenchida pelos líderes de setor ao longo do contrato temporário:',
+          '1. Assiduidade e pontualidade: cumprimento rigoroso de horários de entrada, pausas e trocas de turno sem faltas injustificadas.',
+          '2. Relacionamento interpessoal e espírito de equipe: facilidade em colaborar com colegas, comunicação educada e receptividade a feedbacks.',
+          '3. Qualidade da entrega e atenção aos detalhes: cuidado com a limpeza das suítes, rapidez no atendimento de mesas ou precisão no fechamento do caixa.',
+          '4. Elogios espontâneos de clientes e hóspedes: menções positivas em pesquisas de satisfação ou plataformas de avaliação online.',
+        ],
+      },
+      {
+        heading: 'A transição contratual: como fazer a migração do temporário para o CLT efetivo',
+        paragraphs: [
+          'Pela Lei do Trabalho Temporário (Lei nº 6.019/74), o contrato temporário pode durar até 180 dias, prorrogáveis por mais 90 dias. Ao decidir pela efetivação, a empresa pode celebrar um contrato de trabalho por prazo indeterminado.',
+          'Atenção jurídica: se o colaborador já atuou na mesma função como temporário pela empresa de trabalho temporário, não faz sentido estipular um novo período de experiência de 90 dias, pois a aptidão profissional já foi fartamente testada na prática, evitando questionamentos na Justiça do Trabalho.',
+        ],
+      },
+      {
+        heading: 'Manutenção de banco de reservas para quem não pôde ser efetivado de imediato',
+        paragraphs: [
+          'Mesmo que o orçamento pós-temporada não permita a efetivação imediata de todos os bons profissionais, mantenha uma lista qualificada de "talentos homologados".',
+          'Quando surgir uma substituição repentina por demissão ou licença durante a baixa temporada, esses profissionais já conhecem a empresa e podem ser contratados em questão de dias pelo portal RH Olímpia.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'É obrigatório pagar multa de rescisão ao término do prazo do contrato temporário?',
+        answer:
+          'Não. O término normal do prazo pré-fixado do contrato de trabalho temporário não gera direito à multa rescisória de 40% do FGTS nem a aviso prévio indenizado.',
+      },
+      {
+        question: 'O colaborador temporário efetivado tem direito a levar suas férias proporcionais para o novo contrato?',
+        answer:
+          'As verbas rescisórias do contrato temporário (incluindo férias e 13º proporcionais) devem ser quitadas pela empresa de trabalho temporário ao final do contrato original, iniciando-se uma nova contagem no contrato efetivo direto.',
+      },
+      {
+        question: 'Qual a principal vantagem da efetivação de temporários para o comércio de rua de Olímpia?',
+        answer:
+          'A segurança de contar com um profissional de confiança que já conhece a clientela habitual e a rotina do comércio local, aumentando as vendas e diminuindo falhas no caixa.',
+      },
+    ],
+  },
 ];
 
 export function slugifyBlogTitle(input: string): string {
