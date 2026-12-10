@@ -53,8 +53,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Guia passo a passo atualizado para estruturar dados de contato, objetivo profissional, experiências, competências, cursos e diferenciais locais sem cometer erros que eliminam sua candidatura na triagem.',
     category: 'Currículo',
-    publishedAt: '2026-03-10',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-04-10',
+    updatedAt: '2026-12-10',
     readingTime: '9 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -177,8 +177,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Mapeamento completo das oportunidades em turismo, hotelaria, parques aquáticos, supermercados, varejo, saúde, construção civil, agronegócio e logística entre Olímpia e cidades vizinhas.',
     category: 'Mercado Regional',
-    publishedAt: '2026-03-14',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-04-20',
+    updatedAt: '2026-12-10',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -273,8 +273,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Manual prático do convite pelo WhatsApp até o pós-entrevista: como pesquisar a empresa, responder às perguntas mais difíceis, se portar presencialmente ou por vídeo e evitar gafes eliminatórias.',
     category: 'Entrevistas',
-    publishedAt: '2026-03-19',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-04-30',
+    updatedAt: '2026-12-10',
     readingTime: '9 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -376,8 +376,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Descubra passo a passo como montar um currículo convincente sem carteira assinada, entender as regras do Jovem Aprendiz e do Estágio e se destacar nas seleções iniciais da região.',
     category: 'Primeiro Emprego',
-    publishedAt: '2026-03-23',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-05-10',
+    updatedAt: '2026-12-10',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -472,8 +472,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Compare direitos trabalhistas, benefícios, carga horária, emissão de nota fiscal e regras legais de cada modelo de contratação exibido no portal RH Olímpia antes de aceitar uma proposta.',
     category: 'Direitos e Contratos',
-    publishedAt: '2026-03-27',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-05-20',
+    updatedAt: '2026-12-10',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -568,8 +568,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Boas práticas para gestores, comerciantes e equipes de RH redigirem anúncios completos, atraírem candidatos alinhados, reduzirem faltas em entrevistas e organizarem a triagem no portal.',
     category: 'Para Empresas',
-    publishedAt: '2026-03-31',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-05-30',
+    updatedAt: '2026-12-10',
     readingTime: '9 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -672,8 +672,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Descubra por que currículos com boa experiência acabam descartados em segundos na triagem e veja ajustes práticos para multiplicar seus convites para entrevista na região.',
     category: 'Currículo',
-    publishedAt: '2026-04-06',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-06-10',
+    updatedAt: '2026-12-10',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -762,8 +762,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Veja modelos práticos de objetivo, resumo profissional e competências-chave para personalizar seu currículo conforme os quatro segmentos que mais abrem vagas na região.',
     category: 'Currículo',
-    publishedAt: '2026-04-12',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-06-20',
+    updatedAt: '2026-12-10',
     readingTime: '9 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -856,8 +856,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Entenda como funcionam os departamentos de resorts e parques temáticos de Olímpia, quais são as vagas com mais demanda, as escalas praticadas e os caminhos para chegar a cargos de liderança.',
     category: 'Mercado Regional',
-    publishedAt: '2026-04-18',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-06-30',
+    updatedAt: '2026-12-10',
     readingTime: '9 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -941,8 +941,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Além do turismo: conheça os cargos que mais crescem fora da hotelaria na microrregião — da logística e agronegócio ao setor técnico, saúde e escritórios corporativos.',
     category: 'Mercado Regional',
-    publishedAt: '2026-04-24',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-07-08',
+    updatedAt: '2026-12-10',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -1027,8 +1027,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Exemplos comentados e roteiros práticos para responder com segurança sobre defeitos, saída do último emprego, pretensão salarial, lacunas no currículo e metas profissionais.',
     category: 'Entrevistas',
-    publishedAt: '2026-04-28',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-07-16',
+    updatedAt: '2026-12-10',
     readingTime: '10 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -1112,8 +1112,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Saiba como funciona cada fase dos processos seletivos mais comuns na região — da triagem por WhatsApp às dinâmicas em grupo e testes práticos de atendimento, caixa ou computador.',
     category: 'Entrevistas',
-    publishedAt: '2026-05-04',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-07-24',
+    updatedAt: '2026-12-10',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -1198,8 +1198,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Conheça os cursos livres e técnicos gratuitos mais valorizados pelos recrutadores locais — de informática e atendimento a hotelaria, vendas e segurança — para turbinar seu currículo.',
     category: 'Primeiro Emprego',
-    publishedAt: '2026-05-10',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-08-02',
+    updatedAt: '2026-12-10',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -1284,8 +1284,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Guia prático para quem vai enfrentar o primeiro processo seletivo da vida e quer superar o período de experiência de 90 dias com boa avaliação, postura profissional e chance de efetivação.',
     category: 'Primeiro Emprego',
-    publishedAt: '2026-05-16',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-08-10',
+    updatedAt: '2026-12-10',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -1371,8 +1371,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Explicação clara sobre as jornadas e escalas mais comuns em Olímpia e região — comércio, supermercados, resorts, portaria e saúde — e como funcionam descanso, banco de horas e adicionais.',
     category: 'Direitos e Contratos',
-    publishedAt: '2026-05-22',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-08-18',
+    updatedAt: '2026-12-10',
     readingTime: '9 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -1450,8 +1450,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Entenda como funcionam os cálculos e prazos de pagamento de férias, 13º salário, aviso prévio trabalhado ou indenizado, verbas rescisórias e requisitos do seguro-desemprego.',
     category: 'Direitos e Contratos',
-    publishedAt: '2026-05-28',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-08-25',
+    updatedAt: '2026-12-10',
     readingTime: '9 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -1536,8 +1536,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Método prático para empresários, gerentes de loja e analistas de RH avaliarem currículos sem perder tempo, aplicarem perguntas baseadas em comportamento e escolherem o candidato ideal.',
     category: 'Para Empresas',
-    publishedAt: '2026-06-03',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-09-03',
+    updatedAt: '2026-12-10',
     readingTime: '9 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -1621,8 +1621,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Entenda por que funcionários bons pedem demissão nos primeiros 90 dias e aplique ações simples de integração, escala clara, feedback e reconhecimento para estabilizar sua equipe.',
     category: 'Para Empresas',
-    publishedAt: '2026-06-10',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-09-10',
+    updatedAt: '2026-12-10',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -1700,8 +1700,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Entenda como os recrutadores e sistemas de seleção filtram currículos por termos técnicos, habilidades e ferramentas, e como incluir as palavras certas para seu perfil ser encontrado rapidamente.',
     category: 'Currículo',
-    publishedAt: '2026-04-12',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-09-17',
+    updatedAt: '2026-12-10',
     readingTime: '7 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -1770,8 +1770,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Estratégias práticas para estruturar histórico de carreira, atualizar termos tecnológicos e destacar comprometimento e inteligência emocional em processos seletivos da região.',
     category: 'Currículo',
-    publishedAt: '2026-04-18',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-09-21',
+    updatedAt: '2026-12-10',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -1839,8 +1839,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'O que escrever ao enviar seu currículo por WhatsApp, e-mail ou formulário para o RH, transmitindo profissionalismo e educação sem parecer informal demais.',
     category: 'Currículo',
-    publishedAt: '2026-04-25',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-09-25',
+    updatedAt: '2026-12-10',
     readingTime: '7 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -1908,8 +1908,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'O ciclo de contratações do turismo olímpiense nos períodos de julho, dezembro e janeiro: funções mais buscadas, rotinas de trabalho e o que fazer para garantir contratação definitiva.',
     category: 'Mercado Regional',
-    publishedAt: '2026-05-02',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-09-29',
+    updatedAt: '2026-12-10',
     readingTime: '9 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -1978,8 +1978,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Guia sobre o mercado varejista da microrregião: vagas em frente de caixa, reposição, padaria, açougue, depósito e atendimento, com dicas de recrutamento local.',
     category: 'Mercado Regional',
-    publishedAt: '2026-05-10',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-10-03',
+    updatedAt: '2026-12-10',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -2048,8 +2048,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Como profissionais de Olímpia e cidades vizinhas podem trabalhar à distância em áreas de atendimento, tecnologia, vendas e finanças para empresas de todo o Brasil.',
     category: 'Mercado Regional',
-    publishedAt: '2026-05-18',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-10-07',
+    updatedAt: '2026-12-10',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -2118,8 +2118,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Aprenda a pesquisar a faixa salarial média da região, responder quando o recrutador pergunta quanto você quer ganhar e avaliar o pacote total de benefícios oferecidos.',
     category: 'Entrevistas',
-    publishedAt: '2026-05-24',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-10-11',
+    updatedAt: '2026-12-10',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -2187,8 +2187,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Contato visual, aperto de mão, tom de voz, posição das mãos e expressão facial: pequenos detalhes de postura que geram confiança imediata no avaliador.',
     category: 'Entrevistas',
-    publishedAt: '2026-06-02',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-10-15',
+    updatedAt: '2026-12-10',
     readingTime: '7 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -2256,8 +2256,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Quando o entrevistador diz "Você tem alguma dúvida?", ficar em silêncio é perder oportunidade. Conheça perguntas inteligentes que mostram interesse genuíno e visão profissional.',
     category: 'Entrevistas',
-    publishedAt: '2026-06-08',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-10-19',
+    updatedAt: '2026-12-10',
     readingTime: '7 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -2329,8 +2329,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Descubra como transformar gincanas escolares, trabalhos na comunidade, organização de eventos e pequenas iniciativas em provas reais de responsabilidade e liderança.',
     category: 'Primeiro Emprego',
-    publishedAt: '2026-06-15',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-10-23',
+    updatedAt: '2026-12-10',
     readingTime: '7 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -2398,8 +2398,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Como usar o celular com moderação, respeitar hierarquias, pedir ajuda quando errar e construir uma reputação sólida logo no início da sua carreira no mercado formal.',
     category: 'Primeiro Emprego',
-    publishedAt: '2026-06-22',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-10-27',
+    updatedAt: '2026-12-10',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -2467,8 +2467,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Direitos da Lei do Estágio (bolsa-auxílio, carga horária de 4h ou 6h, recesso remunerado) e como conciliar a sala de aula com a rotina de aprendizagem prática nas empresas.',
     category: 'Primeiro Emprego',
-    publishedAt: '2026-06-29',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-10-31',
+    updatedAt: '2026-12-10',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -2537,8 +2537,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Entenda como funciona o período de prova de até 90 dias (45+45 ou 30+60), quando há multa rescisória e quais direitos o trabalhador tem se for dispensado antes do prazo.',
     category: 'Direitos e Contratos',
-    publishedAt: '2026-07-06',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-11-04',
+    updatedAt: '2026-12-10',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -2606,8 +2606,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Tudo o que você precisa saber sobre entrega de atestados, consultas médicas, declaração de horas, atestado de acompanhante de filhos e faltas legais previstas no artigo 473 da CLT.',
     category: 'Direitos e Contratos',
-    publishedAt: '2026-07-14',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-11-08',
+    updatedAt: '2026-12-10',
     readingTime: '9 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -2678,8 +2678,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Saiba o que a CLT determina sobre o desconto de até 6% do VT, como funcionam o vale-alimentação/refeição pelo PAT e os acordos das convenções coletivas de Olímpia.',
     category: 'Direitos e Contratos',
-    publishedAt: '2026-07-21',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-11-12',
+    updatedAt: '2026-12-10',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -2747,8 +2747,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Roteiro prático para pequenas e médias empresas integrarem funcionários recém-contratados com clareza de funções, apresentação da cultura e redução de ansiedade no início do trabalho.',
     category: 'Para Empresas',
-    publishedAt: '2026-07-28',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-11-16',
+    updatedAt: '2026-12-10',
     readingTime: '9 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -2817,8 +2817,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Metodologias simples para gerentes, supervisores e líderes de equipes no comércio e serviços realizarem conversas de alinhamento com empatia e foco em evolução.',
     category: 'Para Empresas',
-    publishedAt: '2026-08-04',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-11-20',
+    updatedAt: '2026-12-10',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -2887,8 +2887,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Estratégias para pequenas e médias empresas construírem uma boa reputação local, divulgarem seu ambiente de trabalho e competirem com grandes redes na atração de profissionais.',
     category: 'Para Empresas',
-    publishedAt: '2026-08-11',
-    updatedAt: '2026-12-08',
+    publishedAt: '2026-11-24',
+    updatedAt: '2026-12-10',
     readingTime: '9 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -2959,8 +2959,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Entenda como funciona a Lei nº 14.611, as obrigações para empresas com 100 ou mais empregados, os critérios objetivos de equiparação do Artigo 461 da CLT e como o trabalhador pode reivindicar remuneração justa.',
     category: 'Leis Trabalhistas',
-    publishedAt: '2026-03-12',
-    updatedAt: '2026-12-09',
+    publishedAt: '2026-11-28',
+    updatedAt: '2026-12-10',
     readingTime: '10 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -3037,8 +3037,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Guia completo com as diretrizes da Lei nº 14.442 e dos Artigos 75-A a 75-F da CLT sobre teletrabalho, horas extras em jornada remota, fornecimento de equipamentos, ergonomia e transição presencial.',
     category: 'Leis Trabalhistas',
-    publishedAt: '2026-03-15',
-    updatedAt: '2026-12-09',
+    publishedAt: '2026-12-01',
+    updatedAt: '2026-12-10',
     readingTime: '9 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -3110,8 +3110,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Saiba como a Lei nº 14.457 reformulou a CIPA para incluir o combate ao assédio sexual e moral, as regras para canais anônimos de denúncia, a rescisão indireta pelo Artigo 483 da CLT e como produzir provas lícitas.',
     category: 'Leis Trabalhistas',
-    publishedAt: '2026-03-18',
-    updatedAt: '2026-12-09',
+    publishedAt: '2026-12-02',
+    updatedAt: '2026-12-10',
     readingTime: '11 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -3192,8 +3192,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Tudo o que você precisa saber sobre a modernização do FGTS Digital pela Lei nº 14.438, a mudança da data limite de recolhimento para o dia 20, quitação exclusiva via Pix e como acompanhar seus depósitos no celular.',
     category: 'Leis Trabalhistas',
-    publishedAt: '2026-03-22',
-    updatedAt: '2026-12-09',
+    publishedAt: '2026-12-03',
+    updatedAt: '2026-12-10',
     readingTime: '8 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -3270,8 +3270,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Guia completo sobre a rescisão consensual entre empresa e colaborador: como funcionam a metade do aviso prévio indenizado, a multa de 20% do FGTS, o saque de 80% do saldo e as diferenças em relação ao pedido de demissão.',
     category: 'Leis Trabalhistas',
-    publishedAt: '2026-03-25',
-    updatedAt: '2026-12-09',
+    publishedAt: '2026-12-04',
+    updatedAt: '2026-12-10',
     readingTime: '10 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -3348,8 +3348,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Entenda o que a CLT e a Lei nº 8.213/91 determinam sobre acidentes de trabalho, LER/DORT, esgotamento profissional (Burnout na CID-11), auxílio acidentário pelo INSS e a garantia de emprego no retorno.',
     category: 'Leis Trabalhistas',
-    publishedAt: '2026-03-28',
-    updatedAt: '2026-12-09',
+    publishedAt: '2026-12-05',
+    updatedAt: '2026-12-10',
     readingTime: '11 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -3426,8 +3426,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Entenda o debate sobre a Proposta de Emenda à Constituição (PEC) que prevê a escala 5x2 e o fim da jornada 6x1, como a CLT e os acordos coletivos regulam as folgas semanais e o que muda na rotina de Olímpia e região.',
     category: 'Leis Trabalhistas',
-    publishedAt: '2026-03-30',
-    updatedAt: '2026-12-09',
+    publishedAt: '2026-12-06',
+    updatedAt: '2026-12-10',
     readingTime: '10 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -3515,8 +3515,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Guia prático para gestores e colaboradores do comércio e supermercados em Olímpia e região: como estruturar folgas duplas em revezamento, cobrir sábados e domingos com turmas alternadas e cumprir a CLT.',
     category: 'Leis Trabalhistas',
-    publishedAt: '2026-04-02',
-    updatedAt: '2026-12-09',
+    publishedAt: '2026-12-06',
+    updatedAt: '2026-12-10',
     readingTime: '10 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -3590,8 +3590,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Entenda como os grandes complexos hoteleiros e atrações turísticas de Olímpia podem implementar a escala 5x2 nos setores de governança, recepção, cozinha e lazer sem comprometer a excelência do atendimento.',
     category: 'Leis Trabalhistas',
-    publishedAt: '2026-04-05',
-    updatedAt: '2026-12-09',
+    publishedAt: '2026-12-07',
+    updatedAt: '2026-12-10',
     readingTime: '11 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -3665,8 +3665,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Aprenda o cálculo exato da jornada de 8h48min diárias para compensar o sábado, o intervalo de almoço, as regras do banco de horas individual e como evitar passivos trabalhistas.',
     category: 'Leis Trabalhistas',
-    publishedAt: '2026-04-08',
-    updatedAt: '2026-12-09',
+    publishedAt: '2026-12-07',
+    updatedAt: '2026-12-10',
     readingTime: '9 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -3743,8 +3743,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Compare em detalhes os três modelos de jornada mais comuns no Brasil: volume de folgas anuais, cansaço físico, custos de deslocamento, convivência familiar e qual escala é ideal para cada perfil profissional.',
     category: 'Leis Trabalhistas',
-    publishedAt: '2026-04-12',
-    updatedAt: '2026-12-09',
+    publishedAt: '2026-12-08',
+    updatedAt: '2026-12-10',
     readingTime: '10 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -3822,8 +3822,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Entenda a proteção legal conferida pelo Artigo 386 da CLT e confirmada pelo STF no Tema 1046: a cada duas semanas de trabalho no comércio ou serviços, a mulher tem direito irrevogável a folgar no domingo.',
     category: 'Leis Trabalhistas',
-    publishedAt: '2026-04-15',
-    updatedAt: '2026-12-09',
+    publishedAt: '2026-12-08',
+    updatedAt: '2026-12-10',
     readingTime: '10 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -3898,8 +3898,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Aprenda o passo a passo para gravar um vídeo profissional pelo celular para vagas no comércio, hotelaria e escritórios de Olímpia: roteiro, postura, enquadramento e erros que eliminam.',
     category: 'Currículo',
-    publishedAt: '2026-04-18',
-    updatedAt: '2026-12-09',
+    publishedAt: '2026-12-10',
+    updatedAt: '2026-12-10',
     readingTime: '8 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -3966,8 +3966,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Guia prático para quem mora em Severínia, Cajobi, Barretos, Bebedouro ou Altair e trabalha em Olímpia: opções de transporte coletivo, caronas corporativas e direitos do vale-transporte intermunicipal.',
     category: 'Mercado Regional',
-    publishedAt: '2026-04-20',
-    updatedAt: '2026-12-09',
+    publishedAt: '2026-12-10',
+    updatedAt: '2026-12-10',
     readingTime: '9 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -4031,8 +4031,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Guia prático para vencer a timidez e mostrar liderança colaborativa em dinâmicas coletivas: simulações de atendimento, resolução de problemas em grupo e o que os recrutadores avaliam.',
     category: 'Entrevistas',
-    publishedAt: '2026-04-22',
-    updatedAt: '2026-12-09',
+    publishedAt: '2026-12-09',
+    updatedAt: '2026-12-10',
     readingTime: '10 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -4097,8 +4097,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Guia para estudantes e recém-formados do ensino médio em Olímpia: onde fazer cursos gratuitos com certificado, programas Jovem Aprendiz e as qualificações que mais abrem portas no mercado local.',
     category: 'Primeiro Emprego',
-    publishedAt: '2026-04-24',
-    updatedAt: '2026-12-09',
+    publishedAt: '2026-12-09',
+    updatedAt: '2026-12-10',
     readingTime: '9 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -4165,8 +4165,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Entenda como funciona o regime intermitente no turismo e eventos de Olímpia: prazo de convocação de 72 horas, liberdade de recusa sem justa causa, quitação imediata de verbas e recibo detalhado.',
     category: 'Direitos e Contratos',
-    publishedAt: '2026-04-26',
-    updatedAt: '2026-12-09',
+    publishedAt: '2026-12-09',
+    updatedAt: '2026-12-10',
     readingTime: '10 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -4244,8 +4244,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Saiba quando a atribuição de novas tarefas gera direito a acréscimo de 10% a 40% no salário ou reenquadramento funcional, as regras da CLT e como produzir provas sem atrito.',
     category: 'Leis Trabalhistas',
-    publishedAt: '2026-04-28',
-    updatedAt: '2026-12-09',
+    publishedAt: '2026-12-09',
+    updatedAt: '2026-12-10',
     readingTime: '10 min de leitura',
     author: 'Equipe Jurídica e Editorial RH Olímpia',
     keywords: [
@@ -4320,8 +4320,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     excerpt:
       'Estratégias de gestão de pessoas para resorts, hotéis e lojas de Olímpia aproveitarem a mão de obra temporária já treinada, convertendo os melhores talentos em colaboradores permanentes com menor custo.',
     category: 'Para Empresas',
-    publishedAt: '2026-04-30',
-    updatedAt: '2026-12-09',
+    publishedAt: '2026-12-09',
+    updatedAt: '2026-12-10',
     readingTime: '10 min de leitura',
     author: 'Equipe Editorial RH Olímpia',
     keywords: [
@@ -4402,7 +4402,7 @@ export function slugifyBlogTitle(input: string): string {
   return clean.length >= 2 ? clean : `artigo-${Date.now()}`;
 }
 
-const BUILTIN_ARTICLE_CUTOFF_ISO = '2026-12-08T18:16:00.000Z';
+const BUILTIN_ARTICLE_CUTOFF_ISO = '2026-12-10T16:00:00.000Z';
 
 export function mergeBlogArticles(
   cloudArticles: BlogArticle[],

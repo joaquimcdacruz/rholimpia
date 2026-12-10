@@ -524,7 +524,10 @@ export function HomeLandingView({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {blogArticles.slice(0, 3).map((article) => (
+          {[...blogArticles]
+            .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+            .slice(0, 3)
+            .map((article) => (
             <article
               key={article.slug}
               className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between gap-4 hover:border-teal-600 transition-colors"
