@@ -231,6 +231,7 @@ interface EmployerAreaViewProps {
     relatedApplicationId?: string;
   }) => Promise<{ ok: boolean; error?: string }>;
   blogArticles?: BlogArticle[];
+  blogSyncWarning?: string | null;
   initialBlogEditSlug?: string | null;
   onClearInitialBlogEditSlug?: () => void;
   onSaveBlogPost?: (
@@ -290,6 +291,7 @@ export function EmployerAreaView({
   onMigrateConfidentialJobs,
   onSendManualWhatsappNotification,
   blogArticles = BLOG_ARTICLES,
+  blogSyncWarning = null,
   initialBlogEditSlug = null,
   onClearInitialBlogEditSlug,
   onSaveBlogPost,
@@ -5846,6 +5848,7 @@ export function EmployerAreaView({
                   <div className="pt-2">
                     <AdminBlogManager
                       articles={blogArticles}
+                      blogSyncWarning={blogSyncWarning}
                       searchQuery={adminSearch}
                       onSaveBlogPost={onSaveBlogPost}
                       onDeleteBlogPost={onDeleteBlogPost}
@@ -5881,6 +5884,7 @@ export function EmployerAreaView({
             <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
               <AdminBlogManager
                 articles={blogArticles}
+                blogSyncWarning={blogSyncWarning}
                 initialEditSlug={initialBlogEditSlug}
                 onClearInitialEditSlug={onClearInitialBlogEditSlug}
                 onSaveBlogPost={onSaveBlogPost}

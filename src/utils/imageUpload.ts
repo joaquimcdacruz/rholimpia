@@ -83,18 +83,23 @@ export async function compressImageFile(
     }
   }
 
-  // Final smaller pass if still large
-  const smallCanvas = document.createElement('canvas');
-  smallCanvas.width = Math.max(1, Math.round(targetWidth * 0.6));
-  smallCanvas.height = Math.max(1, Math.round(targetHeight * 0.6));
-  const smallCtx = smallCanvas.getContext('2d');
-  if (smallCtx) {
-    smallCtx.fillStyle = '#ffffff';
-    smallCtx.fillRect(0, 0, smallCanvas.width, smallCanvas.height);
-    smallCtx.drawImage(canvas, 0, 0, smallCanvas.width, smallCanvas.height);
-    const compactUrl = smallCanvas.toDataURL('image/jpeg', 0.6);
-    if (compactUrl.length <= maxDataUrlLength) {
-      return { ok: true, dataUrl: compactUrl };
+  // Final smaller passes if still large
+  for (const [scaleRatio, q] of [
+    [0.65, 0.56],
+    [0.45, 0.48],
+  ] as const) {
+    const smallCanvas = document.createElement('canvas');
+    smallCanvas.width = Math.max(1, Math.round(targetWidth * scaleRatio));
+    smallCanvas.height = Math.max(1, Math.round(targetHeight * scaleRatio));
+    const smallCtx = smallCanvas.getContext('2d');
+    if (smallCtx) {
+      smallCtx.fillStyle = '#ffffff';
+      smallCtx.fillRect(0, 0, smallCanvas.width, smallCanvas.height);
+      smallCtx.drawImage(canvas, 0, 0, smallCanvas.width, smallCanvas.height);
+      const compactUrl = smallCanvas.toDataURL('image/jpeg', q);
+      if (compactUrl.length <= maxDataUrlLength) {
+        return { ok: true, dataUrl: compactUrl };
+      }
     }
   }
 

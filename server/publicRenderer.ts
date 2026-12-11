@@ -214,7 +214,8 @@ function injectRootContent(html: string, innerHtml: string): string {
 function injectPortalSsrState(
   html: string,
   jobs: Job[],
-  publicCompanies: Array<Record<string, unknown>>
+  publicCompanies: Array<Record<string, unknown>>,
+  cloudBlogPosts: Array<Record<string, unknown>> = []
 ): string {
   try {
     const compactJobs = jobs.map((j) => ({
@@ -251,10 +252,20 @@ function injectPortalSsrState(
           ? undefined
           : c.bannerUrl,
     }));
+    const compactBlogOverrides = cloudBlogPosts.slice(0, 60).map((b) => ({
+      ...b,
+      coverImage:
+        typeof b.coverImage === 'string' &&
+        b.coverImage.startsWith('data:') &&
+        b.coverImage.length > 80000
+          ? undefined
+          : b.coverImage,
+    }));
 
     const payload = JSON.stringify({
       jobs: compactJobs,
       publicCompanies: compactCompanies,
+      blogOverrides: compactBlogOverrides,
       ts: Date.now(),
     })
       .replace(/</g, '\\u003c')
@@ -308,7 +319,7 @@ export async function renderPublicPageHtml(
       };
     }
 
-    const { jobs, publicCompanies, blogArticles } = await fetchPublicPortalCatalog();
+    const { jobs, publicCompanies, blogArticles, cloudBlogPosts } = await fetchPublicPortalCatalog();
 
     if (route.kind === 'job') {
       let job: Job | null = findJobBySlugOrId(route.jobId, jobs);
@@ -402,7 +413,8 @@ export async function renderPublicPageHtml(
         html: injectPortalSsrState(
           injectRootContent(replaceHeadSeoTags(htmlToUse, seo), body),
           jobs,
-          publicCompanies as unknown as Array<Record<string, unknown>>
+          publicCompanies as unknown as Array<Record<string, unknown>>,
+          cloudBlogPosts as unknown as Array<Record<string, unknown>>
         ),
         statusCode: 200,
       };
@@ -458,7 +470,8 @@ export async function renderPublicPageHtml(
         html: injectPortalSsrState(
           injectRootContent(replaceHeadSeoTags(htmlToUse, seo), body),
           jobs,
-          publicCompanies as unknown as Array<Record<string, unknown>>
+          publicCompanies as unknown as Array<Record<string, unknown>>,
+          cloudBlogPosts as unknown as Array<Record<string, unknown>>
         ),
         statusCode: 200,
       };
@@ -513,7 +526,8 @@ export async function renderPublicPageHtml(
         html: injectPortalSsrState(
           injectRootContent(replaceHeadSeoTags(htmlToUse, seo), body),
           jobs,
-          publicCompanies as unknown as Array<Record<string, unknown>>
+          publicCompanies as unknown as Array<Record<string, unknown>>,
+          cloudBlogPosts as unknown as Array<Record<string, unknown>>
         ),
         statusCode: 200,
       };
@@ -611,7 +625,8 @@ export async function renderPublicPageHtml(
       html: injectPortalSsrState(
         injectRootContent(replaceHeadSeoTags(htmlToUse, seo), bodyInner),
         jobs,
-        publicCompanies as unknown as Array<Record<string, unknown>>
+        publicCompanies as unknown as Array<Record<string, unknown>>,
+        cloudBlogPosts as unknown as Array<Record<string, unknown>>
       ),
       statusCode: 200,
     };

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { collection, doc, limit, onSnapshot, query, where } from 'firebase/firestore';
+import { collection, doc, getDocs, limit, onSnapshot, query, where } from 'firebase/firestore';
 import { AboutView } from './components/AboutView';
 import { BlogView } from './components/BlogView';
 import { CandidateAreaView } from './components/CandidateAreaView';
@@ -40,6 +40,7 @@ import {
   ensureCandidateProfileDoc,
   getCandidateDefaultResumeDoc,
   inviteResumeToJobDoc,
+  isFirestoreQuotaError,
   mapApplicationDoc,
   mapBlogPostDoc,
   mapCandidateDoc,
@@ -62,7 +63,6 @@ import {
   deleteAllEmployersDoc,
   migrateConfidencialJobsToRhOlimpia,
   repairPublishedJobsAndCompaniesByAdmin,
-  seedDefaultJobsIfEmpty,
   toggleSavedJobDoc,
   updateApplicationDoc,
   updateCandidateProfileDoc,
@@ -102,6 +102,9 @@ import { findJobBySlugOrId } from './utils/urlSlug';
 import { syncSeoMetadata } from './utils/seoMetadata';
 
 const PUBLIC_CATALOG_CACHE_KEY = 'rh_olimpia_public_catalog_v1';
+const BLOG_OVERRIDES_CACHE_KEY = 'rh_olimpia_blog_overrides_v1';
+const PUBLIC_CATALOG_FRESH_TTL_MS = 3 * 60 * 1000;
+const BLOG_CACHE_FRESH_TTL_MS = 3 * 60 * 1000;
 
 function normalizeSearchText(value?: string | null): string {
   return String(value || '')
@@ -111,8 +114,27 @@ function normalizeSearchText(value?: string | null): string {
     .trim();
 }
 
-function readHydratedPublicCatalog(): { jobs: Job[]; publicCompanies: PublicCompany[] } {
-  if (typeof window === 'undefined') return { jobs: [], publicCompanies: [] };
+function normalizeBlogOverridesList(arr: unknown): BlogArticle[] {
+  if (!Array.isArray(arr)) return [];
+  return arr
+    .filter(
+      (item): item is BlogArticle =>
+        Boolean(item && typeof item === 'object' && 'slug' in item && typeof item.slug === 'string')
+    )
+    .map((item) => ({
+      ...item,
+      slug: String(item.slug).trim(),
+      published: item.published !== false,
+      isCloudSaved: true,
+    }));
+}
+
+function readHydratedPublicCatalog(): {
+  jobs: Job[];
+  publicCompanies: PublicCompany[];
+  isFresh: boolean;
+} {
+  if (typeof window === 'undefined') return { jobs: [], publicCompanies: [], isFresh: false };
   const normalizeJobs = (arr: unknown): Job[] => {
     if (!Array.isArray(arr)) return [];
     return arr
@@ -137,11 +159,17 @@ function readHydratedPublicCatalog(): { jobs: Job[]; publicCompanies: PublicComp
   try {
     const ssrEl = document.getElementById('portal-ssr-state');
     if (ssrEl?.textContent) {
-      const parsed = JSON.parse(ssrEl.textContent) as { jobs?: unknown; publicCompanies?: unknown };
+      const parsed = JSON.parse(ssrEl.textContent) as {
+        jobs?: unknown;
+        publicCompanies?: unknown;
+        ts?: number;
+      };
       const ssrJobs = normalizeJobs(parsed?.jobs);
       const ssrCompanies = normalizeCompanies(parsed?.publicCompanies);
+      const isFresh =
+        typeof parsed?.ts === 'number' && Date.now() - parsed.ts < PUBLIC_CATALOG_FRESH_TTL_MS;
       if (ssrJobs.length > 0 || ssrCompanies.length > 0) {
-        return { jobs: ssrJobs, publicCompanies: ssrCompanies };
+        return { jobs: ssrJobs, publicCompanies: ssrCompanies, isFresh };
       }
     }
   } catch {
@@ -151,17 +179,116 @@ function readHydratedPublicCatalog(): { jobs: Job[]; publicCompanies: PublicComp
   try {
     const raw = window.localStorage.getItem(PUBLIC_CATALOG_CACHE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as { jobs?: unknown; publicCompanies?: unknown };
+      const parsed = JSON.parse(raw) as {
+        jobs?: unknown;
+        publicCompanies?: unknown;
+        ts?: number;
+      };
+      const cachedJobs = normalizeJobs(parsed?.jobs);
+      const cachedCompanies = normalizeCompanies(parsed?.publicCompanies);
+      const isFresh =
+        typeof parsed?.ts === 'number' &&
+        Date.now() - parsed.ts < PUBLIC_CATALOG_FRESH_TTL_MS &&
+        (cachedJobs.length > 0 || cachedCompanies.length > 0);
       return {
-        jobs: normalizeJobs(parsed?.jobs),
-        publicCompanies: normalizeCompanies(parsed?.publicCompanies),
+        jobs: cachedJobs,
+        publicCompanies: cachedCompanies,
+        isFresh,
       };
     }
   } catch {
     // ignore storage errors
   }
 
-  return { jobs: [], publicCompanies: [] };
+  return { jobs: [], publicCompanies: [], isFresh: false };
+}
+
+function readHydratedBlogOverrides(): { blogOverrides: BlogArticle[]; isFresh: boolean } {
+  if (typeof window === 'undefined') return { blogOverrides: [], isFresh: false };
+
+  let ssrPosts: BlogArticle[] = [];
+  let ssrTs = 0;
+  try {
+    const ssrEl = document.getElementById('portal-ssr-state');
+    if (ssrEl?.textContent) {
+      const parsed = JSON.parse(ssrEl.textContent) as { blogOverrides?: unknown; ts?: number };
+      ssrPosts = normalizeBlogOverridesList(parsed?.blogOverrides);
+      ssrTs = typeof parsed?.ts === 'number' ? parsed.ts : 0;
+    }
+  } catch {
+    // ignore SSR parse errors
+  }
+
+  let localPosts: BlogArticle[] = [];
+  let localTs = 0;
+  try {
+    const raw = window.localStorage.getItem(BLOG_OVERRIDES_CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { posts?: unknown; ts?: number };
+      localPosts = normalizeBlogOverridesList(parsed?.posts);
+      localTs = typeof parsed?.ts === 'number' ? parsed.ts : 0;
+    }
+  } catch {
+    // ignore storage errors
+  }
+
+  const bySlug = new Map<string, BlogArticle>();
+  const primary = localTs >= ssrTs ? ssrPosts : localPosts;
+  const secondary = localTs >= ssrTs ? localPosts : ssrPosts;
+
+  for (const item of primary) {
+    bySlug.set(item.slug.toLowerCase(), item);
+  }
+  for (const item of secondary) {
+    const key = item.slug.toLowerCase();
+    const prev = bySlug.get(key);
+    if (!prev) {
+      bySlug.set(key, item);
+      continue;
+    }
+    const prevTime = prev.cloudUpdatedAt || prev.updatedAt || '';
+    const itemTime = item.cloudUpdatedAt || item.updatedAt || '';
+    const mergedCover = item.coverImage || prev.coverImage;
+    if (itemTime >= prevTime || (!prev.coverImage && item.coverImage)) {
+      bySlug.set(key, {
+        ...item,
+        ...(mergedCover ? { coverImage: mergedCover } : {}),
+      });
+    }
+  }
+
+  const latestTs = Math.max(ssrTs, localTs);
+  const isFresh = latestTs > 0 && Date.now() - latestTs < BLOG_CACHE_FRESH_TTL_MS;
+
+  return {
+    blogOverrides: Array.from(bySlug.values()),
+    isFresh,
+  };
+}
+
+function persistBlogOverridesCache(posts: BlogArticle[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(
+      BLOG_OVERRIDES_CACHE_KEY,
+      JSON.stringify({ posts, ts: Date.now() })
+    );
+  } catch {
+    // If localStorage hits 5 MB limit with many base64 covers, keep the most recently updated covers
+    try {
+      const sorted = [...posts].sort((a, b) =>
+        (b.cloudUpdatedAt || b.updatedAt || '').localeCompare(
+          a.cloudUpdatedAt || a.updatedAt || ''
+        )
+      );
+      window.localStorage.setItem(
+        BLOG_OVERRIDES_CACHE_KEY,
+        JSON.stringify({ posts: sorted.slice(0, 20), ts: Date.now() })
+      );
+    } catch {
+      // ignore storage quota errors
+    }
+  }
 }
 
 function persistPublicCatalogCache(partial: {
@@ -308,9 +435,11 @@ export default function App() {
   }, []);
 
   // Core synchronized Firestore states (hydrated synchronously from SSR state / local cache)
-  const [rawJobs, setRawJobs] = useState<Job[]>(() => readHydratedPublicCatalog().jobs);
+  const [initialPublicCatalog] = useState(() => readHydratedPublicCatalog());
+  const [initialBlogState] = useState(() => readHydratedBlogOverrides());
+  const [rawJobs, setRawJobs] = useState<Job[]>(() => initialPublicCatalog.jobs);
   const [publicCompanies, setPublicCompanies] = useState<PublicCompany[]>(
-    () => readHydratedPublicCatalog().publicCompanies
+    () => initialPublicCatalog.publicCompanies
   );
   const [candidate, setCandidate] = useState<CandidateProfile | null>(null);
   const [resumes, setResumes] = useState<ResumeRecord[]>([]);
@@ -321,10 +450,18 @@ export default function App() {
   const [allCandidates, setAllCandidates] = useState<CandidateProfile[]>([]);
   const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
   const [toastNotifications, setToastNotifications] = useState<NotificationRecord[]>([]);
-  const [cloudBlogPosts, setCloudBlogPosts] = useState<BlogArticle[]>([]);
-  const [loadingJobs, setLoadingJobs] = useState(() => readHydratedPublicCatalog().jobs.length === 0);
+  const [cloudBlogPosts, setCloudBlogPosts] = useState<BlogArticle[]>(
+    () => initialBlogState.blogOverrides
+  );
+  const [blogQuotaError, setBlogQuotaError] = useState<string | null>(null);
+  const [loadingJobs, setLoadingJobs] = useState(() => initialPublicCatalog.jobs.length === 0);
   const [publicJobsError, setPublicJobsError] = useState<string | null>(null);
   const [retryJobsTrigger, setRetryJobsTrigger] = useState(0);
+  const wasRhModeRef = useRef(false);
+  const publicCatalogLoadedOnceRef = useRef(initialPublicCatalog.isFresh);
+  const blogLoadedKeyRef = useRef<string | null>(
+    initialBlogState.isFresh ? 'public-fresh' : null
+  );
 
   // Filter states for public jobs board
   const [searchQuery, setSearchQuery] = useState(
@@ -398,10 +535,7 @@ export default function App() {
     };
   }, []);
 
-  // Seed default jobs if empty
-  useEffect(() => {
-    void seedDefaultJobsIfEmpty();
-  }, []);
+  // Public data is hydrated via SSR / Firestore queries on demand without mount-time seeding writes.
 
   // Auth state listener
   useEffect(() => {
@@ -456,12 +590,38 @@ export default function App() {
 
   const isRhMode = Boolean(firebaseUser && canAccessRh) && activeTab === 'empresa';
 
-  // Public companies showcase listener (starts immediately without waiting for Auth)
+  // Public companies & jobs one-time fetch when outside authenticated RH dashboard (respects fresh SSR/cache)
   useEffect(() => {
-    const unsub = onSnapshot(
-      collection(db, 'publicCompanies'),
-      (snap) => {
-        const list = snap.docs
+    const returningFromRh = wasRhModeRef.current && !isRhMode;
+    wasRhModeRef.current = isRhMode;
+    if (isRhMode) return;
+
+    let cancelled = false;
+    const forceFetch = retryJobsTrigger > 0 || returningFromRh || !publicCatalogLoadedOnceRef.current;
+
+    if (!forceFetch) {
+      setLoadingJobs(false);
+      return;
+    }
+
+    publicCatalogLoadedOnceRef.current = true;
+    setPublicJobsError(null);
+
+    const loadPublicCatalog = async () => {
+      try {
+        const [jobsSnap, companiesSnap] = await Promise.all([
+          getDocs(query(collection(db, 'jobs'), where('status', '==', 'Ativa'), limit(150))),
+          getDocs(query(collection(db, 'publicCompanies'), limit(120))),
+        ]);
+        if (cancelled) return;
+
+        const jobsList = jobsSnap.docs
+          .map((d) => mapJobDoc(d.id, d.data()))
+          .sort((a, b) => {
+            if (a.featured !== b.featured) return a.featured ? -1 : 1;
+            return b.createdAt.localeCompare(a.createdAt);
+          });
+        const companiesList = companiesSnap.docs
           .map((d) => mapPublicCompanyDoc(d.id, d.data()))
           .filter(
             (c) =>
@@ -469,66 +629,89 @@ export default function App() {
               !c.id.toLowerCase().includes('confidencial')
           )
           .sort((a, b) => a.companyName.localeCompare(b.companyName, 'pt-BR'));
-        setPublicCompanies(list);
-        persistPublicCatalogCache({ publicCompanies: list });
-      },
-      () => {
-        // ignore if unavailable before initial rules deploy
-      }
-    );
-    return () => unsub();
-  }, []);
 
-  // Immediate public jobs listener when outside authenticated RH dashboard (never blocks on authReady)
-  useEffect(() => {
-    if (isRhMode) return;
-    const activeJobsQuery = query(collection(db, 'jobs'), where('status', '==', 'Ativa'));
-    setPublicJobsError(null);
-    const unsub = onSnapshot(
-      activeJobsQuery,
-      (snap) => {
-        const list = snap.docs
-          .map((d) => mapJobDoc(d.id, d.data()))
-          .sort((a, b) => {
-            if (a.featured !== b.featured) return a.featured ? -1 : 1;
-            return b.createdAt.localeCompare(a.createdAt);
-          });
-        setRawJobs(list);
-        persistPublicCatalogCache({ jobs: list });
+        setRawJobs(jobsList);
+        setPublicCompanies(companiesList);
+        persistPublicCatalogCache({ jobs: jobsList, publicCompanies: companiesList });
         setPublicJobsError(null);
-        setLoadingJobs(false);
-      },
-      () => {
+      } catch {
+        if (cancelled) return;
         setPublicJobsError((prev) =>
           rawJobs.length > 0
             ? prev
             : 'Não foi possível carregar as vagas agora. Verifique sua conexão e tente novamente.'
         );
-        setLoadingJobs(false);
+      } finally {
+        if (!cancelled) {
+          setLoadingJobs(false);
+        }
       }
-    );
-    return () => unsub();
+    };
+
+    void loadPublicCatalog();
+    return () => {
+      cancelled = true;
+    };
   }, [isRhMode, retryJobsTrigger]);
 
-  // Blog posts real-time listener (published articles publicly; drafts also visible for verified site admin)
+  // Blog posts loader: respects fresh SSR/localStorage cache for visitors; admin loads full drafts + live updates once
   useEffect(() => {
-    if (!authReady) return;
-    const isAdminUser = !checkingAdmin && portalRole.isSiteAdmin;
+    if (!authReady || checkingAdmin) return;
+    const isAdminUser = portalRole.isSiteAdmin;
+    const fetchKey = isAdminUser ? 'admin' : 'public';
+
+    if (blogLoadedKeyRef.current === fetchKey) return;
+    if (!isAdminUser && blogLoadedKeyRef.current === 'public-fresh') return;
+
+    let cancelled = false;
     const blogQuery = isAdminUser
       ? query(collection(db, 'blogPosts'), limit(100))
-      : query(collection(db, 'blogPosts'), where('published', '==', true), limit(50));
+      : query(collection(db, 'blogPosts'), where('published', '==', true), limit(100));
 
-    const unsub = onSnapshot(
-      blogQuery,
-      (snap) => {
-        const list = snap.docs.map((d) => mapBlogPostDoc(d.id, d.data()));
-        setCloudBlogPosts(list);
-      },
-      () => {
-        // fallback cleanly to built-in articles if blogPosts collection is not yet populated
+    const loadBlogPosts = async () => {
+      try {
+        const snap = await getDocs(blogQuery);
+        if (cancelled) return;
+        const fetched = snap.docs.map((d) => mapBlogPostDoc(d.id, d.data()));
+        blogLoadedKeyRef.current = fetchKey;
+        setBlogQuotaError(null);
+        setCloudBlogPosts((prev) => {
+          // Preserve any fresher local/optimistic cover overrides saved during this session
+          const bySlug = new Map<string, BlogArticle>();
+          for (const item of prev) {
+            bySlug.set(item.slug.toLowerCase(), item);
+          }
+          for (const item of fetched) {
+            const key = item.slug.toLowerCase();
+            const existing = bySlug.get(key);
+            if (
+              existing &&
+              existing.cloudUpdatedAt &&
+              item.cloudUpdatedAt &&
+              existing.cloudUpdatedAt > item.cloudUpdatedAt
+            ) {
+              continue;
+            }
+            bySlug.set(key, item);
+          }
+          const merged = Array.from(bySlug.values());
+          persistBlogOverridesCache(merged);
+          return merged;
+        });
+      } catch (err) {
+        if (cancelled) return;
+        if (isFirestoreQuotaError(err)) {
+          setBlogQuotaError(
+            'A cota diária gratuita de leituras do Firestore foi atingida hoje (redefine à meia-noite no horário do Pacífico). As capas que você enviar agora são salvas e exibidas imediatamente aqui no navegador.'
+          );
+        }
       }
-    );
-    return () => unsub();
+    };
+
+    void loadBlogPosts();
+    return () => {
+      cancelled = true;
+    };
   }, [authReady, checkingAdmin, portalRole.isSiteAdmin]);
 
   const adminBlogArticles = useMemo(
@@ -1878,9 +2061,33 @@ export default function App() {
       }
       try {
         const article = await saveBlogPostDoc(firebaseUser.uid, payload);
+        setCloudBlogPosts((prev) => {
+          const slugLower = article.slug.toLowerCase();
+          const next = [
+            ...prev.filter((item) => item.slug.toLowerCase() !== slugLower),
+            article,
+          ];
+          persistBlogOverridesCache(next);
+          return next;
+        });
+        setBlogQuotaError(null);
         return { ok: true, article };
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Erro ao salvar artigo na nuvem.';
+        if (isFirestoreQuotaError(err)) {
+          const quotaMsg =
+            'Limite diário de uso do Firestore atingido no momento (redefine à meia-noite no horário do Pacífico). Tente novamente após o reset ou faça upgrade do plano no Firebase Console.';
+          setBlogQuotaError(quotaMsg);
+          return { ok: false, error: quotaMsg };
+        }
+        let msg = 'Erro ao salvar artigo na nuvem.';
+        if (err instanceof Error) {
+          try {
+            const parsed = JSON.parse(err.message) as { error?: string };
+            msg = parsed.error || err.message;
+          } catch {
+            msg = err.message;
+          }
+        }
         return { ok: false, error: msg };
       }
     },
@@ -1894,9 +2101,19 @@ export default function App() {
       }
       try {
         await deleteBlogPostDoc(slug);
+        setCloudBlogPosts((prev) => {
+          const slugLower = slug.toLowerCase();
+          const next = prev.filter((item) => item.slug.toLowerCase() !== slugLower);
+          persistBlogOverridesCache(next);
+          return next;
+        });
         return { ok: true };
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Erro ao remover artigo do blog.';
+        const msg = isFirestoreQuotaError(err)
+          ? 'Limite diário de uso do Firestore atingido no momento. Tente novamente após o reset diário.'
+          : err instanceof Error
+            ? err.message
+            : 'Erro ao remover artigo do blog.';
         return { ok: false, error: msg };
       }
     },
@@ -2636,6 +2853,7 @@ export default function App() {
                   }
                   onSendManualWhatsappNotification={handleSendManualWhatsappNotification}
                   blogArticles={portalRole.isSiteAdmin ? adminBlogArticles : publicBlogArticles}
+                  blogSyncWarning={portalRole.isSiteAdmin ? blogQuotaError : null}
                   initialBlogEditSlug={pendingBlogEditSlug}
                   onClearInitialBlogEditSlug={() => setPendingBlogEditSlug(null)}
                   onSaveBlogPost={portalRole.isSiteAdmin ? handleSaveBlogPost : undefined}

@@ -1655,6 +1655,25 @@ export function mapBlogPostDoc(id: string, data: any): BlogArticle {
   };
 }
 
+export function isFirestoreQuotaError(err: unknown): boolean {
+  const code =
+    err && typeof err === 'object' && 'code' in err ? String((err as { code?: unknown }).code) : '';
+  const msg = err instanceof Error ? err.message : String(err ?? '');
+  const lower = `${code} ${msg}`.toLowerCase();
+  return (
+    code === 'resource-exhausted' ||
+    lower.includes('resource-exhausted') ||
+    lower.includes('quota exceeded')
+  );
+}
+
+function isDocNotFoundError(err: unknown): boolean {
+  const code =
+    err && typeof err === 'object' && 'code' in err ? String((err as { code?: unknown }).code) : '';
+  const msg = err instanceof Error ? err.message : String(err ?? '');
+  return code === 'not-found' || msg.toLowerCase().includes('no document to update');
+}
+
 export async function saveBlogPostDoc(
   actorUid: string,
   payload: Omit<BlogArticle, 'isCloudSaved'>
@@ -1674,22 +1693,52 @@ export async function saveBlogPostDoc(
   const faq = normalizeBlogFaq(payload.faq);
   const published = payload.published !== false;
 
+  const normalizedTitle = title.length >= 4 ? title : 'Novo Artigo RH Olímpia';
+  const normalizedExcerpt =
+    excerpt.length >= 10 ? excerpt : 'Guia prático publicado no portal RH Olímpia.';
+  const normalizedAuthor = author.length >= 2 ? author : 'Equipe Editorial RH Olímpia';
+  const normalizedReadingTime = readingTime.length >= 2 ? readingTime : '5 min de leitura';
+  const normalizedPublishedAt = publishedAt.length >= 8 ? publishedAt : todayIso;
+
   const ref = doc(db, 'blogPosts', cleanSlug);
-  const snap = await getDoc(ref);
+  let opType: OperationType = OperationType.UPDATE;
 
   try {
-    if (!snap.exists()) {
+    try {
+      await updateDoc(
+        ref,
+        stripUndefinedDeep({
+          title: normalizedTitle,
+          excerpt: normalizedExcerpt,
+          category,
+          author: normalizedAuthor,
+          coverImage,
+          readingTime: normalizedReadingTime,
+          publishedAt: normalizedPublishedAt,
+          updatedAt,
+          keywords,
+          sections,
+          faq,
+          published,
+          updatedTimestamp: serverTimestamp(),
+        })
+      );
+    } catch (updateErr) {
+      if (!isDocNotFoundError(updateErr)) {
+        throw updateErr;
+      }
+      opType = OperationType.CREATE;
       await setDoc(
         ref,
         stripUndefinedDeep({
           slug: cleanSlug,
-          title: title.length >= 4 ? title : 'Novo Artigo RH Olímpia',
-          excerpt: excerpt.length >= 10 ? excerpt : 'Guia prático publicado no portal RH Olímpia.',
+          title: normalizedTitle,
+          excerpt: normalizedExcerpt,
           category,
-          author: author.length >= 2 ? author : 'Equipe Editorial RH Olímpia',
+          author: normalizedAuthor,
           coverImage,
-          readingTime: readingTime.length >= 2 ? readingTime : '5 min de leitura',
-          publishedAt: publishedAt.length >= 8 ? publishedAt : todayIso,
+          readingTime: normalizedReadingTime,
+          publishedAt: normalizedPublishedAt,
           updatedAt,
           keywords,
           sections,
@@ -1700,45 +1749,22 @@ export async function saveBlogPostDoc(
           updatedTimestamp: serverTimestamp(),
         })
       );
-    } else {
-      await updateDoc(
-        ref,
-        stripUndefinedDeep({
-          title: title.length >= 4 ? title : 'Novo Artigo RH Olímpia',
-          excerpt: excerpt.length >= 10 ? excerpt : 'Guia prático publicado no portal RH Olímpia.',
-          category,
-          author: author.length >= 2 ? author : 'Equipe Editorial RH Olímpia',
-          coverImage,
-          readingTime: readingTime.length >= 2 ? readingTime : '5 min de leitura',
-          publishedAt: publishedAt.length >= 8 ? publishedAt : todayIso,
-          updatedAt,
-          keywords,
-          sections,
-          faq,
-          published,
-          updatedTimestamp: serverTimestamp(),
-        })
-      );
     }
   } catch (err) {
-    handleFirestoreError(
-      err,
-      snap.exists() ? OperationType.UPDATE : OperationType.CREATE,
-      `blogPosts/${cleanSlug}`
-    );
+    handleFirestoreError(err, opType, `blogPosts/${cleanSlug}`);
   }
 
   triggerPublicSeoSync();
 
   return {
     slug: cleanSlug,
-    title: title.length >= 4 ? title : 'Novo Artigo RH Olímpia',
-    excerpt: excerpt.length >= 10 ? excerpt : 'Guia prático publicado no portal RH Olímpia.',
+    title: normalizedTitle,
+    excerpt: normalizedExcerpt,
     category,
-    author: author.length >= 2 ? author : 'Equipe Editorial RH Olímpia',
+    author: normalizedAuthor,
     ...(coverImage ? { coverImage } : {}),
-    readingTime: readingTime.length >= 2 ? readingTime : '5 min de leitura',
-    publishedAt: publishedAt.length >= 8 ? publishedAt : todayIso,
+    readingTime: normalizedReadingTime,
+    publishedAt: normalizedPublishedAt,
     updatedAt,
     keywords,
     sections,

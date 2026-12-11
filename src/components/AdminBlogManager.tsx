@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowLeft,
   ArrowUp,
@@ -44,6 +45,7 @@ interface FaqDraft {
 
 interface AdminBlogManagerProps {
   articles: BlogArticle[];
+  blogSyncWarning?: string | null;
   searchQuery?: string;
   initialEditSlug?: string | null;
   onClearInitialEditSlug?: () => void;
@@ -95,6 +97,7 @@ const DEFAULT_BUILT_IN_SLUGS = new Set(BLOG_ARTICLES.map((a) => a.slug.toLowerCa
 
 export function AdminBlogManager({
   articles,
+  blogSyncWarning = null,
   searchQuery = '',
   initialEditSlug = null,
   onClearInitialEditSlug,
@@ -211,8 +214,8 @@ export function AdminBlogManager({
     setCoverError(null);
     setPreviewLoadFailed(false);
     const result = await compressImageFile(file, {
-      maxDimension: 1200,
-      maxDataUrlLength: 220_000,
+      maxDimension: 720,
+      maxDataUrlLength: 48_000,
     });
     setUploadingCover(false);
     if (!result.ok) {
@@ -496,6 +499,19 @@ export function AdminBlogManager({
             <span>Voltar aos artigos</span>
           </button>
         </div>
+
+        {blogSyncWarning && (
+          <div
+            role="alert"
+            className="px-3.5 py-3 rounded-lg border border-amber-200 bg-amber-50 text-xs text-amber-900 flex items-start gap-2.5"
+          >
+            <AlertTriangle className="w-4 h-4 shrink-0 text-amber-700 mt-0.5" aria-hidden="true" />
+            <div className="space-y-1">
+              <p className="font-semibold">Aviso de sincronização do banco de dados</p>
+              <p className="text-amber-800 leading-relaxed">{blogSyncWarning}</p>
+            </div>
+          </div>
+        )}
 
         {feedback && (
           <div
@@ -1093,6 +1109,30 @@ export function AdminBlogManager({
           <span>Novo artigo</span>
         </button>
       </div>
+
+      {blogSyncWarning && (
+        <div
+          role="alert"
+          className="px-3.5 py-3 rounded-lg border border-amber-200 bg-amber-50 text-xs text-amber-900 flex items-start gap-2.5"
+        >
+          <AlertTriangle className="w-4 h-4 shrink-0 text-amber-700 mt-0.5" aria-hidden="true" />
+          <div className="space-y-1">
+            <p className="font-semibold">Limite diário gratuito do Firestore atingido</p>
+            <p className="text-amber-800 leading-relaxed">
+              {blogSyncWarning}{' '}
+              <a
+                href="https://console.firebase.google.com/project/gen-lang-client-0415141841/firestore/databases/ai-studio-remixrhiquegami-ef4cdbb5-25a2-4707-a8f4-5cc9474e9831/data?openUpgradeDialog=true"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline font-semibold text-amber-950"
+              >
+                Ver banco / upgrade no Firebase Console
+              </a>
+              .
+            </p>
+          </div>
+        </div>
+      )}
 
       {feedback && (
         <div

@@ -226,12 +226,13 @@ export interface PublicPortalCatalog {
   jobUpdatedAtById: Record<string, string>;
   publicCompanies: PublicCompany[];
   blogArticles: BlogArticle[];
+  cloudBlogPosts: BlogArticle[];
   fetchedAt: number;
 }
 
 const CANONICAL_BASE_URL = 'https://rholimpia.com.br';
-const CATALOG_CACHE_TTL_MS = 30_000;
-const SITEMAP_CACHE_TTL_MS = 60_000;
+const CATALOG_CACHE_TTL_MS = 5 * 60_000;
+const SITEMAP_CACHE_TTL_MS = 10 * 60_000;
 
 let cachedConfig: FirebaseAppletConfig | null = null;
 let cachedCatalog: PublicPortalCatalog | null = null;
@@ -330,6 +331,7 @@ export async function fetchPublicPortalCatalog(forceRefresh = false): Promise<Pu
       jobUpdatedAtById: {},
       publicCompanies: [],
       blogArticles: BLOG_ARTICLES,
+      cloudBlogPosts: [],
       fetchedAt: now,
     };
   }
@@ -533,32 +535,55 @@ export async function fetchPublicPortalCatalog(forceRefresh = false): Promise<Pu
       }
     }
 
-    if (jobs.length === 0) {
-      jobs.push(...FALLBACK_SEED_JOBS);
-    }
+    const resolvedPublicCompanies = companiesResp?.ok
+      ? publicCompanies.sort((a, b) => a.companyName.localeCompare(b.companyName, 'pt-BR'))
+      : (cachedCatalog?.publicCompanies ?? []);
+
+    const resolvedJobs = jobsResp?.ok
+      ? jobs.length > 0
+        ? jobs
+        : [...FALLBACK_SEED_JOBS]
+      : cachedCatalog?.jobs && cachedCatalog.jobs.length > 0
+        ? cachedCatalog.jobs
+        : [...FALLBACK_SEED_JOBS];
+
+    const resolvedJobUpdatedAtById = jobsResp?.ok
+      ? jobUpdatedAtById
+      : (cachedCatalog?.jobUpdatedAtById ?? {});
+
+    const resolvedCloudBlogPosts = blogResp?.ok
+      ? cloudBlogPosts
+      : (cachedCatalog?.cloudBlogPosts ?? []);
+
+    const resolvedBlogArticles = blogResp?.ok
+      ? mergeBlogArticles(cloudBlogPosts, false)
+      : (cachedCatalog?.blogArticles ?? mergeBlogArticles(resolvedCloudBlogPosts, false));
 
     const catalog: PublicPortalCatalog = {
-      jobs,
-      jobUpdatedAtById,
-      publicCompanies: publicCompanies.sort((a, b) =>
-        a.companyName.localeCompare(b.companyName, 'pt-BR')
-      ),
-      blogArticles: mergeBlogArticles(cloudBlogPosts, false),
+      jobs: resolvedJobs,
+      jobUpdatedAtById: resolvedJobUpdatedAtById,
+      publicCompanies: resolvedPublicCompanies,
+      blogArticles: resolvedBlogArticles,
+      cloudBlogPosts: resolvedCloudBlogPosts,
       fetchedAt: now,
     };
     cachedCatalog = catalog;
     return catalog;
   } catch {
-    if (cachedCatalog && cachedCatalog.jobs.length > 0) {
+    if (cachedCatalog) {
+      cachedCatalog = { ...cachedCatalog, fetchedAt: now };
       return cachedCatalog;
     }
-    return {
+    const fallback: PublicPortalCatalog = {
       jobs: [...FALLBACK_SEED_JOBS],
       jobUpdatedAtById: {},
       publicCompanies: [],
       blogArticles: BLOG_ARTICLES,
+      cloudBlogPosts: [],
       fetchedAt: now,
     };
+    cachedCatalog = fallback;
+    return fallback;
   } finally {
     clearTimeout(timer);
   }

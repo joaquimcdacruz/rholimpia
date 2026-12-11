@@ -5415,6 +5415,7 @@ export function mergeBlogArticles(
   for (const cloud of cloudArticles) {
     const slugKey = cloud.slug.toLowerCase();
     const existingBase = bySlug.get(slugKey);
+    const hasCustomCover = isSafeBlogCoverImageUrl(cloud.coverImage);
     const isLegacyPreRewriteOverride =
       Boolean(existingBase) &&
       cloud.published !== false &&
@@ -5422,6 +5423,14 @@ export function mergeBlogArticles(
         (Boolean(cloud.cloudUpdatedAt) && cloud.cloudUpdatedAt! < BUILTIN_ARTICLE_CUTOFF_ISO));
 
     if (isLegacyPreRewriteOverride) {
+      if (hasCustomCover && existingBase) {
+        bySlug.set(slugKey, {
+          ...existingBase,
+          coverImage: String(cloud.coverImage).trim(),
+          isCloudSaved: true,
+          cloudUpdatedAt: cloud.cloudUpdatedAt,
+        });
+      }
       continue;
     }
 
