@@ -189,13 +189,13 @@ export function Header({
           className="flex items-center whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-700"
         >
           {!logoError ? (
-            <span className="inline-flex items-center justify-center h-11 sm:h-12 w-[132px] sm:w-[152px] overflow-hidden">
+            <span className="inline-flex items-center justify-start h-10 sm:h-11 max-w-[175px]">
               <img
                 src={PORTAL_BRAND.logoPath}
                 alt={PORTAL_BRAND.name}
                 referrerPolicy="no-referrer"
                 onError={() => setLogoError(true)}
-                className="h-full max-w-none w-auto object-contain"
+                className="max-h-full max-w-full w-auto h-auto object-contain"
               />
             </span>
           ) : (

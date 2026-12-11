@@ -174,11 +174,11 @@ export function HomeLandingView({
             <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-3xl p-6 sm:p-7 space-y-5 shadow-2xl">
               {/* Official Portal Logo Banner */}
               <div className="bg-white rounded-2xl p-4 flex items-center justify-center shadow-md">
-                <div className="inline-flex items-center justify-center h-20 w-full max-w-[260px] overflow-hidden">
+                <div className="inline-flex items-center justify-center h-20 w-full max-w-[280px] px-2">
                   <img
                     src={PORTAL_BRAND.logoPath}
                     alt={PORTAL_BRAND.name}
-                    className="h-full max-w-none w-auto object-contain"
+                    className="max-h-full max-w-full w-auto h-auto object-contain"
                   />
                 </div>
               </div>
@@ -345,7 +345,9 @@ export function HomeLandingView({
                           >
                             {job.hiringCompany && job.hiringCompany.trim().toLowerCase() !== job.company.trim().toLowerCase()
                               ? `${job.hiringCompany} (via ${job.company})`
-                              : job.company}
+                              : job.company.trim().toLowerCase() === 'rh olímpia'
+                                ? 'RH Olímpia · Recrutamento para empresa parceira'
+                                : job.company}
                           </button>
                         </div>
 
@@ -357,8 +359,12 @@ export function HomeLandingView({
                         </p>
                       </div>
 
-                      <p className="font-mono text-sm font-semibold text-slate-900 tabular-nums">
-                        {job.salaryDisplay || 'Salário a combinar'}
+                      <p
+                        className={`${
+                          /\d/.test(job.salaryDisplay || '') ? 'font-mono tabular-nums' : 'font-sans'
+                        } text-sm font-semibold text-slate-900`}
+                      >
+                        {job.salaryDisplay || 'A combinar'}
                       </p>
 
                       {job.description && (
@@ -557,7 +563,8 @@ export function HomeLandingView({
                   <div className="p-6 flex-1 flex flex-col justify-between gap-4">
                     <div className="space-y-2.5">
                       <p className="text-xs font-semibold text-teal-800">
-                        {article.category} · {article.readingTime}
+                        {article.category} · {article.readingTime} ·{' '}
+                        {new Date(`${article.publishedAt}T12:00:00`).toLocaleDateString('pt-BR')}
                       </p>
                       <h3 className="font-display text-lg font-bold text-slate-900 leading-snug">
                         <a
@@ -575,6 +582,7 @@ export function HomeLandingView({
                           {article.title}
                         </a>
                       </h3>
+                      <p className="text-xs text-slate-500">Por {article.author}</p>
                       <p className="text-sm text-slate-600 leading-relaxed line-clamp-3">
                         {article.excerpt}
                       </p>

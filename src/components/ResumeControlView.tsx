@@ -1717,7 +1717,7 @@ export function ResumeControlView({
               >
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-semibold text-slate-900">
-                    6. Cursos Complementares e Certificações
+                    5.1. Cursos Complementares e Certificações
                   </h3>
                   <button
                     type="button"
@@ -1815,7 +1815,7 @@ export function ResumeControlView({
               >
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-semibold text-slate-900">
-                    7. Idiomas e Informações Adicionais
+                    6. Idiomas e Extras
                   </h3>
                   <button
                     type="button"

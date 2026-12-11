@@ -23,7 +23,6 @@ import {
   resolveBlogCoverImage,
   type BlogArticle,
 } from '../data/blogArticles';
-import { MuseAffiliateBanner } from './MuseAffiliateBanner';
 
 interface BlogViewProps {
   articles?: BlogArticle[];
@@ -403,9 +402,6 @@ export function BlogView({
               </aside>
             </div>
           </article>
-
-          {/* Divulgação do Agente de IA Muse */}
-          <MuseAffiliateBanner compact />
 
           {/* Related Articles */}
           <section className="space-y-4">

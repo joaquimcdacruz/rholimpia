@@ -145,13 +145,13 @@ export function HeroSection({
             <div className="h-full min-h-[280px] rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 via-white to-teal-50/40 p-6 flex flex-col justify-between gap-6">
               <div className="bg-white border border-slate-200 rounded-xl p-4 flex items-center justify-center shadow-xs">
                 {!imgError ? (
-                  <div className="inline-flex items-center justify-center h-20 sm:h-24 w-full max-w-[260px] overflow-hidden">
+                  <div className="inline-flex items-center justify-center h-20 sm:h-24 w-full max-w-[280px] px-2">
                     <img
                       src={PORTAL_BRAND.logoPath}
                       alt={PORTAL_BRAND.name}
                       referrerPolicy="no-referrer"
                       onError={() => setImgError(true)}
-                      className="h-full max-w-none w-auto object-contain"
+                      className="max-h-full max-w-full w-auto h-auto object-contain"
                     />
                   </div>
                 ) : (

@@ -486,7 +486,11 @@ export function JobDetailPageView({
                   <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
                     Remuneração
                   </p>
-                  <p className="font-mono text-base font-bold text-slate-900 tabular-nums mt-1">
+                  <p
+                    className={`${
+                      /\d/.test(job.salaryDisplay || '') ? 'font-mono tabular-nums' : 'font-sans'
+                    } text-base font-bold text-slate-900 mt-1`}
+                  >
                     {job.salaryDisplay || 'A combinar'}
                   </p>
                 </div>
@@ -517,6 +521,31 @@ export function JobDetailPageView({
                   </p>
                 </div>
               </div>
+
+              {!isCompanyOnly && (
+                <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 lg:hidden">
+                  <span className="text-xs text-slate-600">
+                    Interessado nesta oportunidade? Envie seu currículo gratuitamente.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!hasSavedResume) {
+                        onGoToResumes(job.id);
+                        return;
+                      }
+                      document.getElementById('candidatura-vaga')?.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start',
+                      });
+                    }}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 min-h-[44px] bg-red-600 hover:bg-red-700 text-white text-sm font-bold rounded-xl transition-colors cursor-pointer"
+                  >
+                    <span>{existingApp ? 'Ver minha candidatura' : 'Candidatar-se agora'}</span>
+                    <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
             </section>
 
             {/* Full Job Specification Card */}
@@ -848,6 +877,11 @@ export function JobDetailPageView({
                   <h3 className="font-display text-base font-bold text-slate-900 break-words mt-0.5">
                     {job.company}
                   </h3>
+                  {job.company.trim().toLowerCase() === 'rh olímpia' && !job.hiringCompany && (
+                    <p className="text-[11px] font-medium text-teal-800 mt-0.5">
+                      Intermediação para empresa parceira
+                    </p>
+                  )}
                   <p className="text-xs text-slate-500 mt-0.5 break-words">
                     {job.companySector} · {job.city}, SP
                   </p>
@@ -930,8 +964,12 @@ export function JobDetailPageView({
                     </p>
                   </div>
                   <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-semibold text-slate-900 tabular-nums truncate">
-                      {rel.salaryDisplay}
+                    <span
+                      className={`${
+                        /\d/.test(rel.salaryDisplay || '') ? 'font-mono tabular-nums' : 'font-sans'
+                      } text-xs font-semibold text-slate-900 truncate`}
+                    >
+                      {rel.salaryDisplay || 'A combinar'}
                     </span>
                     <a
                       href={buildJobPath(rel, undefined, undefined, allActiveJobs)}

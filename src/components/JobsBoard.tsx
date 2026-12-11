@@ -576,8 +576,12 @@ export function JobsBoard({
                     </div>
                   </div>
 
-                  <p className="font-mono text-sm font-semibold text-slate-900 tabular-nums">
-                    {job.salaryDisplay}
+                  <p
+                    className={`${
+                      /\d/.test(job.salaryDisplay) ? 'font-mono tabular-nums' : 'font-sans'
+                    } text-sm font-semibold text-slate-900`}
+                  >
+                    {job.salaryDisplay || 'A combinar'}
                   </p>
 
                   {job.description && (
@@ -696,6 +700,9 @@ export function JobsBoard({
                         {job.hiringCompany && job.hiringCompany.trim().toLowerCase() !== job.company.trim().toLowerCase()
                           ? `${job.hiringCompany} (via ${job.company})`
                           : job.company}
+                        {job.company.trim().toLowerCase() === 'rh olímpia' && !job.hiringCompany
+                          ? ' · Recrutamento para empresa parceira'
+                          : ''}
                       </span>
                     </span>
                     <span className="text-slate-300" aria-hidden="true">
@@ -725,8 +732,12 @@ export function JobsBoard({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between md:justify-end gap-3 shrink-0">
-                  <span className="font-mono text-sm font-semibold text-slate-900 tabular-nums">
-                    {job.salaryDisplay}
+                  <span
+                    className={`${
+                      /\d/.test(job.salaryDisplay) ? 'font-mono tabular-nums' : 'font-sans'
+                    } text-sm font-semibold text-slate-900`}
+                  >
+                    {job.salaryDisplay || 'A combinar'}
                   </span>
 
                   <div className="flex items-center gap-1.5">

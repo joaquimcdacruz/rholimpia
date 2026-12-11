@@ -329,7 +329,7 @@ export function formatWhatsAppHref(phone: string, message?: string): string | nu
 export function exportResumesToCsv(
   resumes: ResumeRecord[],
   controlsByResumeId: Map<string, EmployerResumeControl>,
-  filenamePrefix = 'curriculos-iquegami-supermercados'
+  filenamePrefix = 'curriculos-rh-olimpia'
 ): void {
   const escapeCsv = (val: string) => `"${(val || '').replace(/"/g, '""')}"`;
   const headers = [

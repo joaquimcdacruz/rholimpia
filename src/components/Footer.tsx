@@ -30,13 +30,13 @@ export function Footer({
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-slate-200">
           <div className="md:col-span-5 space-y-3">
             {!logoError ? (
-              <div className="inline-flex items-center justify-center h-12 w-[144px] overflow-hidden">
+              <div className="inline-flex items-center justify-start h-12 max-w-[200px]">
                 <img
                   src={PORTAL_BRAND.logoPath}
                   alt={PORTAL_BRAND.name}
                   referrerPolicy="no-referrer"
                   onError={() => setLogoError(true)}
-                  className="h-full max-w-none w-auto object-contain"
+                  className="max-h-full max-w-full w-auto h-auto object-contain"
                 />
               </div>
             ) : (

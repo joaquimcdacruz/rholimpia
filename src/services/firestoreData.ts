@@ -718,10 +718,6 @@ export async function createJobDoc(userId: string, data: any) {
     data.planTier === 'Destaque 15d' || data.planTier === 'Patrocinado 30d'
       ? data.planTier
       : 'Gratuito';
-  const { benefits: cleanedBenefits, extractedSalaryDisplay } = cleanBenefitsAndExtractSalary(
-    data.benefits,
-    data.salaryDisplay
-  );
   const hiringCompany = clampString(data.hiringCompany, 120).trim();
   const company = clampString(data.company, 120);
   const isThirdPartyAnnouncement =
@@ -733,6 +729,11 @@ export async function createJobDoc(userId: string, data: any) {
     Number.isFinite(rawVacancies) && rawVacancies >= 1 ? Math.min(500, Math.floor(rawVacancies)) : 1;
 
   const normalizedTitle = normalizeBrazilianPortugueseText(clampString(data.title, 140));
+  const { benefits: cleanedBenefits, extractedSalaryDisplay } = cleanBenefitsAndExtractSalary(
+    data.benefits,
+    data.salaryDisplay,
+    normalizedTitle
+  );
   const distinctSections = ensureDistinctJobSections(
     normalizedTitle,
     data.responsibilities,
@@ -846,7 +847,11 @@ export async function updateJobDoc(jobId: string, data: any) {
     patch.vacanciesCount = Number.isFinite(n) && n >= 1 ? Math.min(500, Math.floor(n)) : 1;
   }
   if ('benefits' in patch || 'salaryDisplay' in patch) {
-    const cleaned = cleanBenefitsAndExtractSalary(patch.benefits, patch.salaryDisplay);
+    const cleaned = cleanBenefitsAndExtractSalary(
+      patch.benefits,
+      patch.salaryDisplay,
+      patch.title || ''
+    );
     if ('benefits' in patch) patch.benefits = clampStringArray(cleaned.benefits, 15, 100);
     if ('salaryDisplay' in patch || !patch.salaryDisplay) {
       patch.salaryDisplay = clampString(cleaned.extractedSalaryDisplay, 80);
@@ -1483,7 +1488,10 @@ export async function repairPublishedJobsAndCompaniesByAdmin() {
         mapped.title !== raw.title ||
         mapped.description !== raw.description ||
         mapped.category !== raw.category ||
+        mapped.companySector !== raw.companySector ||
         mapped.salaryDisplay !== raw.salaryDisplay ||
+        mapped.vacanciesCount !== (raw.vacanciesCount ?? 1) ||
+        Boolean(mapped.isThirdPartyAnnouncement) !== Boolean(raw.isThirdPartyAnnouncement) ||
         JSON.stringify(mapped.benefits || []) !== JSON.stringify(raw.benefits || []) ||
         JSON.stringify(mapped.requirements || []) !== JSON.stringify(raw.requirements || []) ||
         JSON.stringify(mapped.responsibilities || []) !== JSON.stringify(raw.responsibilities || []);
@@ -1500,6 +1508,7 @@ export async function repairPublishedJobsAndCompaniesByAdmin() {
           responsibilities: mapped.responsibilities,
           schedule: mapped.schedule,
           vacanciesCount: mapped.vacanciesCount ?? 1,
+          isThirdPartyAnnouncement: Boolean(mapped.isThirdPartyAnnouncement),
           updatedAt: serverTimestamp(),
         });
         dirtyCount++;

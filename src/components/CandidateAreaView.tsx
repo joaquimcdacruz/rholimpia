@@ -462,15 +462,17 @@ export function CandidateAreaView({
               <p className="text-sm font-medium text-slate-800">
                 {candidate
                   ? 'Você ainda não se candidatou a nenhuma vaga com esta conta.'
-                  : 'Entre com sua conta Google para visualizar suas candidaturas enviadas.'}
+                  : 'Entre com sua conta Google no quadro acima para visualizar suas candidaturas enviadas.'}
               </p>
-              <button
-                type="button"
-                onClick={candidate ? onExploreJobs : handleGoogleAuth}
-                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
-              >
-                {candidate ? 'Ir para o mural de vagas' : 'Entrar com Google'}
-              </button>
+              {candidate && (
+                <button
+                  type="button"
+                  onClick={onExploreJobs}
+                  className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+                >
+                  Ir para o mural de vagas
+                </button>
+              )}
             </div>
           ) : (
             <div className="divide-y divide-slate-200">
@@ -664,18 +666,11 @@ export function CandidateAreaView({
           </div>
 
           {!candidate ? (
-            <div className="py-10 text-center space-y-3">
+            <div className="py-10 text-center space-y-2">
               <Bell className="w-8 h-8 text-slate-400 mx-auto" />
               <p className="text-sm font-medium text-slate-800">
-                Entre com sua conta Google para acompanhar alertas e atualizações em tempo real.
+                Entre com sua conta Google no quadro acima para acompanhar alertas e atualizações em tempo real.
               </p>
-              <button
-                type="button"
-                onClick={handleGoogleAuth}
-                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-lg cursor-pointer"
-              >
-                Entrar com Google
-              </button>
             </div>
           ) : notifications.length === 0 ? (
             <div className="py-10 text-center space-y-2">
@@ -768,17 +763,10 @@ export function CandidateAreaView({
       {/* Sub-tab 4: Account & Alerts */}
       {subTab === 'preferencias' &&
         (!candidate ? (
-          <div className="bg-white border border-slate-200 rounded-xl p-8 text-center space-y-3">
+          <div className="bg-white border border-slate-200 rounded-xl p-8 text-center space-y-2">
             <p className="text-sm font-medium text-slate-800">
-              Entre com sua conta Google para editar suas informações e alertas de vagas.
+              Entre com sua conta Google no quadro acima para editar suas informações e alertas de vagas.
             </p>
-            <button
-              type="button"
-              onClick={handleGoogleAuth}
-              className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
-            >
-              Entrar com Google
-            </button>
           </div>
         ) : (
           <form

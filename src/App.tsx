@@ -92,6 +92,7 @@ import type {
 } from './types';
 
 import { computeResumeCompleteness } from './utils/formatters';
+import { sanitizePublicJob } from './utils/jobSanitizer';
 import {
   readInitialDeepLinkParams,
   slugifyCompany,
@@ -99,6 +100,107 @@ import {
 } from './utils/urlDeepLink';
 import { findJobBySlugOrId } from './utils/urlSlug';
 import { syncSeoMetadata } from './utils/seoMetadata';
+
+const PUBLIC_CATALOG_CACHE_KEY = 'rh_olimpia_public_catalog_v1';
+
+function normalizeSearchText(value?: string | null): string {
+  return String(value || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+}
+
+function readHydratedPublicCatalog(): { jobs: Job[]; publicCompanies: PublicCompany[] } {
+  if (typeof window === 'undefined') return { jobs: [], publicCompanies: [] };
+  const normalizeJobs = (arr: unknown): Job[] => {
+    if (!Array.isArray(arr)) return [];
+    return arr
+      .filter((item): item is Job => Boolean(item && typeof item === 'object' && 'id' in item))
+      .map((item) => sanitizePublicJob(item));
+  };
+  const normalizeCompanies = (arr: unknown): PublicCompany[] => {
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(
+      (c): c is PublicCompany =>
+        Boolean(
+          c &&
+            typeof c === 'object' &&
+            'companyName' in c &&
+            !String((c as PublicCompany).companyName || '')
+              .toLowerCase()
+              .includes('confidencial')
+        )
+    );
+  };
+
+  try {
+    const ssrEl = document.getElementById('portal-ssr-state');
+    if (ssrEl?.textContent) {
+      const parsed = JSON.parse(ssrEl.textContent) as { jobs?: unknown; publicCompanies?: unknown };
+      const ssrJobs = normalizeJobs(parsed?.jobs);
+      const ssrCompanies = normalizeCompanies(parsed?.publicCompanies);
+      if (ssrJobs.length > 0 || ssrCompanies.length > 0) {
+        return { jobs: ssrJobs, publicCompanies: ssrCompanies };
+      }
+    }
+  } catch {
+    // fallback to localStorage cache
+  }
+
+  try {
+    const raw = window.localStorage.getItem(PUBLIC_CATALOG_CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { jobs?: unknown; publicCompanies?: unknown };
+      return {
+        jobs: normalizeJobs(parsed?.jobs),
+        publicCompanies: normalizeCompanies(parsed?.publicCompanies),
+      };
+    }
+  } catch {
+    // ignore storage errors
+  }
+
+  return { jobs: [], publicCompanies: [] };
+}
+
+function persistPublicCatalogCache(partial: {
+  jobs?: Job[];
+  publicCompanies?: PublicCompany[];
+}): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const existingRaw = window.localStorage.getItem(PUBLIC_CATALOG_CACHE_KEY);
+    const existing = existingRaw
+      ? (JSON.parse(existingRaw) as { jobs?: Job[]; publicCompanies?: PublicCompany[] })
+      : {};
+    const nextJobs = (partial.jobs ?? existing.jobs ?? []).map((j) => ({
+      ...j,
+      companyLogoUrl:
+        typeof j.companyLogoUrl === 'string' &&
+        j.companyLogoUrl.startsWith('data:') &&
+        j.companyLogoUrl.length > 18000
+          ? undefined
+          : j.companyLogoUrl,
+      companyProfilePhotoUrl: undefined,
+    }));
+    const nextCompanies = (partial.publicCompanies ?? existing.publicCompanies ?? []).map((c) => ({
+      ...c,
+      logoUrl:
+        typeof c.logoUrl === 'string' && c.logoUrl.startsWith('data:') && c.logoUrl.length > 18000
+          ? undefined
+          : c.logoUrl,
+      profilePhotoUrl: undefined,
+      bannerUrl: undefined,
+    }));
+    window.localStorage.setItem(
+      PUBLIC_CATALOG_CACHE_KEY,
+      JSON.stringify({ jobs: nextJobs, publicCompanies: nextCompanies, ts: Date.now() })
+    );
+  } catch {
+    // ignore quota errors
+  }
+}
 
 const VALID_TABS: ActiveTab[] = [
   'inicio',
@@ -205,9 +307,11 @@ export default function App() {
     }
   }, []);
 
-  // Core synchronized Firestore states
-  const [rawJobs, setRawJobs] = useState<Job[]>([]);
-  const [publicCompanies, setPublicCompanies] = useState<PublicCompany[]>([]);
+  // Core synchronized Firestore states (hydrated synchronously from SSR state / local cache)
+  const [rawJobs, setRawJobs] = useState<Job[]>(() => readHydratedPublicCatalog().jobs);
+  const [publicCompanies, setPublicCompanies] = useState<PublicCompany[]>(
+    () => readHydratedPublicCatalog().publicCompanies
+  );
   const [candidate, setCandidate] = useState<CandidateProfile | null>(null);
   const [resumes, setResumes] = useState<ResumeRecord[]>([]);
   const [employers, setEmployers] = useState<EmployerAccount[]>([]);
@@ -218,7 +322,7 @@ export default function App() {
   const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
   const [toastNotifications, setToastNotifications] = useState<NotificationRecord[]>([]);
   const [cloudBlogPosts, setCloudBlogPosts] = useState<BlogArticle[]>([]);
-  const [loadingJobs, setLoadingJobs] = useState(true);
+  const [loadingJobs, setLoadingJobs] = useState(() => readHydratedPublicCatalog().jobs.length === 0);
   const [publicJobsError, setPublicJobsError] = useState<string | null>(null);
   const [retryJobsTrigger, setRetryJobsTrigger] = useState(0);
 
@@ -352,9 +456,8 @@ export default function App() {
 
   const isRhMode = Boolean(firebaseUser && canAccessRh) && activeTab === 'empresa';
 
-  // Public companies showcase listener (logos & profile photos, zero PII)
+  // Public companies showcase listener (starts immediately without waiting for Auth)
   useEffect(() => {
-    if (!authReady) return;
     const unsub = onSnapshot(
       collection(db, 'publicCompanies'),
       (snap) => {
@@ -367,13 +470,45 @@ export default function App() {
           )
           .sort((a, b) => a.companyName.localeCompare(b.companyName, 'pt-BR'));
         setPublicCompanies(list);
+        persistPublicCatalogCache({ publicCompanies: list });
       },
       () => {
         // ignore if unavailable before initial rules deploy
       }
     );
     return () => unsub();
-  }, [authReady]);
+  }, []);
+
+  // Immediate public jobs listener when outside authenticated RH dashboard (never blocks on authReady)
+  useEffect(() => {
+    if (isRhMode) return;
+    const activeJobsQuery = query(collection(db, 'jobs'), where('status', '==', 'Ativa'));
+    setPublicJobsError(null);
+    const unsub = onSnapshot(
+      activeJobsQuery,
+      (snap) => {
+        const list = snap.docs
+          .map((d) => mapJobDoc(d.id, d.data()))
+          .sort((a, b) => {
+            if (a.featured !== b.featured) return a.featured ? -1 : 1;
+            return b.createdAt.localeCompare(a.createdAt);
+          });
+        setRawJobs(list);
+        persistPublicCatalogCache({ jobs: list });
+        setPublicJobsError(null);
+        setLoadingJobs(false);
+      },
+      () => {
+        setPublicJobsError((prev) =>
+          rawJobs.length > 0
+            ? prev
+            : 'Não foi possível carregar as vagas agora. Verifique sua conexão e tente novamente.'
+        );
+        setLoadingJobs(false);
+      }
+    );
+    return () => unsub();
+  }, [isRhMode, retryJobsTrigger]);
 
   // Blog posts real-time listener (published articles publicly; drafts also visible for verified site admin)
   useEffect(() => {
@@ -570,36 +705,11 @@ export default function App() {
         )
       );
     } else {
-      // Public & Candidate Mode
+      // Public & Candidate Mode (jobs listener runs in dedicated immediate effect above)
       setEmployers([]);
       setActiveEmployer(null);
       setResumeControls([]);
       setAllCandidates([]);
-
-      const activeJobsQuery = query(collection(db, 'jobs'), where('status', '==', 'Ativa'));
-      setPublicJobsError(null);
-      unsubs.push(
-        onSnapshot(
-          activeJobsQuery,
-          (snap) => {
-            const list = snap.docs
-              .map((d) => mapJobDoc(d.id, d.data()))
-              .sort((a, b) => {
-                if (a.featured !== b.featured) return a.featured ? -1 : 1;
-                return b.createdAt.localeCompare(a.createdAt);
-              });
-            setRawJobs(list);
-            setPublicJobsError(null);
-            setLoadingJobs(false);
-          },
-          () => {
-            setPublicJobsError(
-              'Não foi possível carregar as vagas agora. Verifique sua conexão e tente novamente.'
-            );
-            setLoadingJobs(false);
-          }
-        )
-      );
 
       if (firebaseUser && !checkingAdmin && !portalRole.isEmployer && !portalRole.isSiteAdmin) {
         const candidatePath = `candidates/${firebaseUser.uid}`;
@@ -1000,14 +1110,22 @@ export default function App() {
       if (selectedContract !== 'Todos' && job.contractType !== selectedContract) return false;
       if (selectedModality !== 'Todas' && job.modality !== selectedModality) return false;
       if (searchQuery.trim()) {
-        const q = searchQuery.trim().toLowerCase();
-        const matches =
-          job.title.toLowerCase().includes(q) ||
-          job.company.toLowerCase().includes(q) ||
-          job.description.toLowerCase().includes(q) ||
-          job.category.toLowerCase().includes(q) ||
-          job.neighborhood.toLowerCase().includes(q);
-        if (!matches) return false;
+        const q = normalizeSearchText(searchQuery);
+        const haystack = normalizeSearchText(
+          [
+            job.title,
+            job.company,
+            job.hiringCompany,
+            job.description,
+            job.category,
+            job.city,
+            job.neighborhood,
+            ...(job.requirements || []),
+            ...(job.responsibilities || []),
+            ...(job.benefits || []),
+          ].join(' ')
+        );
+        if (!haystack.includes(q)) return false;
       }
       return true;
     });

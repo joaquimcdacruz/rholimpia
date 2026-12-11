@@ -16,7 +16,7 @@ import {
   Sparkles,
   User,
 } from 'lucide-react';
-import { PORTAL_BRAND } from '../data/iquegamiStores';
+import { PORTAL_BRAND, PORTAL_REGIONAL_CITIES } from '../data/iquegamiStores';
 
 interface ContactViewProps {
   onBack: () => void;
@@ -368,8 +368,8 @@ export function ContactView({
               <p className="text-xs text-slate-500 leading-relaxed">
                 Rua Bernardino de Campos, 120 · Patrimônio de São João Batista
               </p>
-              <p className="text-xs font-medium text-slate-700">
-                Atendendo Olímpia, Severínia, Cajobi, Barretos e região
+              <p className="text-xs font-medium text-slate-700 leading-relaxed">
+                Atendendo {PORTAL_REGIONAL_CITIES.join(', ')} e região
               </p>
             </div>
             <div className="pt-4">
@@ -741,8 +741,8 @@ export function ContactView({
                   <strong>Sede:</strong> Rua Bernardino de Campos, 120 · Patrimônio de São João Batista, Olímpia / SP
                 </p>
                 <p>
-                  <strong>Abrangência:</strong> Olímpia, Severínia, Cajobi, Guaraci, Barretos,
-                  Bebedouro e região
+                  <strong>Abrangência ({PORTAL_REGIONAL_CITIES.length} cidades):</strong>{' '}
+                  {PORTAL_REGIONAL_CITIES.join(', ')} e região
                 </p>
               </div>
             </div>

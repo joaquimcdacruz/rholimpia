@@ -415,16 +415,22 @@ export function CompaniesDirectoryView({
               </div>
 
               <div className="text-right shrink-0 pl-2">
-                <p
-                  className={`font-mono text-base font-bold tabular-nums leading-none ${
-                    jobsCount > 0 ? 'text-teal-700' : 'text-slate-400'
-                  }`}
-                >
-                  {jobsCount}
-                </p>
-                <p className="text-[11px] font-medium text-slate-500 mt-1 whitespace-nowrap">
-                  {jobsCount === 1 ? 'vaga' : 'vagas'}
-                </p>
+                {loading && jobs.length === 0 ? (
+                  <span className="inline-block text-xs font-medium text-slate-400">...</span>
+                ) : (
+                  <>
+                    <p
+                      className={`font-mono text-base font-bold tabular-nums leading-none ${
+                        jobsCount > 0 ? 'text-teal-700' : 'text-slate-400'
+                      }`}
+                    >
+                      {jobsCount}
+                    </p>
+                    <p className="text-[11px] font-medium text-slate-500 mt-1 whitespace-nowrap">
+                      {jobsCount === 1 ? 'vaga' : 'vagas'}
+                    </p>
+                  </>
+                )}
               </div>
             </div>
 
@@ -461,7 +467,7 @@ export function CompaniesDirectoryView({
               )}
             </div>
 
-            <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed line-clamp-2 mt-3">
+            <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed mt-3">
               {comp.description}
             </p>
 
@@ -634,20 +640,26 @@ export function CompaniesDirectoryView({
               <div className="grid grid-cols-3 rounded-2xl border border-white/15 bg-white/[0.04] backdrop-blur-xs divide-x divide-white/10">
                 <div className="p-4 sm:p-5">
                   <p className="font-mono text-2xl sm:text-3xl font-bold text-white tabular-nums">
-                    {companiesWithOpenJobs.length}
+                    {loading && jobs.length === 0 ? '—' : companiesWithOpenJobs.length}
                   </p>
                   <p className="text-[11px] sm:text-xs text-slate-300 mt-1.5 leading-snug">
-                    {companiesWithOpenJobs.length === 1
-                      ? 'Empresa com vagas'
-                      : 'Empresas com vagas'}
+                    {loading && jobs.length === 0
+                      ? 'Empresas com vagas'
+                      : companiesWithOpenJobs.length === 1
+                        ? 'Empresa com vagas'
+                        : 'Empresas com vagas'}
                   </p>
                 </div>
                 <div className="p-4 sm:p-5">
                   <p className="font-mono text-2xl sm:text-3xl font-bold text-teal-300 tabular-nums">
-                    {totalOpenJobs}
+                    {loading && jobs.length === 0 ? '—' : totalOpenJobs}
                   </p>
                   <p className="text-[11px] sm:text-xs text-slate-300 mt-1.5 leading-snug">
-                    {totalOpenJobs === 1 ? 'Vaga ativa' : 'Vagas ativas'}
+                    {loading && jobs.length === 0
+                      ? 'Vagas ativas'
+                      : totalOpenJobs === 1
+                        ? 'Vaga ativa'
+                        : 'Vagas ativas'}
                   </p>
                 </div>
                 <div className="p-4 sm:p-5">
@@ -727,7 +739,7 @@ export function CompaniesDirectoryView({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Com vagas abertas ({companiesWithOpenJobs.length})
+                Com vagas abertas ({loading && jobs.length === 0 ? '...' : companiesWithOpenJobs.length})
               </button>
               <button
                 type="button"

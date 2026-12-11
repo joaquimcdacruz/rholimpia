@@ -211,6 +211,67 @@ function injectRootContent(html: string, innerHtml: string): string {
   );
 }
 
+function injectPortalSsrState(
+  html: string,
+  jobs: Job[],
+  publicCompanies: Array<Record<string, unknown>>
+): string {
+  try {
+    const compactJobs = jobs.map((j) => ({
+      ...j,
+      companyLogoUrl:
+        typeof j.companyLogoUrl === 'string' &&
+        j.companyLogoUrl.startsWith('data:') &&
+        j.companyLogoUrl.length > 24000
+          ? undefined
+          : j.companyLogoUrl,
+      companyProfilePhotoUrl:
+        typeof j.companyProfilePhotoUrl === 'string' &&
+        j.companyProfilePhotoUrl.startsWith('data:') &&
+        j.companyProfilePhotoUrl.length > 24000
+          ? undefined
+          : j.companyProfilePhotoUrl,
+    }));
+    const compactCompanies = publicCompanies.map((c) => ({
+      ...c,
+      logoUrl:
+        typeof c.logoUrl === 'string' && c.logoUrl.startsWith('data:') && c.logoUrl.length > 24000
+          ? undefined
+          : c.logoUrl,
+      profilePhotoUrl:
+        typeof c.profilePhotoUrl === 'string' &&
+        c.profilePhotoUrl.startsWith('data:') &&
+        c.profilePhotoUrl.length > 24000
+          ? undefined
+          : c.profilePhotoUrl,
+      bannerUrl:
+        typeof c.bannerUrl === 'string' &&
+        c.bannerUrl.startsWith('data:') &&
+        c.bannerUrl.length > 24000
+          ? undefined
+          : c.bannerUrl,
+    }));
+
+    const payload = JSON.stringify({
+      jobs: compactJobs,
+      publicCompanies: compactCompanies,
+      ts: Date.now(),
+    })
+      .replace(/</g, '\\u003c')
+      .replace(/>/g, '\\u003e')
+      .replace(/&/g, '\\u0026');
+
+    const scriptTag = `<script id="portal-ssr-state" type="application/json">${payload}</script>`;
+    const existingRe = /<script\s+id=["']portal-ssr-state["'][^>]*>[\s\S]*?<\/script>/i;
+    if (existingRe.test(html)) {
+      return html.replace(existingRe, () => scriptTag);
+    }
+    return html.replace('</head>', () => `    ${scriptTag}\n  </head>`);
+  } catch {
+    return html;
+  }
+}
+
 export async function renderPublicPageHtml(
   templateHtml: string,
   requestUrl: string
@@ -338,7 +399,11 @@ export async function renderPublicPageHtml(
         </article>
       `);
       return {
-        html: injectRootContent(replaceHeadSeoTags(htmlToUse, seo), body),
+        html: injectPortalSsrState(
+          injectRootContent(replaceHeadSeoTags(htmlToUse, seo), body),
+          jobs,
+          publicCompanies as unknown as Array<Record<string, unknown>>
+        ),
         statusCode: 200,
       };
     }
@@ -390,7 +455,11 @@ export async function renderPublicPageHtml(
         </section>
       `);
       return {
-        html: injectRootContent(replaceHeadSeoTags(htmlToUse, seo), body),
+        html: injectPortalSsrState(
+          injectRootContent(replaceHeadSeoTags(htmlToUse, seo), body),
+          jobs,
+          publicCompanies as unknown as Array<Record<string, unknown>>
+        ),
         statusCode: 200,
       };
     }
@@ -441,7 +510,11 @@ export async function renderPublicPageHtml(
         </article>
       `);
       return {
-        html: injectRootContent(replaceHeadSeoTags(htmlToUse, seo), body),
+        html: injectPortalSsrState(
+          injectRootContent(replaceHeadSeoTags(htmlToUse, seo), body),
+          jobs,
+          publicCompanies as unknown as Array<Record<string, unknown>>
+        ),
         statusCode: 200,
       };
     }
@@ -535,7 +608,11 @@ export async function renderPublicPageHtml(
   }
 
     return {
-      html: injectRootContent(replaceHeadSeoTags(htmlToUse, seo), bodyInner),
+      html: injectPortalSsrState(
+        injectRootContent(replaceHeadSeoTags(htmlToUse, seo), bodyInner),
+        jobs,
+        publicCompanies as unknown as Array<Record<string, unknown>>
+      ),
       statusCode: 200,
     };
   } catch (err) {

@@ -54,12 +54,12 @@ export function RhAccessView({
     <section className="max-w-lg mx-auto px-4 sm:px-6 py-12 sm:py-14">
       <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-6">
         <div className="space-y-3 pb-5 border-b border-slate-200">
-          <div className="inline-flex items-center justify-center h-12 w-[148px] overflow-hidden">
+          <div className="inline-flex items-center justify-start h-12 max-w-[200px]">
             <img
               src={PORTAL_BRAND.logoPath}
               alt={PORTAL_BRAND.name}
               referrerPolicy="no-referrer"
-              className="h-full max-w-none w-auto object-contain"
+              className="max-h-full max-w-full w-auto h-auto object-contain"
             />
           </div>
           <div className="inline-flex items-center gap-2 text-xs font-semibold text-teal-800">
