@@ -9,6 +9,7 @@ import {
   EyeOff,
   Globe,
   HelpCircle,
+  ImagePlus,
   Pencil,
   Plus,
   PlusCircle,
@@ -18,11 +19,15 @@ import {
 import {
   BLOG_ARTICLES,
   BLOG_CATEGORIES,
+  BLOG_COVER_PRESETS,
+  isSafeBlogCoverImageUrl,
+  resolveBlogCoverImage,
   slugifyBlogTitle,
   type BlogArticle,
   type BlogCategory,
 } from '../data/blogArticles';
 import { formatShortDate } from '../utils/formatters';
+import { compressImageFile } from '../utils/imageUpload';
 
 interface SectionDraft {
   id: string;
@@ -108,6 +113,10 @@ export function AdminBlogManager({
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
   const [category, setCategory] = useState<BlogCategory>('Mercado Regional');
   const [author, setAuthor] = useState('Equipe Editorial RH Olímpia');
+  const [coverImage, setCoverImage] = useState('');
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [coverError, setCoverError] = useState<string | null>(null);
+  const [previewLoadFailed, setPreviewLoadFailed] = useState(false);
   const [readingTime, setReadingTime] = useState('5 min de leitura');
   const [publishedAt, setPublishedAt] = useState(() => new Date().toISOString().slice(0, 10));
   const [published, setPublished] = useState(true);
@@ -154,6 +163,9 @@ export function AdminBlogManager({
     setSlugManuallyEdited(false);
     setCategory('Mercado Regional');
     setAuthor('Equipe Editorial RH Olímpia');
+    setCoverImage('');
+    setCoverError(null);
+    setPreviewLoadFailed(false);
     setReadingTime('5 min de leitura');
     setPublishedAt(new Date().toISOString().slice(0, 10));
     setPublished(true);
@@ -175,6 +187,9 @@ export function AdminBlogManager({
     setSlugManuallyEdited(true);
     setCategory(art.category);
     setAuthor(art.author || 'Equipe Editorial RH Olímpia');
+    setCoverImage(art.coverImage || '');
+    setCoverError(null);
+    setPreviewLoadFailed(false);
     setReadingTime(art.readingTime || '5 min de leitura');
     setPublishedAt(art.publishedAt || new Date().toISOString().slice(0, 10));
     setPublished(art.published !== false);
@@ -188,6 +203,23 @@ export function AdminBlogManager({
     setFaqItems((art.faq || []).map((item) => makeFaqDraft(item.question, item.answer)));
     setFeedback(null);
     setIsFormOpen(true);
+  };
+
+  const handleCoverFileUpload = async (file: File | undefined) => {
+    if (!file) return;
+    setUploadingCover(true);
+    setCoverError(null);
+    setPreviewLoadFailed(false);
+    const result = await compressImageFile(file, {
+      maxDimension: 1200,
+      maxDataUrlLength: 220_000,
+    });
+    setUploadingCover(false);
+    if (!result.ok) {
+      setCoverError(result.error);
+      return;
+    }
+    setCoverImage(result.dataUrl);
   };
 
   useEffect(() => {
@@ -332,6 +364,15 @@ export function AdminBlogManager({
       .filter((k) => k.length > 0)
       .slice(0, 15);
 
+    const trimmedCover = coverImage.trim();
+    if (trimmedCover && !isSafeBlogCoverImageUrl(trimmedCover)) {
+      setFeedback({
+        type: 'error',
+        text: 'Informe uma URL de imagem válida (https:// ou /) ou envie uma imagem do seu dispositivo.',
+      });
+      return;
+    }
+
     setSaving(true);
     setFeedback(null);
     const res = await onSaveBlogPost({
@@ -340,6 +381,7 @@ export function AdminBlogManager({
       excerpt: cleanExcerpt,
       category,
       author: author.trim() || 'Equipe Editorial RH Olímpia',
+      coverImage: trimmedCover,
       readingTime: readingTime.trim() || '5 min de leitura',
       publishedAt: publishedAt || new Date().toISOString().slice(0, 10),
       updatedAt: new Date().toISOString().slice(0, 10),
@@ -379,6 +421,7 @@ export function AdminBlogManager({
       excerpt: art.excerpt,
       category: art.category,
       author: art.author,
+      ...(art.coverImage ? { coverImage: art.coverImage } : {}),
       readingTime: art.readingTime,
       publishedAt: art.publishedAt,
       updatedAt: new Date().toISOString().slice(0, 10),
@@ -566,6 +609,160 @@ export function AdminBlogManager({
                   onChange={(e) => setPublishedAt(e.target.value)}
                   className="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700"
                 />
+              </div>
+            </div>
+
+            {/* Cover Photo Editor */}
+            <div className="md:col-span-2 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-900">
+                    Foto de capa do artigo
+                  </label>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Exibida nos cartões do blog, na página inicial e no topo da leitura do artigo.
+                  </p>
+                </div>
+                {coverImage.trim().length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCoverImage('');
+                      setCoverError(null);
+                      setPreviewLoadFailed(false);
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-red-700 bg-white hover:bg-red-50 border border-red-200 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Usar foto padrão</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                <div className="lg:col-span-5 space-y-1.5">
+                  <div className="aspect-[16/9] w-full rounded-lg overflow-hidden border border-slate-200 bg-slate-200">
+                    <img
+                      src={resolveBlogCoverImage(category, slug || title || 'artigo', coverImage)}
+                      alt={title ? `Prévia da capa: ${title}` : 'Prévia da foto de capa do artigo'}
+                      referrerPolicy="no-referrer"
+                      onLoad={() => setPreviewLoadFailed(false)}
+                      onError={() => setPreviewLoadFailed(true)}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    {coverImage.trim().startsWith('data:image/')
+                      ? 'Foto enviada do computador (otimizada para publicação)'
+                      : coverImage.trim().length > 0
+                        ? 'Foto personalizada selecionada'
+                        : `Foto automática da categoria ${category}`}
+                  </p>
+                  {previewLoadFailed && (
+                    <p className="text-[11px] font-medium text-red-700">
+                      Não foi possível carregar esta URL de imagem. Envie um arquivo ou escolha outra opção.
+                    </p>
+                  )}
+                </div>
+
+                <div className="lg:col-span-7 space-y-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer whitespace-nowrap shrink-0">
+                      <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>
+                        {uploadingCover
+                          ? 'Processando foto...'
+                          : coverImage.trim().length > 0
+                            ? 'Trocar foto (enviar arquivo)'
+                            : 'Enviar foto do computador'}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        className="sr-only"
+                        disabled={uploadingCover}
+                        onChange={(e) => {
+                          void handleCoverFileUpload(e.target.files?.[0]);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                    <span className="text-[11px] text-slate-500">
+                      JPG, PNG ou WebP (otimizada automaticamente)
+                    </span>
+                  </div>
+
+                  {coverError && (
+                    <p className="text-xs font-medium text-red-700">{coverError}</p>
+                  )}
+
+                  <div>
+                    <label
+                      htmlFor="blog-cover-url-input"
+                      className="block text-[11px] font-semibold text-slate-700 mb-1"
+                    >
+                      Ou informe o link / caminho da imagem
+                    </label>
+                    <input
+                      id="blog-cover-url-input"
+                      type="text"
+                      maxLength={1000}
+                      value={coverImage.trim().startsWith('data:image/') ? '' : coverImage}
+                      onChange={(e) => {
+                        setCoverImage(e.target.value);
+                        setCoverError(null);
+                        setPreviewLoadFailed(false);
+                      }}
+                      placeholder={
+                        coverImage.trim().startsWith('data:image/')
+                          ? 'Foto enviada via arquivo — cole uma URL aqui apenas para substituir'
+                          : 'https://... ou escolha uma imagem pronta abaixo'
+                      }
+                      className="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] font-semibold text-slate-700">
+                      Ou escolha da galeria editorial do portal
+                    </p>
+                    <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                      {BLOG_COVER_PRESETS.map((preset) => {
+                        const isSelected = coverImage.trim() === preset.url;
+                        return (
+                          <button
+                            key={preset.url}
+                            type="button"
+                            onClick={() => {
+                              setCoverImage(preset.url);
+                              setCoverError(null);
+                              setPreviewLoadFailed(false);
+                            }}
+                            title={preset.label}
+                            className={`group text-left rounded-lg overflow-hidden border bg-white cursor-pointer transition-colors ${
+                              isSelected
+                                ? 'border-blue-700 ring-2 ring-blue-700/30'
+                                : 'border-slate-200 hover:border-slate-400'
+                            }`}
+                          >
+                            <div className="aspect-[16/10] w-full overflow-hidden bg-slate-100">
+                              <img
+                                src={preset.url}
+                                alt={preset.label}
+                                loading="lazy"
+                                referrerPolicy="no-referrer"
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                            <span className="block px-1.5 py-1 text-[10px] font-medium text-slate-700 truncate">
+                              {preset.label}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -966,46 +1163,57 @@ export function AdminBlogManager({
             return (
               <div key={art.slug} className="p-4 space-y-2.5">
                 <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="text-xs text-slate-500 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 tabular-nums">
-                      <span className="font-semibold text-blue-700">{art.category}</span>
-                      <span>·</span>
-                      <span
-                        className={
-                          isPublished
-                            ? 'font-semibold text-emerald-700'
-                            : 'font-semibold text-amber-700'
-                        }
-                      >
-                        {isPublished ? 'Publicado' : 'Rascunho'}
-                      </span>
-                      <span>·</span>
-                      <span>{art.isCloudSaved ? 'Salvo na nuvem' : 'Modelo padrão'}</span>
-                      <span>·</span>
-                      <span>{formatShortDate(art.publishedAt)}</span>
-                      <span>·</span>
-                      <span>{art.sections.length} seções</span>
-                      {art.faq && art.faq.length > 0 && (
-                        <>
-                          <span>·</span>
-                          <span className="text-teal-700 font-medium">
-                            {art.faq.length} FAQ
-                          </span>
-                        </>
-                      )}
+                  <div className="flex items-start gap-3 min-w-0 flex-1">
+                    <div className="hidden sm:block w-24 aspect-[16/9] rounded-lg overflow-hidden border border-slate-200 bg-slate-100 shrink-0 mt-0.5">
+                      <img
+                        src={resolveBlogCoverImage(art.category, art.slug, art.coverImage)}
+                        alt={art.title}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
                     </div>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="text-xs text-slate-500 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 tabular-nums">
+                        <span className="font-semibold text-blue-700">{art.category}</span>
+                        <span>·</span>
+                        <span
+                          className={
+                            isPublished
+                              ? 'font-semibold text-emerald-700'
+                              : 'font-semibold text-amber-700'
+                          }
+                        >
+                          {isPublished ? 'Publicado' : 'Rascunho'}
+                        </span>
+                        <span>·</span>
+                        <span>{art.isCloudSaved ? 'Salvo na nuvem' : 'Modelo padrão'}</span>
+                        <span>·</span>
+                        <span>{formatShortDate(art.publishedAt)}</span>
+                        <span>·</span>
+                        <span>{art.sections.length} seções</span>
+                        {art.faq && art.faq.length > 0 && (
+                          <>
+                            <span>·</span>
+                            <span className="text-teal-700 font-medium">
+                              {art.faq.length} FAQ
+                            </span>
+                          </>
+                        )}
+                      </div>
 
-                    <h4 className="font-display text-sm font-bold text-slate-900 leading-snug">
-                      {art.title}
-                    </h4>
+                      <h4 className="font-display text-sm font-bold text-slate-900 leading-snug">
+                        {art.title}
+                      </h4>
 
-                    <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-                      {art.excerpt}
-                    </p>
+                      <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                        {art.excerpt}
+                      </p>
 
-                    <p className="text-[11px] font-mono text-slate-400 truncate">
-                      /blog/{art.slug}
-                    </p>
+                      <p className="text-[11px] font-mono text-slate-400 truncate">
+                        /blog/{art.slug}
+                      </p>
+                    </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5 shrink-0">

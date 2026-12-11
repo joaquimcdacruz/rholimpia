@@ -555,7 +555,7 @@ service cloud.firestore {
           'createdByUid', 'createdTimestamp', 'updatedTimestamp'
         ])
         && data.keys().hasOnly([
-          'slug', 'title', 'excerpt', 'category', 'author', 'readingTime',
+          'slug', 'title', 'excerpt', 'category', 'author', 'coverImage', 'readingTime',
           'publishedAt', 'updatedAt', 'keywords', 'sections', 'faq', 'published',
           'createdByUid', 'createdTimestamp', 'updatedTimestamp'
         ])
@@ -572,6 +572,7 @@ service cloud.firestore {
           'Para Empresas'
         ]
         && isStringBounded(data.author, 2, 100)
+        && isOptionalStringBounded(data, 'coverImage', 260000)
         && isStringBounded(data.readingTime, 2, 40)
         && isStringBounded(data.publishedAt, 8, 30)
         && isStringBounded(data.updatedAt, 8, 30)
@@ -1232,7 +1233,7 @@ service cloud.firestore {
         && (!('createdTimestamp' in existing()) || incoming().createdTimestamp == existing().createdTimestamp)
         && incoming().updatedTimestamp == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'title', 'excerpt', 'category', 'author', 'readingTime',
+          'title', 'excerpt', 'category', 'author', 'coverImage', 'readingTime',
           'publishedAt', 'updatedAt', 'keywords', 'sections', 'faq', 'published',
           'updatedTimestamp'
         ]);

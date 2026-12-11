@@ -450,7 +450,7 @@ export function buildBlogPostSeoPayload(
     description,
     keywords: article.keywords.join(', ') || 'carreira Olímpia, emprego Olímpia, RH Olímpia',
     canonicalHref,
-    imageUrl: resolvePublicImageUrl(undefined, cleanBase),
+    imageUrl: resolvePublicImageUrl(article.coverImage, cleanBase),
     ogType: 'article',
     robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     jsonLdGraph,

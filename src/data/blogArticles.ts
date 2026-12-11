@@ -89,13 +89,34 @@ const BLOG_CATEGORY_COVER_POOL: Record<BlogCategory, string[]> = {
   ],
 };
 
+export const BLOG_COVER_PRESETS: Array<{ label: string; url: string }> = [
+  { label: 'Mercado Regional', url: '/src/assets/images/blog_mercado_olimpia_1796925032452.jpg' },
+  { label: 'Currículo', url: '/src/assets/images/blog_curriculo_preparo_1796925032414.jpg' },
+  { label: 'Entrevistas', url: '/src/assets/images/blog_entrevista_emprego_1796925033385.jpg' },
+  { label: 'Primeiro Emprego', url: '/src/assets/images/blog_qualificacao_digital_1796925034285.jpg' },
+  { label: 'Leis Trabalhistas', url: '/src/assets/images/blog_leis_trabalhistas_1796925033470.jpg' },
+  { label: 'Gestão e RH', url: '/src/assets/images/blog_gestao_rh_1796925033285.jpg' },
+  { label: 'Turismo e Hotelaria', url: '/src/assets/images/sector_hospitality_resort_1796153001984.jpg' },
+  { label: 'Comércio e Varejo', url: '/src/assets/images/sector_commerce_retail_1796153001936.jpg' },
+  { label: 'Agroindústria', url: '/src/assets/images/sector_agro_industry_1796153002602.jpg' },
+];
+
+export function isSafeBlogCoverImageUrl(raw: unknown): boolean {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed || trimmed.length > 260000) return false;
+  if (trimmed.startsWith('https://') || trimmed.startsWith('http://') || trimmed.startsWith('/')) {
+    return true;
+  }
+  return /^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-z0-9+/=\s]+$/i.test(trimmed);
+}
+
 export function resolveBlogCoverImage(
   category: BlogCategory,
   slug?: string,
   explicitCover?: string
 ): string {
   const trimmed = String(explicitCover || '').trim();
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('/')) {
+  if (isSafeBlogCoverImageUrl(trimmed)) {
     return trimmed;
   }
   const pool = BLOG_CATEGORY_COVER_POOL[category];

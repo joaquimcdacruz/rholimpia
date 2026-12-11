@@ -1069,6 +1069,10 @@
           "minLength": 2,
           "maxLength": 100
         },
+        "coverImage": {
+          "type": "string",
+          "maxLength": 260000
+        },
         "readingTime": {
           "type": "string",
           "minLength": 2,

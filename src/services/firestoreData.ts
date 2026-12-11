@@ -1619,13 +1619,29 @@ function normalizeBlogFaq(raw: unknown): BlogFaqItem[] {
   return cleaned;
 }
 
+function normalizeBlogCoverImage(raw: unknown): string {
+  const trimmed = clampString(raw, 260000).trim();
+  if (!trimmed) return '';
+  if (
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('/') ||
+    /^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-z0-9+/=\s]+$/i.test(trimmed)
+  ) {
+    return trimmed;
+  }
+  return '';
+}
+
 export function mapBlogPostDoc(id: string, data: any): BlogArticle {
+  const coverImage = normalizeBlogCoverImage(data.coverImage);
   return {
     slug: clampString(data.slug || id, 128),
     title: clampString(data.title, 200),
     excerpt: clampString(data.excerpt, 600),
     category: normalizeBlogCategory(data.category),
     author: clampString(data.author || 'Equipe Editorial RH Olímpia', 100),
+    ...(coverImage ? { coverImage } : {}),
     readingTime: clampString(data.readingTime || '5 min de leitura', 40),
     publishedAt: clampString(data.publishedAt || new Date().toISOString().slice(0, 10), 30),
     updatedAt: clampString(data.updatedAt || new Date().toISOString().slice(0, 10), 30),
@@ -1648,6 +1664,7 @@ export async function saveBlogPostDoc(
   const excerpt = clampString(payload.excerpt, 600).trim();
   const category = normalizeBlogCategory(payload.category);
   const author = clampString(payload.author || 'Equipe Editorial RH Olímpia', 100).trim();
+  const coverImage = normalizeBlogCoverImage(payload.coverImage);
   const readingTime = clampString(payload.readingTime || '5 min de leitura', 40).trim();
   const todayIso = new Date().toISOString().slice(0, 10);
   const publishedAt = clampString(payload.publishedAt || todayIso, 30).trim();
@@ -1670,6 +1687,7 @@ export async function saveBlogPostDoc(
           excerpt: excerpt.length >= 10 ? excerpt : 'Guia prático publicado no portal RH Olímpia.',
           category,
           author: author.length >= 2 ? author : 'Equipe Editorial RH Olímpia',
+          coverImage,
           readingTime: readingTime.length >= 2 ? readingTime : '5 min de leitura',
           publishedAt: publishedAt.length >= 8 ? publishedAt : todayIso,
           updatedAt,
@@ -1690,6 +1708,7 @@ export async function saveBlogPostDoc(
           excerpt: excerpt.length >= 10 ? excerpt : 'Guia prático publicado no portal RH Olímpia.',
           category,
           author: author.length >= 2 ? author : 'Equipe Editorial RH Olímpia',
+          coverImage,
           readingTime: readingTime.length >= 2 ? readingTime : '5 min de leitura',
           publishedAt: publishedAt.length >= 8 ? publishedAt : todayIso,
           updatedAt,
@@ -1717,6 +1736,7 @@ export async function saveBlogPostDoc(
     excerpt: excerpt.length >= 10 ? excerpt : 'Guia prático publicado no portal RH Olímpia.',
     category,
     author: author.length >= 2 ? author : 'Equipe Editorial RH Olímpia',
+    ...(coverImage ? { coverImage } : {}),
     readingTime: readingTime.length >= 2 ? readingTime : '5 min de leitura',
     publishedAt: publishedAt.length >= 8 ? publishedAt : todayIso,
     updatedAt,

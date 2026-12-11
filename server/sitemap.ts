@@ -506,6 +506,10 @@ export async function fetchPublicPortalCatalog(forceRefresh = false): Promise<Pu
           updatedAt: String(fields.updatedAt || fields.publishedAt || new Date().toISOString().slice(0, 10)),
           readingTime: String(fields.readingTime || '5 min de leitura'),
           author: String(fields.author || 'Equipe Editorial RH Olímpia'),
+          coverImage:
+            typeof fields.coverImage === 'string' && fields.coverImage.trim()
+              ? fields.coverImage.trim()
+              : undefined,
           keywords: Array.isArray(fields.keywords) ? fields.keywords.map(String) : [],
           sections: Array.isArray(fields.sections) ? fields.sections : [],
           faq: Array.isArray(fields.faq)
