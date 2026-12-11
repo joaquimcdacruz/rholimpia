@@ -4939,6 +4939,450 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       },
     ],
   },
+  {
+    slug: 'como-organizar-curriculo-funcional-para-mudanca-de-area-olimpia',
+    title:
+      'Como montar um currículo funcional para trocar de área em Olímpia e região',
+    excerpt:
+      'Vai migrar do comércio ou atendimento para áreas administrativas, logística ou recepção hoteleira? Aprenda a destacar competências transferíveis no currículo sem perder relevância.',
+    category: 'Currículo',
+    publishedAt: '2026-12-11',
+    updatedAt: '2026-12-11',
+    readingTime: '6 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'curriculo funcional mudanca de area',
+      'competencias transferiveis curriculo',
+      'transicao de carreira olimpia sp',
+      'como mudar de profissao curriculo',
+      'objetivo profissional transicao de area',
+    ],
+    sections: [
+      {
+        heading: 'Quando escolher o formato funcional ou híbrido no lugar do cronológico tradicional',
+        paragraphs: [
+          'O currículo cronológico tradicional coloca o cargo anterior mais recente no topo. Quando você trabalhou anos como operador de caixa, vendedor ou garçom e quer migrar para assistente administrativo, controle de estoque ou recepção bilíngue, esse modelo pode fazer o recrutador descartar seu perfil nos primeiros segundos por achar que falta aderência direta.',
+          'Já o currículo híbrido (que combina resumo direcionado e bloco de competências transferíveis antes da lista de empresas anteriores) mostra logo no início o que você já sabe fazer e como isso resolve os problemas da nova vaga.',
+        ],
+        bullets: [
+          'Destaque o cargo desejado de forma clara e única no objetivo profissional;',
+          'Agrupe suas habilidades práticas pelo que a nova função exige (ex.: controle de planilhas, atendimento ao público, emissão de notas ou organização de agenda);',
+          'Mantenha o histórico de empresas organizado em ordem da mais recente para a mais antiga, sem esconder experiências válidas.',
+        ],
+      },
+      {
+        heading: 'Como traduzir experiências antigas para a linguagem da nova vaga',
+        paragraphs: [
+          'Quase toda função operacional desenvolve competências valorizadas em escritórios, clínicas e hotéis. O segredo está em descrever suas atividades antigas com foco em processo, precisão e relacionamento, em vez de usar apenas o título genérico da função.',
+          'Em vez de escrever apenas "Fazia atendimento e caixa", detalhe "Responsável por fechamento diário de caixa sem divergências, conferência de documentos fiscais, atendimento a mais de 80 clientes por turno e organização de estoque para reposição".',
+        ],
+      },
+      {
+        heading: 'Cursos curtos e certificações que validam sua transição de carreira',
+        paragraphs: [
+          'Para reforçar sua intenção real de atuar na nova área em Olímpia e cidades vizinhas, inclua cursos atualizados ligados diretamente ao setor escolhido. Treinamentos de Excel intermediário, rotinas administrativas, sistemas de reserva hoteleira, logística básica ou atendimento humanizado em saúde mostram comprometimento e reduzem a percepção de risco do contratante.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Devo apagar empregos antigos que não têm relação com a nova área?',
+        answer:
+          'Não apague todas as experiências anteriores, pois lacunas longas sem registro geram dúvidas na triagem. Mantenha os últimos 2 ou 3 empregos com descrições enxutas focadas em responsabilidade, pontualidade e competências transferíveis.',
+      },
+      {
+        question: 'Posso mencionar que estou em transição de carreira no resumo?',
+        answer:
+          'Sim, de forma breve e positiva. Exemplo: "Profissional com 5 anos em atendimento de alta demanda no varejo em transição para rotinas administrativas, com domínio de Excel, conferência de documentos e foco em organização".',
+      },
+      {
+        question: 'Quantas páginas deve ter um currículo de transição de área?',
+        answer:
+          'O ideal continua sendo 1 a 2 páginas no máximo, priorizando clareza visual e informações relevantes para a vaga atual.',
+      },
+    ],
+  },
+  {
+    slug: 'setor-servicos-saude-gastronomia-crescimento-olimpia-regiao',
+    title:
+      'Além do turismo: o avanço de serviços, saúde e gastronomia em Olímpia e região',
+    excerpt:
+      'O crescimento urbano e o fluxo de visitantes em Olímpia impulsionam vagas contínuas fora dos parques aquáticos. Conheça os segmentos que mais contratam o ano inteiro na microrregião.',
+    category: 'Mercado Regional',
+    publishedAt: '2026-12-11',
+    updatedAt: '2026-12-11',
+    readingTime: '7 min de leitura',
+    author: 'Núcleo de Pesquisa Regional RH Olímpia',
+    keywords: [
+      'mercado de trabalho olimpia servicos',
+      'vagas saude e gastronomia olimpia',
+      'empregos o ano todo olimpia sp',
+      'crescimento comercial norte paulista',
+      'oportunidades trabalho interior sp',
+    ],
+    sections: [
+      {
+        heading: 'O efeito multiplicador da economia de Olímpia sobre serviços e comércio',
+        paragraphs: [
+          'Embora parques aquáticos e grandes resorts liderem as manchetes, o aumento constante de moradores, estudantes, prestadores e turistas criou uma demanda permanente por infraestrutura urbana em Olímpia e nos municípios vizinhos, como Severínia, Cajobi, Guaraci, Barretos, Bebedouro, Catanduva e São José do Rio Preto.',
+          'Diferentemente das contratações estritamente sazonais de alta temporada, clínicas médicas, laboratórios, supermercados, restaurantes temáticos e empresas de manutenção predial mantêm quadros ativos durante os 12 meses do ano.',
+        ],
+      },
+      {
+        heading: 'Três segmentos em expansão contínua na microrregião',
+        paragraphs: [
+          'A análise das publicações recentes no mercado regional mostra crescimento consistente fora da linha de frente turística tradicional:',
+        ],
+        bullets: [
+          'Saúde e bem-estar: clínicas odontológicas, farmácias de manipulação, laboratórios e estética buscam recepcionistas, auxiliares administrativos, técnicos de enfermagem e consultores comerciais;',
+          'Gastronomia e alimentação fora do lar: espetarias, padarias artesanais, cafeterias e cozinhas industriais demandam cozinheiros, auxiliares de cozinha, padeiros, atendentes e gerentes de salão;',
+          'Manutenção predial e serviços técnicos: eletricistas, técnicos em refrigeração, jardineiros, zeladores e auxiliares de limpeza têm alta empregabilidade em condomínios, pousadas e galpões.',
+        ],
+      },
+      {
+        heading: 'Como aproveitar vagas em cidades vizinhas com boa mobilidade regional',
+        paragraphs: [
+          'Profissionais dispostos a avaliar oportunidades num raio de até 40 km ampliam significativamente as opções de salário e crescimento. Antes de aceitar uma vaga intermunicipal, calcule o valor líquido considerando vale-transporte ou auxílio combustível, horários de fretados e tempo total de deslocamento.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Quais setores contratam menos por temporada e mais de forma fixa em Olímpia?',
+        answer:
+          'Supermercados, farmácias, clínicas médicas, escritórios contábeis, oficinas mecânicas, manutenção predial e alimentação cotidiana oferecem maior estabilidade ao longo do ano todo.',
+      },
+      {
+        question: 'Vale a pena cadastrar currículo para mais de uma cidade no portal?',
+        answer:
+          'Sim, se você possui transporte próprio ou facilidade de acesso às rodovias da região (como a Assis Chateaubriand ou Armando de Salles Oliveira), ampliar a busca para cidades próximas multiplica suas chances.',
+      },
+      {
+        question: 'Cursos técnicos aumentam mesmo o salário nesses setores?',
+        answer:
+          'Sim. Funções técnicas em refrigeração, elétrica, panificação profissional, enfermagem e rotinas fiscais costumam oferecer remuneração inicial superior às vagas operacionais sem especialização.',
+      },
+    ],
+  },
+  {
+    slug: 'perguntas-situacionais-entrevista-emprego-metodo-star-exemplos',
+    title:
+      'Entrevista por competências e método STAR: como responder perguntas situacionais com segurança',
+    excerpt:
+      'Recrutadores querem saber como você agiu em situações reais do trabalho. Aprenda o método STAR com exemplos práticos para varejo, hotelaria e escritório.',
+    category: 'Entrevistas',
+    publishedAt: '2026-12-11',
+    updatedAt: '2026-12-11',
+    readingTime: '7 min de leitura',
+    author: 'Consultoria de Carreira RH Olímpia',
+    keywords: [
+      'metodo star entrevista de emprego',
+      'perguntas situacionais recrutamento',
+      'entrevista por competencias exemplos',
+      'como responder entrevista sem enrolar',
+      'preparacao entrevista olimpia',
+    ],
+    sections: [
+      {
+        heading: 'Por que os recrutadores fazem perguntas que começam com "Conte uma vez em que..."',
+        paragraphs: [
+          'Frases como "Fale sobre um momento em que você resolveu um conflito com cliente" ou "Conte um erro que cometeu no trabalho e como corrigiu" fazem parte da entrevista por competências. O objetivo do recrutador não é ouvir respostas genéricas como "eu sou muito calmo", mas verificar comportamentos concretos já praticados por você.',
+          'Candidatos que respondem com histórias curtas, objetivas e verdadeiras transmitem maturidade profissional imediata — mesmo em vagas operacionais ou de primeiro emprego.',
+        ],
+      },
+      {
+        heading: 'A estrutura STAR passo a passo em menos de 90 segundos',
+        paragraphs: [
+          'A sigla STAR organiza seu raciocínio para que você não se perca nem fale demais durante a entrevista:',
+        ],
+        bullets: [
+          'S — Situação: contextualize brevemente onde você estava e qual era o cenário (ex.: sábado de movimento intenso na recepção ou no caixa);',
+          'T — Tarefa: explique qual era a sua responsabilidade direta naquele momento (ex.: liberar o check-in ou concluir a troca de mercadoria sem atrasar a fila);',
+          'A — Ação: descreva exatamente o que você fez, em primeira pessoa ("eu verifiquei", "eu propus", "eu alinhei com a supervisão");',
+          'R — Resultado: finalize com o desfecho positivo concreto (cliente satisfeito, problema solucionado no turno ou processo melhorado).',
+        ],
+      },
+      {
+        heading: 'Exemplos prontos adaptados à realidade de Olímpia e região',
+        paragraphs: [
+          'Exemplo para Atendimento/Hotelaria: "Em um feriado prolongado (S), recebemos uma família cuja reserva apresentava divergência de horário e precisava de solução rápida (T). Mantive a cordialidade, consultei o sistema junto à governança para liberar um quarto equivalente já higienizado e ofereci um suco de cortesia durante os 10 minutos de espera (A). A família elogiou o acolhimento e deixou avaliação máxima na saída (R)."',
+          'Exemplo para Estoque/Produção: "Notei que dois produtos próximos do vencimento estavam no fundo da prateleira (S). Como precisávamos evitar perdas (T), reorganizei o expositor seguindo a regra PEPS — primeiro que vence, primeiro que sai — e avisei o encarregado para destaque promocional (A). Reduzimos o descarte daquela semana a zero (R)."',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'E se eu nunca trabalhei e o recrutador fizer uma pergunta situacional?',
+        answer:
+          'Você pode aplicar o método STAR usando experiências reais de trabalhos em grupo da escola, faculdade, curso técnico, igreja, esporte ou trabalho voluntário. O raciocínio e a atitude valem da mesma forma.',
+      },
+      {
+        question: 'Posso contar uma situação em que o resultado não foi perfeito?',
+        answer:
+          'Sim, especialmente se a pergunta for sobre erros ou dificuldades. O essencial no "R" (Resultado) é demonstrar o que você aprendeu com o episódio e qual melhoria passou a adotar depois disso.',
+      },
+      {
+        question: 'Quantos exemplos devo preparar antes da entrevista?',
+        answer:
+          'Tenha de 3 a 4 histórias reais na ponta da língua: uma sobre atendimento sob pressão, uma sobre trabalho em equipe, uma sobre iniciativa para resolver um erro e uma sobre organização de tarefas.',
+      },
+    ],
+  },
+  {
+    slug: 'como-conquistar-primeira-efetivacao-jovem-aprendiz-ou-estagio',
+    title:
+      'Da aprendizagem à efetivação CLT: atitudes que garantem sua contratação fixa na empresa',
+    excerpt:
+      'Começou como Jovem Aprendiz ou estagiário em Olímpia? Veja os comportamentos diários, metas de postura e conversas estratégicas que transformam o contrato temporário em emprego efetivo.',
+    category: 'Primeiro Emprego',
+    publishedAt: '2026-12-11',
+    updatedAt: '2026-12-11',
+    readingTime: '6 min de leitura',
+    author: 'Equipe Editorial RH Olímpia',
+    keywords: [
+      'efetivacao jovem aprendiz clt',
+      'como ser efetivado no estagio',
+      'primeiro emprego olimpia dicas',
+      'postura profissional iniciantes',
+      'crescimento carreira jovem aprendiz',
+    ],
+    sections: [
+      {
+        heading: 'O que os gestores realmente avaliam antes de efetivar um aprendiz ou estagiário',
+        paragraphs: [
+          'Quando uma vaga efetiva CLT é aberta dentro da empresa, a maioria dos gestores olha primeiro para os jovens aprendizes e estagiários que já conhecem a cultura interna. O custo e o tempo de adaptação de quem já está na casa são muito menores.',
+          'Nesse momento, ninguém espera que o iniciante saiba tudo tecnicamente, mas o gestor avalia três pilares decisivos: confiabilidade no horário, disposição para aprender sem reclamar e capacidade de trabalhar bem com os colegas.',
+        ],
+      },
+      {
+        heading: 'Cinco hábitos simples que diferenciam quem é efetivado',
+        paragraphs: [
+          'Pequenas rotinas diárias constroem uma reputação sólida ao longo dos meses de contrato:',
+        ],
+        bullets: [
+          'Anote orientações em um caderno ou bloco de notas: evitar perguntar três vezes o mesmo passo básico passa seriedade imediata;',
+          'Comunique erros na hora: esconder falhas gera retrabalho; avisar o líder com transparência mostra responsabilidade;',
+          'Entenda a rotina do colega ao lado: quando terminar suas tarefas, pergunte como pode apoiar o setor em atividades autorizadas;',
+          'Cuide da assiduidade no curso teórico e no trabalho: faltas injustificadas nas aulas do SENAI/SENAC ou instituição parceira pesam contra a efetivação;',
+          'Mantenha o celular guardado durante o expediente, usando-o apenas nos intervalos permitidos pela empresa.',
+        ],
+      },
+      {
+        heading: 'Quando e como pedir feedback pensando na contratação efetiva',
+        paragraphs: [
+          'Não espere a última semana do contrato para descobrir como seu trabalho está sendo avaliado. Por volta da metade do período (ou a cada 90 dias), peça uma conversa rápida de 10 minutos ao seu supervisor: "Gostaria de saber o que estou fazendo bem e em que ponto posso melhorar para continuar contribuindo e buscar uma futura efetivação aqui". Essa iniciativa demonstra interesse genuíno e coloca seu nome no radar do RH.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'A empresa é obrigada a efetivar o Jovem Aprendiz ao final do contrato?',
+        answer:
+          'Não há obrigatoriedade legal de efetivação automática após o encerramento do contrato de aprendizagem, mas muitas empresas da região priorizam aprendizes de bom desempenho para vagas efetivas CLT.',
+      },
+      {
+        question: 'Se não houver vaga aberta na área após o término, esse período conta no currículo?',
+        answer:
+          'Sim. Tanto o Jovem Aprendiz (com registro em Carteira de Trabalho) quanto o estágio formal comprovam experiência prática real, disciplina de horário e vivência empresarial, dando vantagem clara nas próximas entrevistas.',
+      },
+      {
+        question: 'Completar 18 anos no meio do contrato cancela a aprendizagem?',
+        answer:
+          'Não. A Lei da Aprendizagem abrange jovens de 14 a 24 anos incompletos (sem limite máximo de idade para pessoas com deficiência). Completar 18 anos não interrompe o contrato vigente.',
+      },
+    ],
+  },
+  {
+    slug: 'contrato-determinado-safra-temporario-diferencas-direitos-clt',
+    title:
+      'Contrato por prazo determinado, temporário e de safra: diferenças, prazos e direitos',
+    excerpt:
+      'Entenda quando se aplica cada modalidade de contrato com data para terminar — muito comuns no comércio turístico e na agroindústria regional — e confira os direitos na rescisão.',
+    category: 'Direitos e Contratos',
+    publishedAt: '2026-12-11',
+    updatedAt: '2026-12-11',
+    readingTime: '7 min de leitura',
+    author: 'Redação Jurídica Trabalhista RH Olímpia',
+    keywords: [
+      'contrato por prazo determinado clt',
+      'trabalho temporario lei 6019',
+      'contrato de safra direitos trabalhista',
+      'diferenca temporario e experiencia',
+      'rescisao contrato prazo determinado',
+    ],
+    sections: [
+      {
+        heading: 'Nem todo contrato com data de término segue as mesmas regras',
+        paragraphs: [
+          'Em regiões com forte movimento sazonal — como a hotelaria de férias em Olímpia e a colheita e moagem de cana-de-açúcar e citros no Norte Paulista — é frequente a contratação com prazo definido. Contudo, os direitos e os prazos mudam bastante conforme a modalidade registrada em carteira.',
+        ],
+      },
+      {
+        heading: 'Comparativo prático entre as três modalidades',
+        paragraphs: [
+          'Confira as características principais previstas na legislação brasileira:',
+        ],
+        bullets: [
+          'Contrato por prazo determinado (Art. 443 da CLT): firmado diretamente pela empresa para serviço transitório ou experiência (máximo de 90 dias na experiência; máximo de 2 anos nos demais casos, com uma única prorrogação permitida);',
+          'Trabalho temporário (Lei 6.019/1974): intermediado obrigatoriamente por agência de trabalho temporário autorizada para substituir empregado afastado ou atender demanda complementar extraordinária (prazo de até 180 dias, prorrogável por mais 90 dias);',
+          'Contrato de safra (Lei 5.889/1973): modalidade rural vinculada às variações estacionais da atividade agrária (plantio, colheita, moagem). Termina naturalmente quando conclui o ciclo da safra comunicada na admissão.',
+        ],
+      },
+      {
+        heading: 'O que você recebe ao final do contrato ou em caso de término antecipado',
+        paragraphs: [
+          'Em todas as modalidades acima, o trabalhador tem direito a salário integral dos dias trabalhados, 13º salário proporcional, férias proporcionais acrescidas de 1/3 e depósito de FGTS com liberação do saldo no encerramento regular do prazo.',
+          'Se o contrato por prazo determinado comum for encerrado antes da data prevista pela empresa sem justa causa, aplica-se a multa do Art. 479 da CLT (indenização correspondente à metade da remuneração que seria devida até o fim do contrato), salvo se houver cláusula assecuratória de direito recíproco de rescisão antecipada (caso em que valem aviso prévio e multa de 40% do FGTS). Já na demissão normal no último dia do prazo combinado, não há aviso prévio nem multa de 40% do FGTS.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'O trabalhador temporário tem direito a salário igual ao do funcionário efetivo?',
+        answer:
+          'Sim. A Lei 6.019 garante ao trabalhador temporário remuneração equivalente à percebida pelos empregados da mesma categoria da empresa tomadora, além de mesmas condições de alimentação, atendimento médico e refeitório.',
+      },
+      {
+        question: 'Contrato de safra dá direito a seguro-desemprego?',
+        answer:
+          'Se o término ocorrer apenas pelo cumprimento normal da safra prevista em contrato determinado, normalmente não se enquadra como dispensa involuntária sem justa causa para fins de seguro-desemprego, exceto em rescisão antecipada imotivada com cumprimento dos meses mínimos de carência legal.',
+      },
+      {
+        question: 'Posso pedir demissão antes do fim do contrato determinado?',
+        answer:
+          'Sim, mas se o pedido de demissão antecipada gerar prejuízo comprovado ao empregador (Art. 480 da CLT), pode haver desconto proporcional limitado ao teto da indenização correspondente (ou aviso prévio se houver cláusula recíproca).',
+      },
+    ],
+  },
+  {
+    slug: 'ferias-fracionadas-abono-pecuniario-regras-clt-prazos-pagamento',
+    title:
+      'Férias na CLT: fracionamento em até 3 períodos, venda de 10 dias e prazo de pagamento',
+    excerpt:
+      'Tire suas dúvidas sobre como dividir férias em até três períodos, quando é proibido iniciar o descanso, como funciona a venda de até 1/3 e em que data o valor deve cair na conta.',
+    category: 'Leis Trabalhistas',
+    publishedAt: '2026-12-11',
+    updatedAt: '2026-12-11',
+    readingTime: '7 min de leitura',
+    author: 'Redação Jurídica Trabalhista RH Olímpia',
+    keywords: [
+      'ferias fracionadas clt regras',
+      'vender 10 dias de ferias abono pecuniario',
+      'prazo pagamento ferias 2 dias antes',
+      'inicio das ferias antes de feriado dsr',
+      'ferias vencidas em dobro clt',
+    ],
+    sections: [
+      {
+        heading: 'Como funciona a divisão das férias em até 3 períodos',
+        paragraphs: [
+          'Desde a Reforma Trabalhista (art. 134, § 1º da CLT), mediante concordância do empregado, as férias anuais de 30 dias podem ser usufruídas em até 3 (três) períodos distintos. Isso permite mais flexibilidade tanto para o trabalhador planejar descansos ao longo do ano quanto para o empregador organizar escalas.',
+          'Contudo, o fracionamento não pode ser feito de qualquer maneira: um dos períodos não pode ser inferior a 14 dias corridos, e nenhum dos outros períodos pode ter menos de 5 dias corridos.',
+        ],
+        bullets: [
+          'Regra dos 14 + 5 + 5: exemplo válido inclui 15 dias + 10 dias + 5 dias, ou 14 dias + 8 dias + 8 dias;',
+          'Início proibido (art. 134, § 3º): é terminantemente proibido iniciar as férias nos dois dias que antecedem feriado ou dia de repouso semanal remunerado (DSR);',
+          'Aviso de férias: o colaborador deve ser comunicado por escrito com pelo menos 30 dias de antecedência do início do descanso.',
+        ],
+      },
+      {
+        heading: 'Venda de 10 dias (abono pecuniário) e cálculo do pagamento',
+        paragraphs: [
+          'O empregado tem direito potestativo (uma decisão sua, que a empresa não pode recusar se pedida no prazo) de converter 1/3 (um terço) do período de férias em abono pecuniário — na prática, trabalhar 10 dias e descansar 20 dias, recebendo o valor equivalente aos dias trabalhados acrescido do adicional constitucional de 1/3.',
+          'Atenção ao prazo: o pedido de abono pecuniário precisa ser formalizado pelo trabalhador até 15 dias antes do término do período aquisitivo (ou seja, antes de completar 1 ano de vínculo, ou conforme prazo interno mais benéfico). A empresa também não pode obrigar o funcionário a vender férias contra a vontade dele.',
+        ],
+      },
+      {
+        heading: 'Prazo de depósito na conta e férias vencidas em dobro',
+        paragraphs: [
+          'O artigo 145 da CLT determina que a remuneração das férias (salário do período + 1/3 constitucional + eventual abono pecuniário) seja depositada na conta do trabalhador até 2 (dois) dias antes do início do respectivo período de gozo.',
+          'Além disso, após completar 12 meses de trabalho (período aquisitivo), a empresa dispõe dos 12 meses seguintes (período concessivo) para conceder o descanso. Caso esse segundo prazo expire sem a concessão das férias, a empresa fica obrigada a pagar a remuneração respectiva em dobro (art. 137 da CLT).',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Se eu tiver faltas sem justificativa no ano, perco dias de férias?',
+        answer:
+          'Sim. Conforme o artigo 130 da CLT, até 5 faltas injustificadas mantêm os 30 dias integrais; de 6 a 14 faltas reduzem para 24 dias; de 15 a 23 faltas reduzem para 18 dias; e de 24 a 32 faltas reduzem para 12 dias (acima de 32 faltas injustificadas no período aquisitivo, perde-se o direito às férias).',
+      },
+      {
+        question: 'Posso começar as férias numa sexta-feira se minha folga fixa é sábado e domingo?',
+        answer:
+          'Não. Sexta-feira está a menos de dois dias do seu repouso semanal remunerado (sábado/domingo), violando o § 3º do art. 134 da CLT. O início deve ocorrer normalmente entre segunda e quarta-feira (desde que não haja feriado na quarta, quinta ou sexta).',
+      },
+      {
+        question: 'Quem trabalha em meio período tem menos dias de férias?',
+        answer:
+          'Não mais. Após a Reforma Trabalhista, empregados em regime de tempo parcial também têm direito a até 30 dias de férias proporcionais às eventuais faltas injustificadas.',
+      },
+    ],
+  },
+  {
+    slug: 'checklist-legal-admissao-onboarding-eSocial-primeiro-dia-colaborador',
+    title:
+      'Checklist completo de admissão sem erros: eSocial, exame admissional e primeiros 30 dias',
+    excerpt:
+      'Evite multas trabalhistas e desistências logo na primeira semana. Confira o passo a passo obrigatório de admissão no eSocial e integração prática para empresas de Olímpia e região.',
+    category: 'Para Empresas',
+    publishedAt: '2026-12-11',
+    updatedAt: '2026-12-11',
+    readingTime: '8 min de leitura',
+    author: 'Consultoria de Carreira RH Olímpia',
+    keywords: [
+      'checklist admissao funcionario esocial',
+      'evento s2200 prazo antes inicio',
+      'exame admissional antes trabalhar',
+      'integracao novos funcionarios onboarding',
+      'rotatividade primeiros 30 dias',
+    ],
+    sections: [
+      {
+        heading: 'Obrigação nº 1 antes de vestir o uniforme: ASO e envio do evento S-2200 no eSocial',
+        paragraphs: [
+          'Um dos erros mais caros em pequenas e médias empresas é chamar o novo colaborador para "começar amanhã e depois resolver os papéis com a contabilidade". Pela legislação vigente, o empregado jamais deve iniciar qualquer atividade na empresa sem ter realizado previamente o Exame Médico Admissional (ASO) com parecer de apto para a função.',
+          'Além disso, a admissão precisa ser transmitida ao eSocial (evento S-2200 completo ou S-2190 preliminar) até o dia imediatamente anterior ao início efetivo da prestação de serviços (regra D-1). O descumprimento sujeita o empregador a autuações automáticas por registro fora do prazo.',
+        ],
+        bullets: [
+          'Solicite com antecedência CPF, nome completo, data de nascimento, endereço, dados bancários e declaração de dependentes;',
+          'Agende e arquive o ASO admissional com data igual ou anterior ao primeiro dia de trabalho;',
+          'Recolha a assinatura no termo de opção do Vale-Transporte (e no contrato de experiência antes do início das atividades);',
+          'Registre a entrega de uniformes e Equipamentos de Proteção Individual (EPIs) com assinatura datada em ficha própria.',
+        ],
+      },
+      {
+        heading: 'Primeiro dia acolhedor reduz desistências precoces',
+        paragraphs: [
+          'Grande parte da rotatividade em comércios, restaurantes e empresas de serviços acontece ainda nos primeiros 15 dias porque o recém-contratado se sente perdido ou sem saber quem procurar quando surge uma dúvida.',
+          'Prepare antecipadamente o local de trabalho, apresente o novo membro para toda a equipe de turno, informe onde ficam vestiário, refeitório e relógio de ponto, e designe um colega experiente como padrinho na primeira semana.',
+        ],
+      },
+      {
+        heading: 'Acompanhamento de 15 e 30 dias durante o contrato de experiência',
+        paragraphs: [
+          'Não espere o 45º ou o 90º dia para dar retorno ao novo colaborador. Programe duas conversas rápidas e objetivas: uma aos 15 dias para checar adaptação à rotina e ergonomia, e outra aos 30 dias para alinhar metas claras de desempenho.',
+          'Esse acompanhamento simples reduz drasticamente pedidos de demissão surpresa na experiência e fortalece a confiança mútua desde o início da relação de trabalho.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Posso enviar os documentos para a contabilidade na segunda-feira se o funcionário começou no sábado?',
+        answer:
+          'Não é recomendado e viola o prazo legal. O evento S-2200 (ou registro preliminar S-2190) deve ser transmitido ao eSocial até o dia anterior ao início do trabalho, inclusive para admissões em finais de semana.',
+      },
+      {
+        question: 'Ainda é necessário pedir a Carteira de Trabalho física em papel?',
+        answer:
+          'Não. A Carteira de Trabalho Digital substitui a física na imensa maioria das contratações, sendo o registro lançado eletronicamente pelo eSocial usando o CPF do trabalhador.',
+      },
+      {
+        question: 'Qual a duração máxima recomendada para o primeiro período do contrato de experiência?',
+        answer:
+          'O prazo total máximo legal é de 90 dias (podendo ser dividido em até dois períodos, como 45 + 45 dias ou 30 + 60 dias). Sempre entregue uma via assinada ao colaborador na admissão.',
+      },
+    ],
+  },
 ];
 
 export function slugifyBlogTitle(input: string): string {
